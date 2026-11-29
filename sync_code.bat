@@ -4,7 +4,7 @@ REM sync_code.bat - Synchronisation manuelle du code (hors autosync.bat)
 REM Role       : Commite les modifications locales et pousse la branche courante
 REM              (dev ou validation) vers GitHub. Refuse le push auto sur master.
 REM Prerequis  : Depot Git initialise, remote "origin" configure.
-REM Execution  : Double-clic ou "cmd.exe /c sync_code.bat" depuis D:\Antigravity\Pilotage_Videos_Site
+REM Execution  : Double-clic ou "cmd.exe /c sync_code.bat" depuis D:\Antigravity\Atelier_Chasse_Brume_site
 REM ============================================================================
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
@@ -28,7 +28,7 @@ git remote get-url origin >nul 2>&1
 if %errorlevel% neq 0 (
     echo [INFO] Aucun remote "origin" configure pour le moment.
     echo Creez le depot vide sur GitHub puis executez :
-    echo   git remote add origin https://github.com/Narcam/pilotage-videos-site.git
+    echo   git remote add origin https://github.com/Narcam/pilotage-videos-site
     echo   git push -u origin --all
     pause
     exit /b 0
