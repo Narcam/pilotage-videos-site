@@ -331,5 +331,650 @@
   "error": {
     "error": "forbidden_origin",
     "message": "Origin not in allowlist"
+  },
+  "draft_universes": {
+    "created": {
+      "project_id": "draft-cites_verre",
+      "slug": "cites_verre",
+      "display_name": "Les Cités de Verre",
+      "synopsis": "Des tours translucides suspendues au-dessus d'une mer de brume.",
+      "rules": [
+        "La lumière traverse toute paroi.",
+        "Aucun métal lourd autorisé."
+      ],
+      "visual_style": "Luminous translucent glass architecture, cool dawn mist",
+      "default_ratio": "16:9",
+      "mode": "serie",
+      "mode_univers": "simplifie",
+      "universe_mode": "express",
+      "status": "En préparation",
+      "validated": false,
+      "validated_project_id": null,
+      "created_at": "2026-12-08T10:00:00+00:00",
+      "updated_at": "2026-12-08T10:00:00+00:00",
+      "draft_dir": "<FIXTURE_ROOT>/work/Videos/_BROUILLONS_UNIVERS/cites_verre",
+      "moodboard": {
+        "active_version": 0,
+        "active_index": 0,
+        "total_versions": 0,
+        "active_media_url": null,
+        "versions": []
+      },
+      "concrete_impact": {
+        "tone_and_ambiance": "Luminous translucent glass architecture, cool dawn mist",
+        "imperative_rules_count": 2,
+        "imperative_rules": [
+          "La lumière traverse toute paroi.",
+          "Aucun métal lourd autorisé."
+        ],
+        "synopsis_summary": "Des tours translucides suspendues au-dessus d'une mer de brume."
+      }
+    },
+    "updated": {
+      "project_id": "draft-cites_verre",
+      "slug": "cites_verre",
+      "display_name": "Les Cités de Verre",
+      "synopsis": "Des tours translucides chantent lorsque le vent marin souffle.",
+      "rules": [
+        "La lumière traverse toute paroi.",
+        "Aucun métal lourd autorisé."
+      ],
+      "visual_style": "Luminous translucent glass architecture, cool dawn mist",
+      "default_ratio": "16:9",
+      "mode": "serie",
+      "mode_univers": "simplifie",
+      "universe_mode": "express",
+      "status": "En préparation",
+      "validated": false,
+      "validated_project_id": null,
+      "created_at": "2026-12-08T10:00:00+00:00",
+      "updated_at": "2026-12-08T10:00:00+00:00",
+      "draft_dir": "<FIXTURE_ROOT>/work/Videos/_BROUILLONS_UNIVERS/cites_verre",
+      "moodboard": {
+        "active_version": 0,
+        "active_index": 0,
+        "total_versions": 0,
+        "active_media_url": null,
+        "versions": []
+      },
+      "concrete_impact": {
+        "tone_and_ambiance": "Luminous translucent glass architecture, cool dawn mist",
+        "imperative_rules_count": 2,
+        "imperative_rules": [
+          "La lumière traverse toute paroi.",
+          "Aucun métal lourd autorisé."
+        ],
+        "synopsis_summary": "Des tours translucides chantent lorsque le vent marin souffle."
+      }
+    },
+    "moodboard": {
+      "slug": "cites_verre",
+      "version_created": 1,
+      "sha256": "9f76ffd0280ee25129aa16b721bc33d3def56dbc2f2db7433dc1f3031cbf22af",
+      "active_version": 1,
+      "active_index": 0,
+      "total_versions": 1,
+      "entry": {
+        "version": 1,
+        "label": "Essai 1",
+        "filename": "v001_9f76ffd0.png",
+        "rel_path": "_versions/moodboard/primary/v001_9f76ffd0.png",
+        "sha256": "9f76ffd0280ee25129aa16b721bc33d3def56dbc2f2db7433dc1f3031cbf22af",
+        "size_bytes": 2767,
+        "created_at": "2026-12-08T10:00:00+00:00",
+        "metadata": {
+          "kind": "moodboard",
+          "slug": "cites_verre",
+          "aspect_ratio": "16:9",
+          "prompt_en": "les cites de verre — des tours translucides chantent lorsque le vent marin souffle., visual style: Luminous translucent glass architecture, cool dawn mist, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+          "provider": "mock",
+          "model": "mock-imagen",
+          "width": 114,
+          "height": 64,
+          "mock_ai": true
+        },
+        "media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_9f76ffd0.png"
+      },
+      "draft": {
+        "project_id": "draft-cites_verre",
+        "slug": "cites_verre",
+        "display_name": "Les Cités de Verre",
+        "synopsis": "Des tours translucides chantent lorsque le vent marin souffle.",
+        "rules": [
+          "La lumière traverse toute paroi.",
+          "Aucun métal lourd autorisé."
+        ],
+        "visual_style": "Luminous translucent glass architecture, cool dawn mist",
+        "default_ratio": "16:9",
+        "mode": "serie",
+        "mode_univers": "simplifie",
+        "universe_mode": "express",
+        "status": "En préparation",
+        "validated": false,
+        "validated_project_id": null,
+        "created_at": "2026-12-08T10:00:00+00:00",
+        "updated_at": "2026-12-08T10:00:00+00:00",
+        "draft_dir": "<FIXTURE_ROOT>/work/Videos/_BROUILLONS_UNIVERS/cites_verre",
+        "moodboard": {
+          "active_version": 1,
+          "active_index": 0,
+          "total_versions": 1,
+          "active_media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_9f76ffd0.png",
+          "versions": [
+            {
+              "version": 1,
+              "label": "Essai 1",
+              "filename": "v001_9f76ffd0.png",
+              "rel_path": "_versions/moodboard/primary/v001_9f76ffd0.png",
+              "sha256": "9f76ffd0280ee25129aa16b721bc33d3def56dbc2f2db7433dc1f3031cbf22af",
+              "size_bytes": 2767,
+              "created_at": "2026-12-08T10:00:00+00:00",
+              "metadata": {
+                "kind": "moodboard",
+                "slug": "cites_verre",
+                "aspect_ratio": "16:9",
+                "prompt_en": "les cites de verre — des tours translucides chantent lorsque le vent marin souffle., visual style: Luminous translucent glass architecture, cool dawn mist, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                "provider": "mock",
+                "model": "mock-imagen",
+                "width": 114,
+                "height": 64,
+                "mock_ai": true
+              },
+              "media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_9f76ffd0.png"
+            }
+          ]
+        },
+        "concrete_impact": {
+          "tone_and_ambiance": "Luminous translucent glass architecture, cool dawn mist",
+          "imperative_rules_count": 2,
+          "imperative_rules": [
+            "La lumière traverse toute paroi.",
+            "Aucun métal lourd autorisé."
+          ],
+          "synopsis_summary": "Des tours translucides chantent lorsque le vent marin souffle."
+        }
+      }
+    },
+    "validated": {
+      "validated": true,
+      "project": {
+        "project_id": "cites-verre",
+        "display_name": "Les Cités de Verre",
+        "mode": "serie",
+        "universe_mode": "express",
+        "mode_univers": "simplifie",
+        "archived": false,
+        "bible_root": "<FIXTURE_ROOT>/Les_Cites_De_Verre/Bible",
+        "staging_bible_root": "<FIXTURE_ROOT>/Les_Cites_De_Verre/_STAGING_BIBLE",
+        "atelier_exports_dir": null,
+        "work_media_root": "<FIXTURE_ROOT>/work/Videos/Les Cités de Verre",
+        "drive_mirror_root": "<FIXTURE_ROOT>/drive/Les Cités de Verre/Bible",
+        "default_ratio": "16:9"
+      },
+      "staging_lot_path": "<FIXTURE_ROOT>/Les_Cites_De_Verre/_STAGING_BIBLE/pending/2026-12-08_init_cites_verre",
+      "bible_payload_dir": "<FIXTURE_ROOT>/Les_Cites_De_Verre/_STAGING_BIBLE/pending/2026-12-08_init_cites_verre/Bible",
+      "work_media_root": "<FIXTURE_ROOT>/work/Videos/Les Cités de Verre",
+      "drive_mirror_root": "<FIXTURE_ROOT>/drive/Les Cités de Verre/Bible",
+      "relay_prompt": "Invoquer @ag-bible-keeper en mode init pour initialiser la Bible officielle de « Les Cités de Verre » (cites-verre) dans <FIXTURE_ROOT>/Les_Cites_De_Verre/Bible à partir du lot <FIXTURE_ROOT>/Les_Cites_De_Verre/_STAGING_BIBLE/pending/2026-12-08_init_cites_verre, vérifier auditer_bible.py = 0 puis synchroniser le miroir Drive."
+    },
+    "list": [
+      {
+        "project_id": "draft-cites_verre",
+        "slug": "cites_verre",
+        "display_name": "Les Cités de Verre",
+        "synopsis": "Des tours translucides chantent lorsque le vent marin souffle.",
+        "rules": [
+          "La lumière traverse toute paroi.",
+          "Aucun métal lourd autorisé."
+        ],
+        "visual_style": "Luminous translucent glass architecture, cool dawn mist",
+        "default_ratio": "16:9",
+        "mode": "serie",
+        "mode_univers": "simplifie",
+        "universe_mode": "express",
+        "status": "Validé",
+        "validated": true,
+        "validated_project_id": "cites-verre",
+        "created_at": "2026-12-08T10:00:00+00:00",
+        "updated_at": "2026-12-08T10:00:00+00:00",
+        "draft_dir": "<FIXTURE_ROOT>/work/Videos/_BROUILLONS_UNIVERS/cites_verre",
+        "moodboard": {
+          "active_version": 1,
+          "active_index": 0,
+          "total_versions": 1,
+          "active_media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_9f76ffd0.png",
+          "versions": [
+            {
+              "version": 1,
+              "label": "Essai 1",
+              "filename": "v001_9f76ffd0.png",
+              "rel_path": "_versions/moodboard/primary/v001_9f76ffd0.png",
+              "sha256": "9f76ffd0280ee25129aa16b721bc33d3def56dbc2f2db7433dc1f3031cbf22af",
+              "size_bytes": 2767,
+              "created_at": "2026-12-08T10:00:00+00:00",
+              "metadata": {
+                "kind": "moodboard",
+                "slug": "cites_verre",
+                "aspect_ratio": "16:9",
+                "prompt_en": "les cites de verre — des tours translucides chantent lorsque le vent marin souffle., visual style: Luminous translucent glass architecture, cool dawn mist, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                "provider": "mock",
+                "model": "mock-imagen",
+                "width": 114,
+                "height": 64,
+                "mock_ai": true
+              },
+              "media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_9f76ffd0.png"
+            }
+          ]
+        },
+        "concrete_impact": {
+          "tone_and_ambiance": "Luminous translucent glass architecture, cool dawn mist",
+          "imperative_rules_count": 2,
+          "imperative_rules": [
+            "La lumière traverse toute paroi.",
+            "Aucun métal lourd autorisé."
+          ],
+          "synopsis_summary": "Des tours translucides chantent lorsque le vent marin souffle."
+        }
+      },
+      {
+        "project_id": "draft-horloge-cendres",
+        "slug": "horloge_cendres",
+        "display_name": "L'Horloge des Cendres",
+        "synopsis": "",
+        "rules": [],
+        "visual_style": "",
+        "default_ratio": "16:9",
+        "mode": "serie",
+        "mode_univers": "simplifie",
+        "universe_mode": "express",
+        "status": "En préparation",
+        "validated": false,
+        "validated_project_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "draft_dir": "<FIXTURE_ROOT>/work/Videos/_BROUILLONS_UNIVERS/horloge_cendres",
+        "moodboard": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "active_media_url": null,
+          "versions": []
+        },
+        "concrete_impact": {
+          "tone_and_ambiance": "Style cinématographique neutre",
+          "imperative_rules_count": 0,
+          "imperative_rules": [],
+          "synopsis_summary": ""
+        }
+      }
+    ]
+  },
+  "atelier_exports": {
+    "list": {
+      "project_id": "chasse-brume",
+      "atelier_exports_dir": "<FIXTURE_ROOT>/drive/Le Chasse Brume/Atelier_Drive/Exports_Atelier/Exports_F23",
+      "available": true,
+      "files": [
+        {
+          "filename": "ep02_synopsis_atelier.md",
+          "rel_path": "ep02_synopsis_atelier.md",
+          "ext": ".md",
+          "size_bytes": 73,
+          "updated_at": "2026-12-08T10:00:00+00:00",
+          "preview": "# Épisode 2 — La Cloche Engloutie\n\nUne brume dense recouvre le phare.\n"
+        }
+      ]
+    },
+    "imported": {
+      "imported": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "source_rel_path": "ep02_synopsis_atelier.md",
+      "target_rel_path": "00_BRIEF_ET_LORE/script_narratif.md",
+      "previous_backup": {
+        "version": 1,
+        "label": "Essai 1",
+        "filename": "v001_8d4735d2.md",
+        "rel_path": "_versions/story/script_narratif/v001_8d4735d2.md",
+        "sha256": "8d4735d2f1673527c1d02f1d6c35003a802242311e41af77455eeeee9b0828f0",
+        "size_bytes": 43,
+        "created_at": "2026-12-08T10:00:00+00:00",
+        "metadata": {
+          "reason": "pre_atelier_import_backup"
+        }
+      },
+      "version": 2,
+      "sha256": "3fa32aa19a5768edff82405492ddbe10d07c491cfd593dfdf65aa5ef628ddab6",
+      "content": "# Épisode 2 — La Cloche Engloutie\n\nUne brume dense recouvre le phare.\n"
+    }
+  },
+  "compile_fr_en": {
+    "prompt_en": "un gardien solitaire allume une warm glowing brass lantern sur la black pebble beach dans la dense drifting sea mist., visual style: atmospheric poetic realism, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+    "text_fr": "Un gardien solitaire allume une lanterne sur la plage de galets noirs dans la brume.",
+    "style_context": "atmospheric poetic realism",
+    "target": "image",
+    "provider": "mock",
+    "model": "mock-deterministic",
+    "mock_ai": true
+  },
+  "references": {
+    "generated": {
+      "generated": true,
+      "version_created": 1,
+      "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+      "reference": {
+        "ref_id": "REF_PERSO_Gardien",
+        "ref_type": "PERSO",
+        "rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+        "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+        "validated": false,
+        "active_version": 1,
+        "active_index": 0,
+        "total_versions": 1,
+        "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+        "versions": [
+          {
+            "version": 1,
+            "label": "Essai 1",
+            "filename": "v001_f0464afb.png",
+            "rel_path": "_versions/references/REF_PERSO_Gardien/v001_f0464afb.png",
+            "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+            "size_bytes": 17050,
+            "created_at": "2026-12-08T10:00:00+00:00",
+            "metadata": {
+              "ref_id": "REF_PERSO_Gardien",
+              "description_fr": "Gardien de phare en ciré sombre tenant une lanterne.",
+              "provider": "mock",
+              "model": "mock-imagen",
+              "aspect_ratio": "9:16",
+              "width": 64,
+              "height": 114,
+              "prompt_en": "gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+              "mock_ai": true
+            },
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_f0464afb.png"
+          }
+        ]
+      }
+    },
+    "patched": {
+      "updated": true,
+      "reference": {
+        "ref_id": "REF_PERSO_Gardien",
+        "ref_type": "PERSO",
+        "rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+        "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+        "validated": true,
+        "active_version": 1,
+        "active_index": 0,
+        "total_versions": 1,
+        "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+        "versions": [
+          {
+            "version": 1,
+            "label": "Essai 1",
+            "filename": "v001_f0464afb.png",
+            "rel_path": "_versions/references/REF_PERSO_Gardien/v001_f0464afb.png",
+            "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+            "size_bytes": 17050,
+            "created_at": "2026-12-08T10:00:00+00:00",
+            "metadata": {
+              "ref_id": "REF_PERSO_Gardien",
+              "description_fr": "Gardien de phare en ciré sombre tenant une lanterne.",
+              "provider": "mock",
+              "model": "mock-imagen",
+              "aspect_ratio": "9:16",
+              "width": 64,
+              "height": 114,
+              "prompt_en": "gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+              "mock_ai": true
+            },
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_f0464afb.png"
+          }
+        ]
+      }
+    },
+    "list": {
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "references": [
+        {
+          "ref_id": "REF_PERSO_Gardien",
+          "ref_type": "PERSO",
+          "rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+          "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+          "validated": true,
+          "active_version": 1,
+          "active_index": 0,
+          "total_versions": 1,
+          "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+          "versions": [
+            {
+              "version": 1,
+              "label": "Essai 1",
+              "filename": "v001_f0464afb.png",
+              "rel_path": "_versions/references/REF_PERSO_Gardien/v001_f0464afb.png",
+              "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+              "size_bytes": 17050,
+              "created_at": "2026-12-08T10:00:00+00:00",
+              "metadata": {
+                "ref_id": "REF_PERSO_Gardien",
+                "description_fr": "Gardien de phare en ciré sombre tenant une lanterne.",
+                "provider": "mock",
+                "model": "mock-imagen",
+                "aspect_ratio": "9:16",
+                "width": 64,
+                "height": 114,
+                "prompt_en": "gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                "mock_ai": true
+              },
+              "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_f0464afb.png"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "voice_test": {
+    "generated": true,
+    "project_id": "chasse-brume",
+    "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+    "speaker": "REF_PERSO_Claire",
+    "voice": "Aoede",
+    "model": "gemini-3.8-flash-tts",
+    "sample_rate_hz": 48000,
+    "duration_sec": 0.4,
+    "version": 1,
+    "total_versions": 1,
+    "sha256": "7decb7f1ae577089e1bbe3f446b028d52a37a6ca64bf11817cc025c344ab5437",
+    "rel_path": "03_ASSETS_AUDIO/voice_tests/TEST_tts_REF_PERSO_Claire_v001_7decb7f1.wav",
+    "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/voice_tests/TEST_tts_REF_PERSO_Claire_v001_7decb7f1.wav",
+    "version_rel_path": "_versions/voice_tests/REF_PERSO_Claire/v001_7decb7f1.wav",
+    "mock_ai": true
+  },
+  "snapshot_export": {
+    "exported": true,
+    "snapshot_path": "<FIXTURE_ROOT>/drive/Pilotage Videos/Donnees/video_snapshot.json",
+    "generated_at": "2026-12-08T10:00:00+00:00",
+    "project_count": 2,
+    "episode_count": 2,
+    "sha256": "c5441a57c4a4fcbef71ce2dc7cd0c98b5c1d7456993d5324ae9794f4cb53a627",
+    "snapshot": {
+      "schema_version": "1.0",
+      "generated_at": "2026-12-08T10:00:00+00:00",
+      "companion_version": "0.1.0",
+      "defaults": {
+        "mode_generation_video": "MODE_ECONOMIE_PRO",
+        "workflow_production": "HYBRIDE_ADR",
+        "langue_vocale": "fr",
+        "moteur_tts_defaut": "gemini-3.8-flash-tts",
+        "moteur_musique_defaut": "lyria-3.5"
+      },
+      "active_locks_accessible": true,
+      "projects": [
+        {
+          "project_id": "chasse-brume",
+          "display_name": "Le Chasse-Brume",
+          "mode": "serie",
+          "universe_mode": "approfondi",
+          "mode_univers": "detaille",
+          "archived": false,
+          "default_ratio": "9:16",
+          "bible_exists": true,
+          "bible_mirror_sync_ok": true,
+          "mirror_sync_status": "SYNCED",
+          "orphan_lock": false,
+          "orphan_lock_episode_dir": null,
+          "lock": {
+            "project_id": "chasse-brume",
+            "status": "IN_PROGRESS",
+            "bible_root": "<FIXTURE_ROOT>/bible/Le_Chasse_Brume/Bible",
+            "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+            "episode_dir": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+            "current_phase": "00",
+            "staging_lot_path": null,
+            "locked_at": "2026-12-08T10:00:00+00:00",
+            "updated_at": "2026-12-08T10:00:00+00:00",
+            "last_completed_episode": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+            "last_merged_lot": null,
+            "note": "Production démarrée (2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie, phase 00)"
+          },
+          "bible_summary": {
+            "schema": {
+              "schema_version": "1.0",
+              "universe_name": "Le Chasse-Brume",
+              "mode": "serie"
+            },
+            "characters_count": 0,
+            "locations_count": 0,
+            "casting_keys": [
+              "REF_PERSO_Claire"
+            ],
+            "mirror_sync": {
+              "status": "SYNCED",
+              "bible_exists": true,
+              "mirror_exists": true,
+              "hub_file_count": 4,
+              "mirror_file_count": 4,
+              "missing_in_mirror": [],
+              "extra_in_mirror": [],
+              "modified_files": [],
+              "checked_at": "2026-12-08T10:00:00+00:00"
+            }
+          },
+          "episodes": [
+            {
+              "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+              "episode_dir": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+              "episode_code": null,
+              "title": "Le Chasse Brume La Cloche Engloutie",
+              "created_date": "2026-12-08",
+              "episode_status": "En cours",
+              "local_media_missing": false,
+              "has_bible_draft_dir": true,
+              "is_legacy_without_bible_draft": false,
+              "plan_count": 1,
+              "final_video_count": 0,
+              "latest_final_rel_path": null,
+              "trial_of": null,
+              "ratio_image": "9:16",
+              "mode_generation_video": "MODE_ECONOMIE_PRO",
+              "docs_present": {
+                "brief_technique": true,
+                "lore_extrait": true,
+                "script_narratif": true,
+                "prompts_flow_music": true,
+                "charte_graphique": false,
+                "batch_generation_flow": false,
+                "qc_report": false,
+                "adr_plan_de_revue": false
+              },
+              "reference_images": [
+                "00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png"
+              ],
+              "final_video_rel_path": null,
+              "final_video_versions": [],
+              "can_assemble_final": true,
+              "plans_count": 1
+            },
+            {
+              "episode_id": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+              "episode_dir": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+              "episode_code": "Ep01",
+              "title": "Le Chasse Brume Ep01 Plage Galets Noirs",
+              "created_date": "2026-11-25",
+              "episode_status": "Publié (synchronisé Bible)",
+              "local_media_missing": false,
+              "has_bible_draft_dir": false,
+              "is_legacy_without_bible_draft": true,
+              "plan_count": 2,
+              "final_video_count": 1,
+              "latest_final_rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+              "trial_of": null,
+              "ratio_image": "9:16",
+              "mode_generation_video": "MODE_ECONOMIE_PRO",
+              "docs_present": {
+                "brief_technique": true,
+                "lore_extrait": false,
+                "script_narratif": false,
+                "prompts_flow_music": false,
+                "charte_graphique": false,
+                "batch_generation_flow": false,
+                "qc_report": false,
+                "adr_plan_de_revue": false
+              },
+              "reference_images": [],
+              "final_video_rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+              "final_video_versions": [
+                {
+                  "version_label": "_FINAL_V4",
+                  "version_number": 4,
+                  "filename": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+                  "rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+                  "is_latest": true,
+                  "media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4"
+                }
+              ],
+              "can_assemble_final": true,
+              "plans_count": 2
+            }
+          ]
+        },
+        {
+          "project_id": "cites-verre",
+          "display_name": "Les Cités de Verre",
+          "mode": "serie",
+          "universe_mode": "express",
+          "mode_univers": "simplifie",
+          "archived": false,
+          "default_ratio": "16:9",
+          "bible_exists": false,
+          "bible_mirror_sync_ok": false,
+          "mirror_sync_status": "UNKNOWN",
+          "orphan_lock": false,
+          "orphan_lock_episode_dir": null,
+          "lock": null,
+          "bible_summary": {
+            "schema": null,
+            "characters_count": 0,
+            "locations_count": 0,
+            "casting_keys": [],
+            "mirror_sync": {
+              "status": "UNKNOWN",
+              "bible_exists": false,
+              "mirror_exists": true,
+              "hub_file_count": 0,
+              "mirror_file_count": 0,
+              "missing_in_mirror": [],
+              "extra_in_mirror": [],
+              "modified_files": [],
+              "checked_at": "2026-12-08T10:00:00+00:00"
+            }
+          },
+          "episodes": []
+        }
+      ]
+    }
   }
 }

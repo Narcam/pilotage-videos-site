@@ -348,6 +348,12 @@ export const ContractDumpSchema = z.object({
   bible: BibleSummaryResponseSchema,
   jobs: JobsListResponseSchema,
   error: ApiErrorSchema,
+  draft_universes: z.lazy(() => DraftUniversesContractSchema),
+  atelier_exports: z.lazy(() => AtelierExportsContractSchema),
+  compile_fr_en: z.lazy(() => CompileFrToEnResponseSchema),
+  references: z.lazy(() => ReferencesContractSchema),
+  voice_test: z.lazy(() => VoiceTestResponseSchema),
+  snapshot_export: z.lazy(() => SnapshotExportResponseSchema),
 });
 
 export const CallCountersSchema = z.object({
@@ -396,11 +402,12 @@ export const VideoSnapshotPlanSchema = z.object({
 
 export const VideoSnapshotEpisodeSchema = z.object({
   episode_id: z.string().min(1),
-  episode_dir: z.string().min(1),
-  created_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  episode_dir: z.string().nullable(),
+  episode_code: z.string().nullable().optional(),
+  created_date: z.string().nullable().optional(),
   title: z.string().min(1),
-  current_phase: z.string().min(1),
-  is_ready_to_produce: z.boolean(),
+  current_phase: z.string().min(1).optional(),
+  is_ready_to_produce: z.boolean().default(false),
   has_bible_draft_dir: z.boolean(),
   is_legacy_without_bible_draft: z.boolean(),
   episode_status: EpisodeStatusSchema.default("En cours"),
@@ -413,12 +420,30 @@ export const VideoSnapshotEpisodeSchema = z.object({
   mirror_paths: z.record(z.string(), z.string()).default({}),
   reference_images: z.array(z.string()).default([]),
   music_takes: z.array(z.string()).default([]),
+  plan_count: z.number().int().nonnegative().optional(),
+  plans_count: z.number().int().nonnegative().optional(),
+  final_video_count: z.number().int().nonnegative().optional(),
+  latest_final_rel_path: z.string().nullable().optional(),
   final_video_rel_path: z.string().nullable(),
   final_video_versions: z.array(FinalVideoVersionSchema).default([]),
-  preview_video_rel_path: z.string().nullable(),
+  preview_video_rel_path: z.string().nullable().default(null),
   can_assemble_final: z.boolean(),
-  missing_lipsync_plan_ids: z.array(z.string()),
-  plans: z.array(VideoSnapshotPlanSchema),
+  missing_lipsync_plan_ids: z.array(z.string()).default([]),
+  plans: z.array(VideoSnapshotPlanSchema).default([]),
+});
+
+export const VideoSnapshotBibleSummarySchema = z.object({
+  schema: z
+    .object({
+      schema_version: z.string().nullable(),
+      universe_name: z.string().nullable(),
+      mode: z.string().nullable(),
+    })
+    .nullable(),
+  characters_count: z.number().int().nonnegative(),
+  locations_count: z.number().int().nonnegative(),
+  casting_keys: z.array(z.string()),
+  mirror_sync: MirrorSyncSchema,
 });
 
 export const VideoSnapshotProjectSchema = z.object({
@@ -436,6 +461,7 @@ export const VideoSnapshotProjectSchema = z.object({
   bible_mirror_sync_ok: z.boolean().default(true),
   mirror_sync_status: MirrorSyncStatusSchema.default("UNKNOWN"),
   lock: ProjectLockEntrySchema.nullable(),
+  bible_summary: VideoSnapshotBibleSummarySchema.optional(),
   episodes: z.array(VideoSnapshotEpisodeSchema),
 });
 
@@ -443,7 +469,266 @@ export const VideoSnapshotSchema = z.object({
   schema_version: z.string().min(1),
   generated_at: z.string().min(1),
   companion_version: z.string().min(1),
+  defaults: z.record(z.string(), z.unknown()).optional(),
+  active_locks_accessible: z.boolean().optional(),
   projects: z.array(VideoSnapshotProjectSchema),
+});
+
+export const VersionedAssetEntrySchema = z.object({
+  version: z.number().int().positive(),
+  label: z.string().min(1),
+  filename: z.string().min(1),
+  rel_path: z.string().min(1),
+  sha256: z.string().min(1),
+  size_bytes: z.number().int().nonnegative(),
+  created_at: z.string().min(1),
+  metadata: z.record(z.string(), z.unknown()),
+  media_url: z.string().min(1).optional(),
+});
+
+export const DraftMoodboardSchema = z.object({
+  active_version: z.number().int().nonnegative(),
+  active_index: z.number().int().nonnegative(),
+  total_versions: z.number().int().nonnegative(),
+  active_media_url: z.string().nullable(),
+  versions: z.array(VersionedAssetEntrySchema),
+});
+
+export const DraftConcreteImpactSchema = z.object({
+  tone_and_ambiance: z.string(),
+  imperative_rules_count: z.number().int().nonnegative(),
+  imperative_rules: z.array(z.string()),
+  synopsis_summary: z.string(),
+});
+
+export const DraftUniverseSchema = z.object({
+  project_id: z.string().min(1),
+  slug: z.string().min(1),
+  display_name: z.string().min(1),
+  synopsis: z.string(),
+  rules: z.array(z.string()),
+  visual_style: z.string(),
+  default_ratio: z.string().min(1),
+  mode: z.string().min(1),
+  mode_univers: z.enum(["simplifie", "detaille"]),
+  universe_mode: z.enum(["express", "approfondi"]),
+  status: z.string().min(1),
+  validated: z.boolean(),
+  validated_project_id: z.string().nullable(),
+  created_at: z.string().nullable(),
+  updated_at: z.string().nullable(),
+  draft_dir: z.string().min(1),
+  moodboard: DraftMoodboardSchema,
+  concrete_impact: DraftConcreteImpactSchema,
+});
+
+export const DraftUniversesListResponseSchema = z.object({
+  drafts: z.array(DraftUniverseSchema),
+});
+
+export const DeleteDraftUniverseResponseSchema = z.object({
+  deleted: z.boolean(),
+  slug: z.string().min(1),
+});
+
+export const DraftMoodboardGenerateResponseSchema = z.object({
+  slug: z.string().min(1),
+  version_created: z.number().int().positive(),
+  sha256: z.string().min(1),
+  active_version: z.number().int().positive(),
+  active_index: z.number().int().nonnegative(),
+  total_versions: z.number().int().positive(),
+  entry: VersionedAssetEntrySchema,
+  draft: DraftUniverseSchema,
+});
+
+export const ValidatedDraftProjectSchema = z.object({
+  project_id: z.string().min(1),
+  display_name: z.string().min(1),
+  mode: z.string().min(1),
+  universe_mode: z.enum(["express", "approfondi"]),
+  mode_univers: z.enum(["simplifie", "detaille"]),
+  archived: z.boolean(),
+  bible_root: z.string().min(1),
+  staging_bible_root: z.string().min(1),
+  atelier_exports_dir: z.string().nullable(),
+  work_media_root: z.string().min(1),
+  drive_mirror_root: z.string().min(1),
+  default_ratio: z.string().min(1),
+});
+
+export const ValidateDraftUniverseResponseSchema = z.object({
+  validated: z.boolean(),
+  project: ValidatedDraftProjectSchema,
+  staging_lot_path: z.string().min(1),
+  bible_payload_dir: z.string().min(1),
+  work_media_root: z.string().min(1),
+  drive_mirror_root: z.string().min(1),
+  relay_prompt: z.string().min(1),
+});
+
+export const DraftUniversesContractSchema = z.object({
+  created: DraftUniverseSchema,
+  updated: DraftUniverseSchema,
+  moodboard: DraftMoodboardGenerateResponseSchema,
+  validated: ValidateDraftUniverseResponseSchema,
+  list: z.array(DraftUniverseSchema),
+});
+
+export const AtelierExportFileSchema = z.object({
+  filename: z.string().min(1),
+  rel_path: z.string().min(1),
+  ext: z.string().min(1),
+  size_bytes: z.number().int().nonnegative(),
+  updated_at: z.string().min(1),
+  preview: z.string(),
+});
+
+export const AtelierExportsListResponseSchema = z.object({
+  project_id: z.string().min(1),
+  atelier_exports_dir: z.string().nullable(),
+  available: z.boolean(),
+  files: z.array(AtelierExportFileSchema),
+});
+
+export const ImportAtelierExportResponseSchema = z.object({
+  imported: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  source_rel_path: z.string().min(1),
+  target_rel_path: z.string().min(1),
+  previous_backup: VersionedAssetEntrySchema.nullable(),
+  version: z.number().int().positive(),
+  sha256: z.string().min(1),
+  content: z.string(),
+});
+
+export const AtelierExportsContractSchema = z.object({
+  list: AtelierExportsListResponseSchema,
+  imported: ImportAtelierExportResponseSchema,
+});
+
+export const CompileFrToEnResponseSchema = z.object({
+  prompt_en: z.string().min(1),
+  text_fr: z.string(),
+  style_context: z.string(),
+  target: z.string().min(1),
+  provider: z.string().min(1),
+  model: z.string().min(1),
+  mock_ai: z.boolean(),
+});
+
+export const EpisodeReferenceSchema = z.object({
+  ref_id: z.string().min(1),
+  ref_type: z.enum(["PERSO", "DECOR"]),
+  rel_path: z.string().nullable(),
+  media_url: z.string().nullable(),
+  validated: z.boolean(),
+  active_version: z.number().int().nonnegative(),
+  active_index: z.number().int().nonnegative(),
+  total_versions: z.number().int().nonnegative(),
+  sha256: z.string().nullable(),
+  versions: z.array(VersionedAssetEntrySchema),
+});
+
+export const EpisodeReferencesListResponseSchema = z.object({
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  references: z.array(EpisodeReferenceSchema),
+});
+
+export const GenerateEpisodeReferenceResponseSchema = z.object({
+  generated: z.boolean(),
+  version_created: z.number().int().positive(),
+  sha256: z.string().min(1),
+  reference: EpisodeReferenceSchema,
+});
+
+export const PatchEpisodeReferenceResponseSchema = z.object({
+  updated: z.boolean(),
+  reference: EpisodeReferenceSchema,
+});
+
+export const ReferencesContractSchema = z.object({
+  generated: GenerateEpisodeReferenceResponseSchema,
+  patched: PatchEpisodeReferenceResponseSchema,
+  list: EpisodeReferencesListResponseSchema,
+});
+
+export const VoiceTestResponseSchema = z.object({
+  generated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  speaker: z.string().min(1),
+  voice: z.string().min(1),
+  model: z.string().min(1),
+  sample_rate_hz: z.number().int().positive(),
+  duration_sec: z.number().nonnegative(),
+  version: z.number().int().positive(),
+  total_versions: z.number().int().positive(),
+  sha256: z.string().min(1),
+  rel_path: z.string().min(1),
+  media_url: z.string(),
+  version_rel_path: z.string().min(1),
+  mock_ai: z.boolean(),
+});
+
+export const SnapshotExportResponseSchema = z.object({
+  exported: z.boolean(),
+  snapshot_path: z.string().min(1),
+  generated_at: z.string().min(1),
+  project_count: z.number().int().nonnegative(),
+  episode_count: z.number().int().nonnegative(),
+  sha256: z.string().min(1),
+  snapshot: VideoSnapshotSchema,
+});
+
+export const PatchProjectArchivedResponseSchema = z.object({
+  project_id: z.string().min(1),
+  archived: z.boolean(),
+  project: z.record(z.string(), z.unknown()),
+});
+
+export const CreateEpisodeResponseSchema = z.object({
+  created: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  episode_dir: z.string().min(1),
+  ratio_image: z.string().min(1),
+  fps: z.number().int().positive(),
+  audio_sample_rate: z.number().int().positive(),
+  episode_status: EpisodeStatusSchema,
+  lock: ProjectLockEntrySchema,
+  storyboard: z.record(z.string(), z.unknown()),
+});
+
+export const StoryDocumentEntrySchema = z.object({
+  filename: z.string().min(1),
+  rel_path: z.string().min(1),
+  readonly: z.boolean(),
+  exists: z.boolean(),
+  content: z.string(),
+  total_versions: z.number().int().nonnegative(),
+});
+
+export const EpisodeStoryResponseSchema = z.object({
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  documents: z.record(z.string(), StoryDocumentEntrySchema),
+  readonly_artefacts: z.array(z.string()),
+});
+
+export const SaveEpisodeStoryResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  doc_key: z.string().min(1),
+  filename: z.string().min(1),
+  rel_path: z.string().min(1),
+  readonly: z.boolean(),
+  version: z.number().int().positive(),
+  sha256: z.string().min(1),
+  content: z.string(),
 });
 
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
@@ -460,3 +745,26 @@ export type Job = z.infer<typeof JobSchema>;
 export type JobsListResponse = z.infer<typeof JobsListResponseSchema>;
 export type ContractDump = z.infer<typeof ContractDumpSchema>;
 export type VideoSnapshot = z.infer<typeof VideoSnapshotSchema>;
+export type VersionedAssetEntry = z.infer<typeof VersionedAssetEntrySchema>;
+export type DraftMoodboard = z.infer<typeof DraftMoodboardSchema>;
+export type DraftConcreteImpact = z.infer<typeof DraftConcreteImpactSchema>;
+export type DraftUniverse = z.infer<typeof DraftUniverseSchema>;
+export type DraftUniversesListResponse = z.infer<typeof DraftUniversesListResponseSchema>;
+export type DeleteDraftUniverseResponse = z.infer<typeof DeleteDraftUniverseResponseSchema>;
+export type DraftMoodboardGenerateResponse = z.infer<typeof DraftMoodboardGenerateResponseSchema>;
+export type ValidateDraftUniverseResponse = z.infer<typeof ValidateDraftUniverseResponseSchema>;
+export type AtelierExportFile = z.infer<typeof AtelierExportFileSchema>;
+export type AtelierExportsListResponse = z.infer<typeof AtelierExportsListResponseSchema>;
+export type ImportAtelierExportResponse = z.infer<typeof ImportAtelierExportResponseSchema>;
+export type CompileFrToEnResponse = z.infer<typeof CompileFrToEnResponseSchema>;
+export type EpisodeReference = z.infer<typeof EpisodeReferenceSchema>;
+export type EpisodeReferencesListResponse = z.infer<typeof EpisodeReferencesListResponseSchema>;
+export type GenerateEpisodeReferenceResponse = z.infer<typeof GenerateEpisodeReferenceResponseSchema>;
+export type PatchEpisodeReferenceResponse = z.infer<typeof PatchEpisodeReferenceResponseSchema>;
+export type VoiceTestResponse = z.infer<typeof VoiceTestResponseSchema>;
+export type SnapshotExportResponse = z.infer<typeof SnapshotExportResponseSchema>;
+export type PatchProjectArchivedResponse = z.infer<typeof PatchProjectArchivedResponseSchema>;
+export type CreateEpisodeResponse = z.infer<typeof CreateEpisodeResponseSchema>;
+export type StoryDocumentEntry = z.infer<typeof StoryDocumentEntrySchema>;
+export type EpisodeStoryResponse = z.infer<typeof EpisodeStoryResponseSchema>;
+export type SaveEpisodeStoryResponse = z.infer<typeof SaveEpisodeStoryResponseSchema>;

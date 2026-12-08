@@ -1,8 +1,13 @@
 import type {
+  AtelierExportsListResponse,
   BibleSummaryResponse,
+  CompileFrToEnResponse,
+  DraftUniverse,
   EpisodeDetailResponse,
   EpisodePlan,
+  EpisodeReference,
   EpisodesResponse,
+  EpisodeStoryResponse,
   JobsListResponse,
   PreflightResponse,
   ProjectsResponse,
@@ -31,6 +36,24 @@ export function createCinemaPlaceholderSvg(title: string, subtitle: string, acce
   const safeSub = subtitle.replace(/[<>&"']/g, "");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" width="360" height="640"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#141B24"/><stop offset="55%" stop-color="#263342"/><stop offset="100%" stop-color="#0B0B0D"/></linearGradient></defs><rect width="360" height="640" fill="url(#g)"/><circle cx="180" cy="240" r="76" fill="none" stroke="${accent}" stroke-width="2" opacity="0.55"/><rect x="28" y="480" width="304" height="106" rx="10" fill="#121212" fill-opacity="0.82" stroke="#2C2C34"/><text x="180" y="522" text-anchor="middle" fill="#F2F2F2" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">${safeTitle}</text><text x="180" y="552" text-anchor="middle" fill="#A3A3AD" font-family="Segoe UI, Arial, sans-serif" font-size="12">${safeSub}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+export function createLandscapePlaceholderSvg(title: string, subtitle: string, accent = "#F59E0B"): string {
+  const safeTitle = title.replace(/[<>&"']/g, "");
+  const safeSub = subtitle.replace(/[<>&"']/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360"><defs><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1A1514"/><stop offset="55%" stop-color="#2D2520"/><stop offset="100%" stop-color="#0B0B0D"/></linearGradient></defs><rect width="640" height="360" fill="url(#gl)"/><circle cx="320" cy="140" r="68" fill="none" stroke="${accent}" stroke-width="2" opacity="0.6"/><rect x="44" y="248" width="552" height="82" rx="10" fill="#121212" fill-opacity="0.84" stroke="#2C2C34"/><text x="320" y="284" text-anchor="middle" fill="#F2F2F2" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700">${safeTitle}</text><text x="320" y="310" text-anchor="middle" fill="#A3A3AD" font-family="Segoe UI, Arial, sans-serif" font-size="13">${safeSub}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+export function slugifyUniverseName(name: string): string {
+  const normalized = name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  const base = normalized.length >= 2 ? normalized.slice(0, 48) : `univers_${Date.now().toString().slice(-6)}`;
+  return /^[a-z0-9]/.test(base) ? base : `u_${base}`;
 }
 
 interface RawFixturePlan {
@@ -911,3 +934,335 @@ export const FIXTURE_JOBS: JobsListResponse = {
     },
   ],
 };
+
+const HORLOGE_SYNOPSIS =
+  "Dans une cité enfouie sous la cendre volcanique, l'horloger Élias ranime une tour arrêtée depuis sept hivers.";
+const HORLOGE_RULES = [
+  "Les mécanismes de la tour réagissent uniquement à la chaleur des lanternes à huile.",
+  "Chaque heure sonnée dissipe temporairement la cendre dans le quartier bas.",
+];
+const HORLOGE_STYLE =
+  "Gravure sombre — Laiton chaud, poussière de cendre fine et lueurs de lanterne";
+
+export const FIXTURE_DRAFT_UNIVERSES: Record<string, DraftUniverse> = {
+  horloge_cendres: {
+    project_id: "draft-horloge-cendres",
+    slug: "horloge_cendres",
+    display_name: "L'Horloge des Cendres",
+    synopsis: HORLOGE_SYNOPSIS,
+    rules: HORLOGE_RULES,
+    visual_style: HORLOGE_STYLE,
+    default_ratio: "16:9",
+    mode: "serie",
+    mode_univers: "simplifie",
+    universe_mode: "express",
+    status: "En préparation",
+    validated: false,
+    validated_project_id: null,
+    created_at: "2026-12-08T09:00:00+00:00",
+    updated_at: "2026-12-08T09:45:00+00:00",
+    draft_dir: "<FIXTURE>/Videos/_BROUILLONS_UNIVERS/horloge_cendres",
+    moodboard: {
+      active_version: 3,
+      active_index: 2,
+      total_versions: 3,
+      active_media_url: createLandscapePlaceholderSvg(
+        "L'Horloge des Cendres · Essai 3",
+        "Gravure sombre · Tour du Grand Balancier",
+        "#F59E0B",
+      ),
+      versions: [
+        {
+          version: 1,
+          label: "Essai 1",
+          filename: "v001_horloge_1.png",
+          rel_path: "_versions/moodboard/primary/v001_horloge_1.png",
+          sha256: "11111111111111111111111111111111",
+          size_bytes: 2450,
+          created_at: "2026-12-08T09:10:00+00:00",
+          metadata: { aspect_ratio: "16:9", mock_ai: true },
+          media_url: createLandscapePlaceholderSvg(
+            "L'Horloge des Cendres · Essai 1",
+            "Esquisse initiale sous la cendre",
+            "#949494",
+          ),
+        },
+        {
+          version: 2,
+          label: "Essai 2",
+          filename: "v002_horloge_2.png",
+          rel_path: "_versions/moodboard/primary/v002_horloge_2.png",
+          sha256: "22222222222222222222222222222222",
+          size_bytes: 2680,
+          created_at: "2026-12-08T09:25:00+00:00",
+          metadata: { aspect_ratio: "16:9", mock_ai: true },
+          media_url: createLandscapePlaceholderSvg(
+            "L'Horloge des Cendres · Essai 2",
+            "Laiton oxydé et lueur de lanterne",
+            "#38BDF8",
+          ),
+        },
+        {
+          version: 3,
+          label: "Essai 3",
+          filename: "v003_horloge_3.png",
+          rel_path: "_versions/moodboard/primary/v003_horloge_3.png",
+          sha256: "33333333333333333333333333333333",
+          size_bytes: 2910,
+          created_at: "2026-12-08T09:45:00+00:00",
+          metadata: { aspect_ratio: "16:9", mock_ai: true },
+          media_url: createLandscapePlaceholderSvg(
+            "L'Horloge des Cendres · Essai 3",
+            "Gravure sombre · Tour du Grand Balancier",
+            "#F59E0B",
+          ),
+        },
+      ],
+    },
+    concrete_impact: {
+      tone_and_ambiance: HORLOGE_STYLE,
+      imperative_rules_count: HORLOGE_RULES.length,
+      imperative_rules: HORLOGE_RULES,
+      synopsis_summary: HORLOGE_SYNOPSIS,
+    },
+  },
+};
+
+export const FIXTURE_ATELIER_EXPORTS: Record<string, AtelierExportsListResponse> = {
+  "chasse-brume": {
+    project_id: "chasse-brume",
+    atelier_exports_dir: "<FIXTURE>/Drive/Le Chasse Brume/Atelier_Drive/Exports_Atelier/Exports_F23",
+    available: true,
+    files: [
+      {
+        filename: "ep01_plage_galets_noirs_atelier.md",
+        rel_path: "ep01_plage_galets_noirs_atelier.md",
+        ext: ".md",
+        size_bytes: 298,
+        updated_at: "2026-11-24T18:20:00+00:00",
+        preview:
+          "# Épisode 1 — Le Réveil sur la Plage de Galets Noirs\n\nSix adultes ordinaires reprennent connaissance sur une grève de basalte noir, coupés du monde par une nappe de brume immobile.\n",
+      },
+      {
+        filename: "ep02_pente_isolateurs_atelier.md",
+        rel_path: "ep02_pente_isolateurs_atelier.md",
+        ext: ".md",
+        size_bytes: 214,
+        updated_at: "2026-12-01T17:10:00+00:00",
+        preview:
+          "# Épisode 2 — La Pente aux Isolateurs\n\nLe groupe suit la ligne d'isolateurs en porcelaine fêlée à flanc de mâchefer vers un relais silencieux.\n",
+      },
+    ],
+  },
+};
+
+export const FIXTURE_EPISODE_STORIES: Record<string, EpisodeStoryResponse> = {
+  [EP01_ID]: {
+    project_id: "chasse-brume",
+    episode_id: EP01_ID,
+    documents: {
+      brief_technique: {
+        filename: "brief_technique.md",
+        rel_path: "00_BRIEF_ET_LORE/brief_technique.md",
+        readonly: false,
+        exists: true,
+        total_versions: 2,
+        content:
+          "# Brief technique — Épisode 1\n\n- Format verrouillé : 9:16 Vertical\n- Cadence : 25 images/seconde\n- Durée cible : 1 min 35\n- Mode : Économie Pro avec synchro labiale locale sur les plans face caméra.",
+      },
+      lore_extrait: {
+        filename: "lore_extrait.md",
+        rel_path: "00_BRIEF_ET_LORE/lore_extrait.md",
+        readonly: false,
+        exists: true,
+        total_versions: 1,
+        content:
+          "# Repères d'univers mobilisés\n\n- Territoire : Plage de galets noirs et câble coaxial vert-de-gris.\n- Personnages présents : Marc, Claire, Hélène, Thomas, Catherine, Étienne.\n- Règle d'or : aucun téléphone ni boussole ne fonctionne dans la brume.",
+      },
+      script_narratif: {
+        filename: "script_narratif.md",
+        rel_path: "00_BRIEF_ET_LORE/script_narratif.md",
+        readonly: false,
+        exists: true,
+        total_versions: 3,
+        content:
+          "# Le Réveil sur la Plage de Galets Noirs\n\n## Scène 1 — Le rivage\nMarc ouvre les yeux sur les galets de basalte froid. Claire le rejoint près des câbles vert-de-gris.\n\nCLAIRE : « Dites-moi que vous êtes aussi paumé que moi. »\nMARC : « Marc, plombier. J'étais sous un évier quand l'eau a sifflé comme un vieux modem. »",
+      },
+      prompts_flow_music: {
+        filename: "prompts_flow_music.md",
+        rel_path: "00_BRIEF_ET_LORE/prompts_flow_music.md",
+        readonly: false,
+        exists: true,
+        total_versions: 1,
+        content:
+          "# Intentions visuelles & musique\n\n- Aquarelle et gouache minérale, brume froide et éclats ambrés.\n- Musique : piano feutré, cordes graves retenues, aucun rythme percussif brutal.",
+      },
+    },
+    readonly_artefacts: [
+      "BATCH_GENERATION_FLOW.md",
+      "QC_REPORT.md",
+      "ADR_PLAN_DE_REVUE.md",
+      "charte_graphique.md",
+    ],
+  },
+  [EP02_ID]: {
+    project_id: "chasse-brume",
+    episode_id: EP02_ID,
+    documents: {
+      brief_technique: {
+        filename: "brief_technique.md",
+        rel_path: "00_BRIEF_ET_LORE/brief_technique.md",
+        readonly: false,
+        exists: true,
+        total_versions: 1,
+        content: "# Brief technique — Épisode 2\n\n- Format verrouillé : 9:16 Vertical",
+      },
+      lore_extrait: {
+        filename: "lore_extrait.md",
+        rel_path: "00_BRIEF_ET_LORE/lore_extrait.md",
+        readonly: false,
+        exists: true,
+        total_versions: 1,
+        content: "# Repères d'univers — La Pente aux Isolateurs",
+      },
+      script_narratif: {
+        filename: "script_narratif.md",
+        rel_path: "00_BRIEF_ET_LORE/script_narratif.md",
+        readonly: false,
+        exists: true,
+        total_versions: 1,
+        content: "# Script narratif — Épisode 2\n\nAscension le long de la ligne d'isolateurs.",
+      },
+      prompts_flow_music: {
+        filename: "prompts_flow_music.md",
+        rel_path: "00_BRIEF_ET_LORE/prompts_flow_music.md",
+        readonly: false,
+        exists: true,
+        total_versions: 1,
+        content: "# Intentions musicales — Épisode 2\n\nNappe grave et bourdonnement souterrain.",
+      },
+    },
+    readonly_artefacts: [
+      "BATCH_GENERATION_FLOW.md",
+      "QC_REPORT.md",
+      "ADR_PLAN_DE_REVUE.md",
+      "charte_graphique.md",
+    ],
+  },
+};
+
+export const FIXTURE_EPISODE_REFERENCES: Record<string, EpisodeReference[]> = {
+  [EP01_ID]: [
+    {
+      ref_id: "REF_PERSO_Marc",
+      ref_type: "PERSO",
+      rel_path: "00_BRIEF_ET_LORE/references/REF_PERSO_Marc.png",
+      media_url: createCinemaPlaceholderSvg("Marc · Référence", "Veste bleu pétrole usée", "#34D399"),
+      validated: true,
+      active_version: 2,
+      active_index: 1,
+      total_versions: 2,
+      sha256: "aaaa1111bbbb2222cccc3333dddd4444",
+      versions: [
+        {
+          version: 1,
+          label: "Essai 1",
+          filename: "v001_marc.png",
+          rel_path: "_versions/references/REF_PERSO_Marc/v001_marc.png",
+          sha256: "aaaa1111bbbb2222cccc3333dddd0001",
+          size_bytes: 14200,
+          created_at: "2026-11-24T14:00:00+00:00",
+          metadata: {
+            ref_id: "REF_PERSO_Marc",
+            description_fr: "Marc, 44 ans, plombier, veste de travail bleu pétrole.",
+          },
+          media_url: createCinemaPlaceholderSvg("Marc · Essai 1", "Première esquisse", "#949494"),
+        },
+        {
+          version: 2,
+          label: "Essai 2",
+          filename: "v002_marc.png",
+          rel_path: "_versions/references/REF_PERSO_Marc/v002_marc.png",
+          sha256: "aaaa1111bbbb2222cccc3333dddd4444",
+          size_bytes: 15800,
+          created_at: "2026-11-24T14:15:00+00:00",
+          metadata: {
+            ref_id: "REF_PERSO_Marc",
+            description_fr: "Marc, 44 ans, visage sobre, veste bleu pétrole humide.",
+          },
+          media_url: createCinemaPlaceholderSvg("Marc · Essai 2", "Veste bleu pétrole usée", "#34D399"),
+        },
+      ],
+    },
+    {
+      ref_id: "REF_DECOR_PlageGaletsNoirs",
+      ref_type: "DECOR",
+      rel_path: "00_BRIEF_ET_LORE/references/REF_DECOR_PlageGaletsNoirs.png",
+      media_url: createCinemaPlaceholderSvg(
+        "Plage de galets noirs",
+        "Basalte sombre et brume immobile",
+        "#38BDF8",
+      ),
+      validated: false,
+      active_version: 1,
+      active_index: 0,
+      total_versions: 1,
+      sha256: "eeee5555ffff6666aaaa7777bbbb8888",
+      versions: [
+        {
+          version: 1,
+          label: "Essai 1",
+          filename: "v001_plage.png",
+          rel_path: "_versions/references/REF_DECOR_PlageGaletsNoirs/v001_plage.png",
+          sha256: "eeee5555ffff6666aaaa7777bbbb8888",
+          size_bytes: 16400,
+          created_at: "2026-11-24T14:30:00+00:00",
+          metadata: {
+            ref_id: "REF_DECOR_PlageGaletsNoirs",
+            description_fr: "Grève de basalte noir sous une brume grise épaisse.",
+          },
+          media_url: createCinemaPlaceholderSvg(
+            "Plage de galets noirs",
+            "Basalte sombre et brume immobile",
+            "#38BDF8",
+          ),
+        },
+      ],
+    },
+  ],
+};
+
+export function compileFixtureFrToEn(
+  textFr: string,
+  styleContext = "",
+  target = "image",
+): CompileFrToEnResponse {
+  const glossary: Array<[RegExp, string]> = [
+    [/lanterne/gi, "warm glowing brass lantern"],
+    [/brume/gi, "dense drifting sea mist"],
+    [/plage de galets noirs/gi, "black pebble beach"],
+    [/gardien/gi, "solitary keeper"],
+    [/phare/gi, "weathered coastal lighthouse"],
+    [/horloge|balancier/gi, "monumental rusted clockwork pendulum"],
+    [/cendre/gi, "fine volcanic ash"],
+    [/isolateur/gi, "cracked porcelain insulator"],
+  ];
+  let translated = textFr.trim();
+  for (const [pattern, replacement] of glossary) {
+    translated = translated.replace(pattern, replacement);
+  }
+  const stylePart = styleContext.trim() || "cinematic atmospheric realism";
+  const framing =
+    target === "video"
+      ? "slow measured camera movement, no music, no dialogue"
+      : "cinematic framing, coherent material textures, no text overlay";
+  return {
+    prompt_en: `${translated}, visual style: ${stylePart}, ${framing}`,
+    text_fr: textFr,
+    style_context: stylePart,
+    target,
+    provider: "fixture",
+    model: "fixture-deterministic",
+    mock_ai: true,
+  };
+}

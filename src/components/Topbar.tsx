@@ -1,7 +1,9 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { Clapperboard, Settings } from "lucide-react";
+import { Clapperboard, Plus, Settings } from "lucide-react";
+import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useStudioStore } from "../hooks/useStudioStore";
+import { NewEpisodeDialog, NewProjectDialog } from "./ProjectEpisodeModals";
 
 function formatTimestamp(iso: string | null): string {
   if (!iso) {
@@ -36,7 +38,9 @@ export function Topbar() {
   const {
     connectionState,
     projects,
+    showArchivedProjects,
     selectedProjectId,
+    selectedProject,
     episodes,
     selectedEpisodeId,
     episodeDetail,
@@ -47,6 +51,15 @@ export function Topbar() {
     selectEpisode,
     retryLocalConnection,
   } = useStudioStore();
+
+  const [isNewProjectOpen, setNewProjectOpen] = useState(false);
+  const [isNewEpisodeOpen, setNewEpisodeOpen] = useState(false);
+
+  const visibleProjects = projects.filter(
+    (p) => showArchivedProjects || !p.archived || p.project_id === selectedProjectId,
+  );
+  const canWrite = connectionState === "connected_pc";
+  const canCreateEpisode = canWrite && Boolean(selectedProject && !selectedProject.is_draft);
 
   const currentEpisodeSummary = episodes.find(
     (e) => e.episode_id === selectedEpisodeId,
@@ -87,14 +100,26 @@ export function Topbar() {
               onChange={(e) => selectProject(e.target.value)}
               className="min-h-[44px] min-w-[44px] max-w-full rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs font-medium text-[#F2F2F2] sm:max-w-[200px] md:h-8 md:min-h-0 md:min-w-0"
             >
-              {projects.length === 0 && <option value="">Aucun projet</option>}
-              {projects.map((p) => (
+              {visibleProjects.length === 0 && <option value="">Aucun projet</option>}
+              {visibleProjects.map((p) => (
                 <option key={p.project_id} value={p.project_id}>
                   {p.display_name}
                   {p.is_draft ? " (En préparation)" : p.archived ? " (Archivé)" : ""}
                 </option>
               ))}
             </select>
+
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => setNewProjectOpen(true)}
+                aria-label="Créer ou relier un projet"
+                className="touch-target inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs font-bold text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:h-8 md:min-h-0 md:min-w-0"
+              >
+                <Plus className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
+                <span>Projet</span>
+              </button>
+            )}
 
             <span aria-hidden="true" className="text-sm font-bold text-[#949494]">
               ›
@@ -118,6 +143,18 @@ export function Topbar() {
                 </option>
               ))}
             </select>
+
+            {canCreateEpisode && (
+              <button
+                type="button"
+                onClick={() => setNewEpisodeOpen(true)}
+                aria-label="Créer un nouvel épisode"
+                className="touch-target inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs font-bold text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:h-8 md:min-h-0 md:min-w-0"
+              >
+                <Plus className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
+                <span>Nouvel épisode</span>
+              </button>
+            )}
 
             {episodes.length > 0 && (
               <span
@@ -255,6 +292,9 @@ export function Topbar() {
           </NavLink>
         ))}
       </nav>
+
+      <NewProjectDialog open={isNewProjectOpen} onOpenChange={setNewProjectOpen} />
+      <NewEpisodeDialog open={isNewEpisodeOpen} onOpenChange={setNewEpisodeOpen} />
     </>
   );
 }

@@ -1,6 +1,8 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import {
+  Archive,
   CheckCircle2,
+  CloudUpload,
   HardDrive,
   RefreshCw,
   Square,
@@ -11,6 +13,19 @@ import { useEffect, useState } from "react";
 import { useStudioStore, type AsyncViewState } from "../hooks/useStudioStore";
 import type { ConnectionState } from "../lib/companionClient";
 import { parseDriveFolderInput } from "../lib/driveFolder";
+
+function formatShortTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
 
 function statusLabel(status: string): string {
   switch (status) {
@@ -38,17 +53,25 @@ export function SettingsDrawer() {
     setSettingsOpen,
     connectionState,
     asyncState,
+    selectedProject,
+    showArchivedProjects,
+    setShowArchivedProjects,
+    bible,
     preflight,
     jobs,
     driveFolderId,
     driveSession,
     driveError,
+    lastSnapshotExport,
     refreshPreflight,
     cancelActiveJob,
     saveDriveFolder,
     connectDrive,
     disconnectDrive,
     retryLocalConnection,
+    toggleProjectArchived,
+    triggerSyncBibleMirror,
+    triggerExportDriveSnapshot,
     setFixtureAsyncState,
     setFixtureConnectionState,
   } = useStudioStore();
@@ -58,6 +81,13 @@ export function SettingsDrawer() {
     kind: "ok" | "error";
     text: string;
   } | null>(null);
+  const [pcActionFeedback, setPcActionFeedback] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const [isSyncingMirror, setSyncingMirror] = useState(false);
+  const [isExportingSnapshot, setExportingSnapshot] = useState(false);
+  const [isTogglingArchive, setTogglingArchive] = useState(false);
 
   useEffect(() => {
     setFolderInput(driveFolderId);
@@ -259,16 +289,187 @@ export function SettingsDrawer() {
                   <span className="text-[#A3A3AD]">Miroir Drive de la Bible</span>
                   <span
                     className={`font-semibold ${
-                      preflight.bible_mirror_sync_ok
+                      preflight.bible_mirror_sync_ok &&
+                      (!bible || bible.mirror_sync.status === "SYNCED" || bible.mirror_sync.status === "UNKNOWN")
                         ? "text-[#34D399]"
                         : "text-[#F59E0B]"
                     }`}
                   >
-                    {preflight.bible_mirror_sync_ok ? "Synchronisé" : "Écart détecté"}
+                    {preflight.bible_mirror_sync_ok &&
+                    (!bible || bible.mirror_sync.status === "SYNCED" || bible.mirror_sync.status === "UNKNOWN")
+                      ? "Synchronisé"
+                      : "Écart détecté"}
                   </span>
                 </li>
               </ul>
             )}
+
+            {connectionState === "connected_pc" && (
+              <div className="flex flex-col gap-2 border-t border-[#2C2C34] pt-3">
+                <div className="flex flex-wrap gap-2">
+                  {selectedProject && !selectedProject.is_draft && (
+                    <button
+                      type="button"
+                      disabled={isSyncingMirror}
+                      onClick={() => {
+                        setSyncingMirror(true);
+                        setPcActionFeedback(null);
+                        void triggerSyncBibleMirror(selectedProject.project_id)
+                          .then(() => {
+                            setPcActionFeedback({
+                              kind: "ok",
+                              text: "Mise à jour du miroir Drive lancée pour ce projet.",
+                            });
+                          })
+                          .catch((err: unknown) => {
+                            setPcActionFeedback({
+                              kind: "error",
+                              text:
+                                err instanceof Error
+                                  ? err.message
+                                  : "Impossible de synchroniser le miroir Drive.",
+                            });
+                          })
+                          .finally(() => setSyncingMirror(false));
+                      }}
+                      className={`inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md px-3 text-xs font-bold disabled:opacity-50 md:h-8 md:min-h-0 md:min-w-0 ${
+                        !preflight?.bible_mirror_sync_ok ||
+                        bible?.mirror_sync.status === "DRIFT" ||
+                        bible?.mirror_sync.status === "MISSING"
+                          ? "bg-[#F59E0B] text-[#121212] hover:bg-[#FBBF24]"
+                          : "border border-[#7A7A7A] bg-[#24242A] text-[#F2F2F2] hover:bg-[#2C2C34]"
+                      }`}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {isSyncingMirror ? "Synchronisation..." : "Mettre à jour le miroir Drive"}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={isExportingSnapshot}
+                    onClick={() => {
+                      setExportingSnapshot(true);
+                      setPcActionFeedback(null);
+                      void triggerExportDriveSnapshot()
+                        .then((notice) => {
+                          if (notice) {
+                            setPcActionFeedback({
+                              kind: "ok",
+                              text: `Copie Mobile mise à jour (${formatShortTimestamp(notice.generated_at)} · ${notice.project_count} projet(s)).`,
+                            });
+                          }
+                        })
+                        .catch((err: unknown) => {
+                          setPcActionFeedback({
+                            kind: "error",
+                            text:
+                              err instanceof Error
+                                ? err.message
+                                : "Impossible d'exporter la copie Mobile.",
+                          });
+                        })
+                        .finally(() => setExportingSnapshot(false));
+                    }}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#38BDF8] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-8 md:min-h-0 md:min-w-0"
+                  >
+                    <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {isExportingSnapshot
+                        ? "Mise à jour..."
+                        : "Mettre à jour la copie Mobile (Google Drive)"}
+                    </span>
+                  </button>
+                </div>
+
+                {lastSnapshotExport && (
+                  <p className="text-[11px] text-[#949494]">
+                    Dernière copie Mobile confirmée :{" "}
+                    {formatShortTimestamp(lastSnapshotExport.generated_at)}
+                  </p>
+                )}
+
+                {pcActionFeedback && (
+                  <p
+                    role="status"
+                    className={`text-xs font-medium ${
+                      pcActionFeedback.kind === "error"
+                        ? "text-[#FB7185]"
+                        : "text-[#34D399]"
+                    }`}
+                  >
+                    {pcActionFeedback.text}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+
+          <section className="flex flex-col gap-3 rounded-xl border border-[#2C2C34] bg-[#121212] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#F2F2F2]">
+                Gestion des projets
+              </h2>
+              <Archive className="h-4 w-4 text-[#A3A3AD]" aria-hidden="true" />
+            </div>
+
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-[#F2F2F2] md:min-h-0">
+              <input
+                type="checkbox"
+                checked={showArchivedProjects}
+                onChange={(e) => setShowArchivedProjects(e.target.checked)}
+                className="h-4 w-4 accent-[#F59E0B]"
+              />
+              <span>Afficher les projets archivés dans le sélecteur</span>
+            </label>
+
+            {connectionState === "connected_pc" &&
+              selectedProject &&
+              !selectedProject.is_draft && (
+                <div className="flex flex-col gap-2 border-t border-[#2C2C34] pt-3">
+                  <button
+                    type="button"
+                    disabled={isTogglingArchive}
+                    onClick={() => {
+                      setTogglingArchive(true);
+                      setPcActionFeedback(null);
+                      const nextArchived = !selectedProject.archived;
+                      void toggleProjectArchived(selectedProject.project_id, nextArchived)
+                        .then(() => {
+                          setPcActionFeedback({
+                            kind: "ok",
+                            text: nextArchived
+                              ? `Projet « ${selectedProject.display_name} » archivé (Bible officielle conservée intacte).`
+                              : `Projet « ${selectedProject.display_name} » désarchivé.`,
+                          });
+                        })
+                        .catch((err: unknown) => {
+                          setPcActionFeedback({
+                            kind: "error",
+                            text:
+                              err instanceof Error
+                                ? err.message
+                                : "Impossible de modifier l'état d'archivage.",
+                          });
+                        })
+                        .finally(() => setTogglingArchive(false));
+                    }}
+                    className="inline-flex min-h-[44px] min-w-[44px] w-fit items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-3 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 md:h-8 md:min-h-0 md:min-w-0"
+                  >
+                    <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {selectedProject.archived
+                        ? "Désarchiver ce projet"
+                        : "Archiver ce projet"}
+                    </span>
+                  </button>
+                  <p className="text-[11px] text-[#949494]">
+                    Action réversible : masque le projet de la liste active sans jamais modifier ni supprimer sa Bible officielle.
+                  </p>
+                </div>
+              )}
           </section>
 
           <section className="flex flex-col gap-3 rounded-xl border border-[#2C2C34] bg-[#121212] p-4">

@@ -8,10 +8,33 @@ import {
 } from "./companionSchemas";
 import fixtureDump from "./__fixtures__/companion_contract_dump.json";
 
+const EXPECTED_CONTRACT_KEYS = [
+  "schema_version",
+  "health",
+  "preflight",
+  "projects",
+  "episodes",
+  "episode_detail",
+  "bible",
+  "jobs",
+  "error",
+  "draft_universes",
+  "atelier_exports",
+  "compile_fr_en",
+  "references",
+  "voice_test",
+  "snapshot_export",
+] as const;
+
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 15 keys (9 J1a + 6 J2a) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
+
+    for (const key of EXPECTED_CONTRACT_KEYS) {
+      expect(Object.prototype.hasOwnProperty.call(parsed, key)).toBe(true);
+    }
+    expect(Object.keys(parsed)).toHaveLength(EXPECTED_CONTRACT_KEYS.length);
 
     expect(parsed.health.status).toBe("ok");
     expect(parsed.projects.projects.length).toBeGreaterThanOrEqual(2);
@@ -26,6 +49,18 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(cutPlan?.is_cut).toBe(true);
     expect(parsed.episode_detail.qc_lipsync_is_blocking).toBe(false);
     expect(parsed.bible.read_only).toBe(true);
+
+    // J2a contract invariants
+    expect(parsed.draft_universes.created.status).toBe("En préparation");
+    expect(parsed.draft_universes.moodboard.total_versions).toBe(1);
+    expect(parsed.draft_universes.validated.validated).toBe(true);
+    expect(parsed.draft_universes.validated.relay_prompt).toContain("@ag-bible-keeper");
+    expect(parsed.atelier_exports.list.files.length).toBeGreaterThan(0);
+    expect(parsed.atelier_exports.imported.imported).toBe(true);
+    expect(parsed.compile_fr_en.prompt_en.length).toBeGreaterThan(0);
+    expect(parsed.references.patched.reference.validated).toBe(true);
+    expect(parsed.voice_test.sample_rate_hz).toBe(48000);
+    expect(parsed.snapshot_export.exported).toBe(true);
   });
 
   it("executes live python -m companion.contract_dump when Hub companion is present locally", () => {
@@ -46,6 +81,7 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     const liveDump: unknown = JSON.parse(stdout);
     const parsedLive = ContractDumpSchema.parse(liveDump);
 
+    expect(Object.keys(parsedLive)).toHaveLength(EXPECTED_CONTRACT_KEYS.length);
     expect(parsedLive).toEqual(ContractDumpSchema.parse(fixtureDump));
   });
 });
