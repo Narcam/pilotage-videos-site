@@ -39,6 +39,7 @@ import {
 } from "../lib/driveAdapters";
 import {
   clearDriveSession,
+  loadGoogleIdentityScript,
   loadValidDriveSession,
   requestDriveAccessToken,
   type DriveSession,
@@ -288,6 +289,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
     }
   }, [driveFolderId, loadFromDrive, loadProjectBundleFromPc]);
+
+  useEffect(() => {
+    if (isFixture) {
+      return;
+    }
+    void loadGoogleIdentityScript().catch(() => {});
+  }, [isFixture]);
 
   useEffect(() => {
     if (isFixture) {

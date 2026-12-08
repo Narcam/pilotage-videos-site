@@ -1,6 +1,10 @@
 export const DRIVE_READONLY_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 export const DRIVE_SESSION_STORAGE_KEY = "studio_video_drive_session";
 export const DRIVE_EXPIRY_MARGIN_MS = 60_000;
+export const GOOGLE_IDENTITY_SCRIPT_SRC = "https://accounts.google.com/gsi/client";
+export const GOOGLE_IDENTITY_LOAD_TIMEOUT_MS = 10_000;
+
+let googleIdentityLoadPromise: Promise<void> | null = null;
 
 export interface DriveSession {
   accessToken: string;
@@ -121,23 +125,113 @@ export function handleDriveUnauthorized(): void {
   clearDriveSession();
 }
 
-export function requestDriveAccessToken(
+export function loadGoogleIdentityScript(
+  timeoutMs = GOOGLE_IDENTITY_LOAD_TIMEOUT_MS,
+): Promise<void> {
+  if (typeof window !== "undefined" && window.google?.accounts?.oauth2) {
+    return Promise.resolve();
+  }
+  if (typeof document === "undefined" || !document.head) {
+    return Promise.reject(
+      new Error("Le service de connexion Google n'est pas disponible dans cet environnement."),
+    );
+  }
+  if (googleIdentityLoadPromise) {
+    return googleIdentityLoadPromise;
+  }
+
+  const existingScript = document.querySelector<HTMLScriptElement>(
+    `script[src="${GOOGLE_IDENTITY_SCRIPT_SRC}"]`,
+  );
+  if (existingScript?.dataset.gisLoaded === "true") {
+    return Promise.resolve();
+  }
+
+  googleIdentityLoadPromise = new Promise<void>((resolve, reject) => {
+    const script = existingScript ?? document.createElement("script");
+    if (!existingScript) {
+      script.src = GOOGLE_IDENTITY_SCRIPT_SRC;
+      script.async = true;
+      script.defer = true;
+    }
+
+    let settled = false;
+    const cleanup = () => {
+      window.clearTimeout(timerId);
+      script.removeEventListener("load", handleLoad);
+      script.removeEventListener("error", handleError);
+    };
+
+    const handleLoad = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      script.dataset.gisLoaded = "true";
+      googleIdentityLoadPromise = null;
+      resolve();
+    };
+
+    const fail = (message: string) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      googleIdentityLoadPromise = null;
+      if (!existingScript) {
+        script.remove();
+      }
+      reject(new Error(message));
+    };
+
+    const handleError = () => {
+      fail("Impossible de charger le service de connexion Google. Vérifiez votre connexion internet.");
+    };
+
+    const timerId = window.setTimeout(() => {
+      if (window.google?.accounts?.oauth2) {
+        handleLoad();
+        return;
+      }
+      fail("Le chargement du service de connexion Google a expiré.");
+    }, timeoutMs);
+
+    script.addEventListener("load", handleLoad, { once: true });
+    script.addEventListener("error", handleError, { once: true });
+
+    if (!existingScript) {
+      document.head.appendChild(script);
+    }
+  });
+
+  return googleIdentityLoadPromise;
+}
+
+export async function requestDriveAccessToken(
   clientId: string,
   options: { prompt?: string; nowMs?: number } = {},
 ): Promise<DriveSession> {
   const cleanClientId = clientId.trim();
   if (!cleanClientId) {
-    return Promise.reject(
-      new Error("Identifiant client Google Drive manquant dans la configuration de l'application."),
+    throw new Error(
+      "Identifiant client Google Drive manquant dans la configuration de l'application.",
     );
+  }
+
+  if (typeof window !== "undefined" && !window.google?.accounts?.oauth2) {
+    try {
+      await loadGoogleIdentityScript();
+    } catch {
+      // Fall through to user-facing error below when oauth2 remains unavailable
+    }
   }
 
   const oauth2 = typeof window !== "undefined" ? window.google?.accounts?.oauth2 : undefined;
   if (!oauth2) {
-    return Promise.reject(
-      new Error(
-        "Le service de connexion Google n'est pas encore chargé. Vérifiez votre connexion internet et réessayez.",
-      ),
+    throw new Error(
+      "Le service de connexion Google n'est pas encore chargé. Vérifiez votre connexion internet et réessayez.",
     );
   }
 
