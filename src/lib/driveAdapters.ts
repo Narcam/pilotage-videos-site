@@ -1,0 +1,208 @@
+import type {
+  BibleSummaryResponse,
+  EpisodeDetailResponse,
+  EpisodesResponse,
+  ProjectsResponse,
+  VideoSnapshot,
+} from "../contracts/companionSchemas";
+
+export function snapshotToProjectsResponse(snapshot: VideoSnapshot): ProjectsResponse {
+  return {
+    registry_ok: true,
+    registry_error: null,
+    active_locks_accessible: true,
+    active_locks_error: null,
+    projects: snapshot.projects.map((p) =>
+      p.is_draft
+        ? {
+            project_id: p.project_id,
+            display_name: p.display_name,
+            status: "En préparation",
+            mode: p.mode,
+            mode_univers: p.mode_univers,
+            universe_mode: p.universe_mode,
+            default_ratio: p.default_ratio,
+            archived: p.archived,
+            is_draft: true as const,
+            slug: p.project_id,
+            draft_dir: "",
+            moodboard_count: 0,
+            bible_exists: false,
+            bible_mirror_sync_ok: true,
+            mirror_sync_status: p.mirror_sync_status,
+            work_media_exists: false,
+            orphan_lock: false,
+            orphan_lock_episode_dir: null,
+            lock: p.lock,
+          }
+        : {
+            project_id: p.project_id,
+            display_name: p.display_name,
+            status: p.archived ? "Archivé" : "Prêt pour la production",
+            mode: p.mode,
+            mode_univers: p.mode_univers,
+            universe_mode: p.universe_mode,
+            default_ratio: p.default_ratio,
+            archived: p.archived,
+            is_draft: false as const,
+            work_media_root: null,
+            bible_root: null,
+            drive_mirror_root: null,
+            bible_exists: p.bible_exists,
+            bible_mirror_sync_ok: p.bible_mirror_sync_ok,
+            mirror_sync_status: p.mirror_sync_status,
+            work_media_exists: false,
+            orphan_lock: p.orphan_lock,
+            orphan_lock_episode_dir: p.orphan_lock_episode_dir ?? null,
+            lock: p.lock,
+          },
+    ),
+  };
+}
+
+export function snapshotToEpisodesResponse(
+  snapshot: VideoSnapshot,
+  projectId: string,
+): EpisodesResponse | null {
+  const proj = snapshot.projects.find((item) => item.project_id === projectId);
+  if (!proj) {
+    return null;
+  }
+  return {
+    project_id: proj.project_id,
+    is_draft: proj.is_draft,
+    work_media_exists: false,
+    active_locks_accessible: true,
+    orphan_lock: proj.orphan_lock,
+    orphan_lock_episode_dir: proj.orphan_lock_episode_dir ?? null,
+    episodes: proj.episodes.map((ep) => ({
+      episode_id: ep.episode_id,
+      episode_dir: ep.episode_dir,
+      episode_code: null,
+      title: ep.title,
+      created_date: ep.created_date,
+      episode_status: ep.episode_status,
+      local_media_missing: ep.local_media_missing,
+      has_bible_draft_dir: ep.has_bible_draft_dir,
+      is_legacy_without_bible_draft: ep.is_legacy_without_bible_draft,
+      plan_count: ep.plans.length,
+      final_video_count: ep.final_video_versions.length,
+      latest_final_rel_path: ep.final_video_rel_path,
+      trial_of: ep.trial_of ?? null,
+    })),
+  };
+}
+
+export function snapshotToEpisodeDetailResponse(
+  snapshot: VideoSnapshot,
+  projectId: string,
+  episodeId: string,
+): EpisodeDetailResponse | null {
+  const proj = snapshot.projects.find((item) => item.project_id === projectId);
+  const ep = proj?.episodes.find((item) => item.episode_id === episodeId);
+  if (!proj || !ep) {
+    return null;
+  }
+  return {
+    project_id: proj.project_id,
+    episode_id: ep.episode_id,
+    episode_dir: ep.episode_dir,
+    title: ep.title,
+    episode_status: ep.episode_status,
+    local_media_missing: ep.local_media_missing,
+    has_bible_draft_dir: ep.has_bible_draft_dir,
+    is_legacy_without_bible_draft: ep.is_legacy_without_bible_draft,
+    ratio_image: ep.ratio_image,
+    mode_generation_video: ep.mode_generation_video,
+    can_assemble_final: ep.can_assemble_final,
+    missing_lipsync_plan_ids: ep.missing_lipsync_plan_ids,
+    stale_lipsync_plan_ids: [],
+    final_video_rel_path: ep.final_video_rel_path,
+    final_video_versions: ep.final_video_versions,
+    preview_video_rel_path: ep.preview_video_rel_path,
+    qc_lipsync_diagnostics: [],
+    qc_lipsync_is_blocking: false,
+    docs_present: ep.docs_present,
+    reference_images: ep.reference_images,
+    music_takes: ep.music_takes,
+    contact_sheets: [],
+    plans: ep.plans.map((p) => ({
+      index_1based: p.index_1based,
+      index_c: p.index_c,
+      clip_code: p.clip_code ?? p.index_c,
+      plan_id: p.plan_id,
+      scene_id: p.scene_id,
+      acte: p.acte,
+      statut_sync: p.statut_sync,
+      is_cut: p.is_cut,
+      niveau_fabrication: p.niveau_fabrication,
+      cadrage_lip_sync: p.cadrage_lip_sync,
+      face_side: p.face_side,
+      duree_estimee_sec: p.duree_estimee_sec,
+      duree_rush_reelle_sec: p.duree_rush_reelle_sec,
+      duree_audio_reelle_sec: p.duree_audio_reelle_sec,
+      palier_flow_sec: p.palier_flow_sec,
+      description_visuelle: p.description_visuelle,
+      voix_off: p.voix_off,
+      dialogues: p.dialogues,
+      has_keyframe: p.has_keyframe,
+      keyframe_rel_path: p.keyframe_rel_path,
+      keyframe_media_url: null,
+      has_flow_rush: p.has_flow_rush,
+      flow_rush_rel_path: p.flow_rush_rel_path,
+      flow_rush_media_url: null,
+      stale_rush: p.stale_rush,
+      lipsync_required: p.lipsync_required,
+      has_lipsync: p.has_lipsync,
+      lipsync_rel_path: p.lipsync_rel_path,
+      lipsync_media_url: null,
+      lipsync_qc_png_rel_path: p.lipsync_qc_png_rel_path,
+      lipsync_qc_verdict: p.lipsync_qc_verdict,
+      audio_rel_paths: p.audio_rel_paths,
+      sfx_rel_path: p.sfx_rel_path,
+    })),
+  };
+}
+
+export function snapshotToBibleSummary(
+  snapshot: VideoSnapshot,
+  projectId: string,
+): BibleSummaryResponse | null {
+  const proj = snapshot.projects.find((item) => item.project_id === projectId);
+  if (!proj) {
+    return null;
+  }
+  return {
+    project_id: proj.project_id,
+    read_only: true,
+    bible_exists: proj.bible_exists,
+    bible_root: null,
+    drive_mirror_root: null,
+    mirror_sync: {
+      status: proj.mirror_sync_status,
+      bible_exists: proj.bible_exists,
+      mirror_exists: proj.bible_mirror_sync_ok,
+      hub_file_count: 0,
+      mirror_file_count: 0,
+      missing_in_mirror: [],
+      extra_in_mirror: [],
+      modified_files: [],
+      checked_at: snapshot.generated_at,
+    },
+    schema: {
+      schema_version: snapshot.schema_version,
+      universe_name: proj.display_name,
+      mode: proj.mode,
+    },
+    univers_docs: [],
+    characters: [],
+    locations: [],
+    visual_refs: { personnages: [], decors: [] },
+    casting_voix: {},
+    episodes_index: proj.episodes.map((ep) => ({
+      id: ep.episode_id,
+      titre: ep.title,
+      statut: ep.episode_status,
+    })),
+  };
+}

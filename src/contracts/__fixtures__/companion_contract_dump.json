@@ -1,0 +1,335 @@
+{
+  "schema_version": "1.0",
+  "health": {
+    "status": "ok",
+    "service": "studio-video-companion",
+    "version": "0.1.0",
+    "port": 5185,
+    "timestamp": "2026-12-08T10:00:00+00:00",
+    "jobs_running": 0
+  },
+  "preflight": {
+    "checked_at": "2026-12-08T10:00:00+00:00",
+    "ffmpeg": {
+      "imageio_ffmpeg_ok": true,
+      "executable": "<FIXTURE_ROOT>/ffmpeg",
+      "nvenc_ok": true,
+      "error": null
+    },
+    "latentsync": {
+      "detected": true,
+      "latentsync_dir": "<FIXTURE_ROOT>/Tools/LatentSync",
+      "venv_python_exists": true,
+      "torch_version": "2.11.0+cu128",
+      "cuda_available": true,
+      "device_name": "NVIDIA GeForce RTX 5060 Ti",
+      "compute_capability": [
+        12,
+        0
+      ],
+      "cuda_sm120_ok": true,
+      "error": null
+    },
+    "google_genai": {
+      "package_available": true,
+      "gemini_api_key_present": false
+    },
+    "paths": {
+      "studio_registry_ok": true,
+      "active_locks_ok": true,
+      "temp_media_root_ok": true,
+      "sfx_library_ok": true,
+      "sfx_family_count": 1,
+      "sfx_families": [
+        "Rivage"
+      ],
+      "scripts_dir_ok": true
+    },
+    "bible_mirror_sync_ok": true
+  },
+  "projects": {
+    "registry_ok": true,
+    "registry_error": null,
+    "active_locks_accessible": true,
+    "active_locks_error": null,
+    "projects": [
+      {
+        "project_id": "chasse-brume",
+        "display_name": "Le Chasse-Brume",
+        "status": "Prêt pour la production",
+        "mode": "serie",
+        "mode_univers": "detaille",
+        "universe_mode": "approfondi",
+        "default_ratio": "9:16",
+        "archived": false,
+        "is_draft": false,
+        "work_media_root": "<FIXTURE_ROOT>/work/Videos/Le Chasse-Brume",
+        "work_media_exists": true,
+        "bible_root": "<FIXTURE_ROOT>/bible/Le_Chasse_Brume/Bible",
+        "bible_exists": true,
+        "drive_mirror_root": "<FIXTURE_ROOT>/drive/Le Chasse Brume/Bible",
+        "bible_mirror_sync_ok": true,
+        "mirror_sync_status": "SYNCED",
+        "orphan_lock": false,
+        "orphan_lock_episode_dir": null,
+        "lock": {
+          "project_id": "chasse-brume",
+          "status": "IDLE",
+          "bible_root": "<FIXTURE_ROOT>/bible/Le_Chasse_Brume/Bible",
+          "episode_id": null,
+          "episode_dir": null,
+          "current_phase": null,
+          "last_completed_episode": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs"
+        }
+      },
+      {
+        "project_id": "draft-horloge-cendres",
+        "slug": "horloge_cendres",
+        "display_name": "L'Horloge des Cendres",
+        "status": "En préparation",
+        "mode": "serie",
+        "mode_univers": "simplifie",
+        "universe_mode": "express",
+        "default_ratio": "16:9",
+        "archived": false,
+        "is_draft": true,
+        "draft_dir": "<FIXTURE_ROOT>/work/Videos/_BROUILLONS_UNIVERS/horloge_cendres",
+        "moodboard_count": 1,
+        "bible_exists": false,
+        "bible_mirror_sync_ok": true,
+        "mirror_sync_status": "UNKNOWN",
+        "work_media_exists": false,
+        "orphan_lock": false,
+        "orphan_lock_episode_dir": null,
+        "lock": null
+      }
+    ]
+  },
+  "episodes": {
+    "project_id": "chasse-brume",
+    "is_draft": false,
+    "work_media_exists": true,
+    "active_locks_accessible": true,
+    "orphan_lock": false,
+    "orphan_lock_episode_dir": null,
+    "episodes": [
+      {
+        "episode_id": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+        "episode_dir": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+        "episode_code": "Ep01",
+        "title": "Le Chasse Brume Ep01 Plage Galets Noirs",
+        "created_date": "2026-11-25",
+        "episode_status": "Publié (synchronisé Bible)",
+        "local_media_missing": false,
+        "has_bible_draft_dir": false,
+        "is_legacy_without_bible_draft": true,
+        "plan_count": 2,
+        "final_video_count": 1,
+        "latest_final_rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+        "trial_of": null
+      }
+    ]
+  },
+  "episode_detail": {
+    "project_id": "chasse-brume",
+    "episode_id": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+    "episode_dir": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+    "title": "Le Chasse Brume Ep01 Plage Galets Noirs",
+    "episode_status": "Publié (synchronisé Bible)",
+    "local_media_missing": false,
+    "has_bible_draft_dir": false,
+    "is_legacy_without_bible_draft": true,
+    "ratio_image": "9:16",
+    "mode_generation_video": "MODE_ECONOMIE_PRO",
+    "can_assemble_final": true,
+    "missing_lipsync_plan_ids": [],
+    "stale_lipsync_plan_ids": [],
+    "final_video_rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+    "final_video_versions": [
+      {
+        "version_label": "_FINAL_V4",
+        "version_number": 4,
+        "filename": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+        "rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+        "is_latest": true,
+        "media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4"
+      }
+    ],
+    "preview_video_rel_path": null,
+    "qc_lipsync_diagnostics": [
+      {
+        "plan_id": "SC01_PL01",
+        "verdict": "FAIL_VOICE_NO_LIP_MOTION"
+      }
+    ],
+    "qc_lipsync_is_blocking": false,
+    "docs_present": {
+      "brief_technique": true,
+      "lore_extrait": false,
+      "script_narratif": false,
+      "prompts_flow_music": false,
+      "charte_graphique": false,
+      "batch_generation_flow": false,
+      "qc_report": false,
+      "adr_plan_de_revue": false
+    },
+    "reference_images": [],
+    "music_takes": [],
+    "contact_sheets": [],
+    "plans": [
+      {
+        "index_1based": 1,
+        "index_c": "C001",
+        "clip_code": "C001",
+        "plan_id": "SC01_PL01",
+        "scene_id": "SC01",
+        "acte": 1,
+        "statut_sync": "OK",
+        "is_cut": false,
+        "niveau_fabrication": "ANIMATION_FLOW",
+        "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
+        "face_side": "center",
+        "duree_estimee_sec": 3.0,
+        "duree_rush_reelle_sec": null,
+        "duree_audio_reelle_sec": null,
+        "palier_flow_sec": null,
+        "description_visuelle": "Claire face à la brume.",
+        "voix_off": null,
+        "dialogues": [
+          {
+            "ordre": 1,
+            "locuteur": "REF_PERSO_Claire",
+            "replique": "Écoutez."
+          }
+        ],
+        "has_keyframe": true,
+        "keyframe_rel_path": "02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01_keyframe.png",
+        "keyframe_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01_keyframe.png",
+        "has_flow_rush": true,
+        "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001_Claire_observing_…_a1cab115.mp4",
+        "flow_rush_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05_VIDEOS_GENEREES/C001_Claire_observing_%E2%80%A6_a1cab115.mp4",
+        "stale_rush": false,
+        "lipsync_required": true,
+        "has_lipsync": true,
+        "lipsync_rel_path": "05b_LIPSYNC_PRETS/C001_SC01_PL01_lipsync.mp4",
+        "lipsync_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05b_LIPSYNC_PRETS/C001_SC01_PL01_lipsync.mp4",
+        "lipsync_qc_png_rel_path": null,
+        "lipsync_qc_verdict": "FAIL_VOICE_NO_LIP_MOTION",
+        "audio_rel_paths": [],
+        "sfx_rel_path": null
+      },
+      {
+        "index_1based": 2,
+        "index_c": "C002",
+        "clip_code": "C002",
+        "plan_id": "SC03_PL05",
+        "scene_id": "SC03",
+        "acte": 3,
+        "statut_sync": "COUPE",
+        "is_cut": true,
+        "niveau_fabrication": "ANIMATION_FLOW",
+        "cadrage_lip_sync": null,
+        "face_side": null,
+        "duree_estimee_sec": 5.0,
+        "duree_rush_reelle_sec": null,
+        "duree_audio_reelle_sec": null,
+        "palier_flow_sec": null,
+        "description_visuelle": "Plan coupé.",
+        "voix_off": null,
+        "dialogues": [],
+        "has_keyframe": false,
+        "keyframe_rel_path": null,
+        "keyframe_media_url": null,
+        "has_flow_rush": false,
+        "flow_rush_rel_path": null,
+        "flow_rush_media_url": null,
+        "stale_rush": false,
+        "lipsync_required": false,
+        "has_lipsync": false,
+        "lipsync_rel_path": null,
+        "lipsync_media_url": null,
+        "lipsync_qc_png_rel_path": null,
+        "lipsync_qc_verdict": null,
+        "audio_rel_paths": [],
+        "sfx_rel_path": null
+      }
+    ]
+  },
+  "bible": {
+    "project_id": "chasse-brume",
+    "read_only": true,
+    "bible_exists": true,
+    "bible_root": "<FIXTURE_ROOT>/bible/Le_Chasse_Brume/Bible",
+    "drive_mirror_root": "<FIXTURE_ROOT>/drive/Le Chasse Brume/Bible",
+    "mirror_sync": {
+      "status": "SYNCED",
+      "bible_exists": true,
+      "mirror_exists": true,
+      "hub_file_count": 4,
+      "mirror_file_count": 4,
+      "missing_in_mirror": [],
+      "extra_in_mirror": [],
+      "modified_files": [],
+      "checked_at": "2026-12-08T10:00:00+00:00"
+    },
+    "schema": {
+      "schema_version": "1.0",
+      "universe_name": "Le Chasse-Brume",
+      "mode": "serie"
+    },
+    "univers_docs": [
+      {
+        "filename": "histoire_et_regles.md",
+        "rel_path": "01_Univers/histoire_et_regles.md",
+        "preview": "# Histoire et règles\n"
+      }
+    ],
+    "characters": [],
+    "locations": [],
+    "visual_refs": {
+      "personnages": [],
+      "decors": []
+    },
+    "casting_voix": {
+      "REF_PERSO_Claire": {
+        "voice_id": "Aoede",
+        "nom_voix": "Aoede",
+        "genre": "femme",
+        "langue": "fr"
+      }
+    },
+    "episodes_index": [
+      {
+        "id": "Ep01",
+        "titre": "Le Réveil sur la Plage de Galets Noirs",
+        "statut": "PUBLIE"
+      }
+    ]
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "job_id": "job_fixture_0001",
+        "action": "preflight",
+        "status": "INTERRUPTED",
+        "resumable": true,
+        "cancellable": false,
+        "exit_code": null,
+        "created_at": "2026-12-08T10:00:00+00:00",
+        "started_at": "2026-12-08T10:00:00+00:00",
+        "finished_at": "2026-12-08T10:00:00+00:00",
+        "lines": [
+          "Tâche interrompue suite au redémarrage du Compagnon."
+        ],
+        "next_line": 1,
+        "result": null,
+        "error": null,
+        "metadata": {}
+      }
+    ]
+  },
+  "error": {
+    "error": "forbidden_origin",
+    "message": "Origin not in allowlist"
+  }
+}

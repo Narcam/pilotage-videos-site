@@ -1,0 +1,76 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+import { StudioProvider } from "./hooks/useStudioStore";
+
+function renderFixtureApp(initialRoute = "/montage") {
+  return render(
+    <MemoryRouter initialEntries={[initialRoute]}>
+      <StudioProvider>
+        <App />
+      </StudioProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe("Studio Vidéo — Mode Fixture (?fixture=1)", () => {
+  let fetchSpy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/?fixture=1#/montage");
+    fetchSpy = vi.fn(() => Promise.reject(new Error("Network forbidden in fixture mode")));
+    vi.stubGlobal("fetch", fetchSpy);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("renders Montage with 20 active clips, Clips écartés (1) C019, and zero network calls", () => {
+    const { container } = renderFixtureApp("/montage");
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Studio Vidéo").length).toBeGreaterThan(0);
+    expect(screen.getByText("20 clips actifs")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Clips écartés \(1\)/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /C019/ })).not.toBeInTheDocument();
+
+    // Navigate with ArrowRight keyboard shortcut
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText(/SC01 · Clip 2/)).toBeInTheDocument();
+
+    // Open Clips écartés dialog to inspect C019
+    fireEvent.click(screen.getByRole("button", { name: /Clips écartés \(1\)/i }));
+    expect(screen.getByText(/C019 · SC03_PL05/)).toBeInTheDocument();
+
+    // No € or PowerShell in rendered UI
+    const textContent = container.textContent ?? "";
+    expect(textContent).not.toContain("€");
+    expect(textContent).not.toMatch(/powershell/i);
+  });
+
+  it("renders Histoire (read-only Bible) and Film final (non-blocking diagnostic)", () => {
+    renderFixtureApp("/histoire");
+    expect(screen.getByText(/Mémoire de l'univers \(lecture seule\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Miroir Drive synchronisé/i)).toBeInTheDocument();
+
+    renderFixtureApp("/film");
+    expect(screen.getByText(/Diagnostic visuel informatif \(non bloquant\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/SC02_PL05b/)).toBeInTheDocument();
+  });
+
+  it("opens global SettingsDrawer and supports Drive ID validation", () => {
+    renderFixtureApp("/montage");
+    fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
+    expect(screen.getByText("Paramètres du studio")).toBeInTheDocument();
+    expect(screen.getByText(/File des tâches en cours/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Annuler la tâche en cours/i })).toBeInTheDocument();
+
+    const input = screen.getByLabelText(/Identifiant ou lien du dossier Données/i);
+    fireEvent.change(input, { target: { value: "test@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: /Enregistrer le dossier/i }));
+    expect(screen.getByText(/pas une adresse e-mail/i)).toBeInTheDocument();
+  });
+});
