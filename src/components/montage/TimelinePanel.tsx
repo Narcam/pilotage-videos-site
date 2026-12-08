@@ -22,11 +22,11 @@ interface TimelinePanelProps {
 export function fabricationDisplayLabel(mode: EpisodePlan["niveau_fabrication"]): string {
   switch (mode) {
     case "LIPSYNC_LOCAL":
-      return "Visage synchronisé local";
+      return "Synchronisation labiale PC";
     case "KEN_BURNS_2D":
       return "Image animée 2D";
     default:
-      return "Animation Flow";
+      return "Animation Google Flow";
   }
 }
 
@@ -701,8 +701,8 @@ export function TimelinePanel({
                     }
                     className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2 py-2 text-xs text-[#F2F2F2] md:min-h-0"
                   >
-                    <option value="ANIMATION_FLOW">Animation Flow</option>
-                    <option value="LIPSYNC_LOCAL">Visage synchronisé local</option>
+                    <option value="ANIMATION_FLOW">Animation Google Flow</option>
+                    <option value="LIPSYNC_LOCAL">Synchronisation labiale PC</option>
                     <option value="KEN_BURNS_2D">Image animée 2D</option>
                   </select>
                 </div>

@@ -5,8 +5,59 @@ import type {
   EpisodeScene,
   EpisodesResponse,
   ProjectsResponse,
+  VideoReadiness,
   VideoSnapshot,
 } from "../contracts/companionSchemas";
+
+export function computeVideoReadiness(plans: EpisodePlan[]): VideoReadiness {
+  let activeClips = 0;
+  let readyClips = 0;
+  let missingRushes = 0;
+  let staleRushes = 0;
+  let missingLipsync = 0;
+  let staleLipsync = 0;
+
+  for (const plan of plans) {
+    if (plan.is_cut || plan.statut_sync === "COUPE") {
+      continue;
+    }
+    activeClips += 1;
+    if (!plan.has_flow_rush) {
+      missingRushes += 1;
+    } else if (plan.stale_rush) {
+      staleRushes += 1;
+    }
+
+    if (plan.lipsync_required) {
+      if (!plan.has_lipsync) {
+        missingLipsync += 1;
+      } else if (plan.stale_lipsync) {
+        staleLipsync += 1;
+      }
+    }
+
+    const rushOk = plan.has_flow_rush && !plan.stale_rush;
+    const lipsyncOk = !plan.lipsync_required || (plan.has_lipsync && !plan.stale_lipsync);
+    if (rushOk && lipsyncOk) {
+      readyClips += 1;
+    }
+  }
+
+  return {
+    active_clips: activeClips,
+    ready_clips: readyClips,
+    missing_rushes: missingRushes,
+    stale_rushes: staleRushes,
+    missing_lipsync: missingLipsync,
+    stale_lipsync: staleLipsync,
+    ready_for_assembly:
+      activeClips > 0 &&
+      missingRushes === 0 &&
+      staleRushes === 0 &&
+      missingLipsync === 0 &&
+      staleLipsync === 0,
+  };
+}
 
 export function snapshotToProjectsResponse(snapshot: VideoSnapshot): ProjectsResponse {
   return {
@@ -137,12 +188,15 @@ export function snapshotToEpisodeDetailResponse(
     has_flow_rush: p.has_flow_rush,
     flow_rush_rel_path: p.flow_rush_rel_path,
     flow_rush_media_url: null,
+    video_source_url: null,
     stale_rush: p.stale_rush,
     stale_lipsync: false,
     lipsync_required: p.lipsync_required,
     has_lipsync: p.has_lipsync,
     lipsync_rel_path: p.lipsync_rel_path,
     lipsync_media_url: null,
+    lipsync_url: null,
+    has_before_after: Boolean(p.has_flow_rush && p.has_lipsync),
     lipsync_qc_png_rel_path: p.lipsync_qc_png_rel_path,
     lipsync_qc_verdict: p.lipsync_qc_verdict,
     audio_rel_paths: p.audio_rel_paths,
@@ -191,6 +245,7 @@ export function snapshotToEpisodeDetailResponse(
     can_assemble_final: ep.can_assemble_final,
     missing_lipsync_plan_ids: ep.missing_lipsync_plan_ids,
     stale_lipsync_plan_ids: [],
+    video_readiness: computeVideoReadiness(plans),
     final_video_rel_path: ep.final_video_rel_path,
     final_video_versions: ep.final_video_versions,
     preview_video_rel_path: ep.preview_video_rel_path,

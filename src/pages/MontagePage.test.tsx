@@ -68,6 +68,7 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
 
     // Discard current clip C005A -> Clips écartés (2), then restore it
     fireEvent.click(screen.getAllByRole("button", { name: /C005A/i })[0]!);
+    fireEvent.click(screen.getByRole("tab", { name: /Fiche & réglages/i }));
     fireEvent.click(screen.getByRole("button", { name: /Écarter ce clip/i }));
 
     await waitFor(() => {
@@ -98,6 +99,9 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
     // Select C004 (speaking clip with rush)
     fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
     expect(screen.getByText(/SC01_PL04 \(C004\)/i)).toBeInTheDocument();
+
+    // Switch to Fiche & réglages tab
+    fireEvent.click(screen.getByRole("tab", { name: /Fiche & réglages/i }));
 
     // Edit description + translate FR -> EN
     fireEvent.change(screen.getByLabelText(/^Description visuelle$/i), {
@@ -138,6 +142,9 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
     await waitFor(() => {
       expect(screen.getByText(/Fiche du clip enregistrée/i)).toBeInTheDocument();
     });
+
+    // Switch to Image & Voix tab
+    fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
 
     // Regenerate keyframe -> 2 / 2 & badge "Vidéo à rafraîchir"
     fireEvent.click(screen.getByRole("button", { name: /Régénérer l'image clé/i }));
@@ -258,5 +265,254 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
     expect(screen.queryByRole("button", { name: /Enregistrer la fiche/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Écarter ce clip/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /\+ Ajouter un bruitage/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("Atelier Montage J4b (?fixture=1)", () => {
+  let fetchSpy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/?fixture=1#/montage");
+    fetchSpy = vi.fn(() => Promise.reject(new Error("Network forbidden in fixture mode")));
+    vi.stubGlobal("fetch", fetchSpy);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      configurable: true,
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("displays Flow card (EN prompt + duration + copy), Flow inbox suggestion and rush import (C005)", async () => {
+    const { container } = renderMontageFixtureApp("/montage");
+
+    expect(screen.getByText(/Vidéos prêtes : \d+ \/ 20/i)).toBeInTheDocument();
+
+    // Select C005 (stale_rush: true, matches C005_SC01_PL05_flow_v2.mp4 in inbox)
+    fireEvent.click(screen.getAllByRole("button", { name: /C005/i })[0]!);
+    expect(screen.getByText(/SC01_PL05 \(C005\)/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Vidéo à rafraîchir/i).length).toBeGreaterThan(0);
+
+    // Flow Card shows EN prompt with duration and copies on click
+    expect(screen.getByText(/Carte Google Flow/i)).toBeInTheDocument();
+    expect(screen.getByText(/Duration: 8s \(8 seconds\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Copier la consigne Flow/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Copié$/i })).toBeInTheDocument();
+    });
+
+    // Flow Inbox shows suggestion badge and imports rush -> clears stale_rush & increments Vidéo take
+    expect(screen.getByText(/Boîte de réception \(3\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Suggéré pour ce clip/i)).toBeInTheDocument();
+    expect(screen.getByText("Vidéo 1 / 1")).toBeInTheDocument();
+
+    const suggestedRow = screen.getByText("C005_SC01_PL05_flow_v2.mp4").closest("li");
+    expect(suggestedRow).not.toBeNull();
+    fireEvent.click(within(suggestedRow!).getByRole("button", { name: /Importer ce fichier/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Vidéo à rafraîchir/i)).not.toBeInTheDocument();
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    for (const el of container.querySelectorAll("img, video, audio")) {
+      expect(el.getAttribute("src") ?? "").not.toContain("127.0.0.1:5185");
+    }
+  });
+
+  it("renders Ken Burns 2D (C014), runs single & batch Lip-Sync, handles 409 prereq error, and switches Avant / Après + Synchro takes", async () => {
+    const { container } = renderMontageFixtureApp("/montage");
+
+    // 1. Ken Burns 2D on C014
+    fireEvent.click(screen.getAllByRole("button", { name: /C014/i })[0]!);
+    expect(screen.getByText(/SC02_PL07 \(C014\)/i)).toBeInTheDocument();
+    expect(screen.getByText("Vidéo 1 / 1")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Mouvement de caméra/i), {
+      target: { value: "pan_left" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Créer l'image animée 2D/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
+    });
+
+    // 2. Single Lip-Sync + Avant / Après + Synchro navigation on C004
+    fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
+    expect(screen.getByText(/SC01_PL04 \(C004\)/i)).toBeInTheDocument();
+    expect(screen.getByText("Synchro 2 / 2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Prise synchro précédente/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Synchro 1 / 2")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Avant \(vidéo brute\)/i }));
+    expect(screen.getByText(/Avant — Vidéo brute/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Après \(visage synchronisé\)/i }));
+    expect(screen.getByText(/Après — Visage synchronisé/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Synchroniser le visage sur ce clip/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Synchro 3 / 3")).toBeInTheDocument();
+    });
+
+    // 3. Batch Lip-Sync from header clears C012 stale lipsync
+    const batchBtn = screen.getByRole("button", {
+      name: /Synchroniser les visages à mettre à jour/i,
+    });
+    fireEvent.click(batchBtn);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /Synchroniser les visages à mettre à jour/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    // 4. Missing prerequisite 409 French message on a newly inserted LIPSYNC_LOCAL clip without rush/voice
+    fireEvent.click(screen.getByRole("button", { name: /\+ Clip/i }));
+    const newClipDialog = screen.getByRole("dialog");
+    fireEvent.change(within(newClipDialog).getByLabelText(/Description visuelle du clip/i), {
+      target: { value: "Gros plan parlant sans rush" },
+    });
+    fireEvent.change(within(newClipDialog).getByLabelText(/Mode de fabrication/i), {
+      target: { value: "LIPSYNC_LOCAL" },
+    });
+    fireEvent.click(within(newClipDialog).getByRole("button", { name: /Créer ce clip/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /Synchroniser le visage sur ce clip/i }),
+      ).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Synchroniser le visage sur ce clip/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Ajoutez d'abord la vidéo source et la voix de ce clip\./i),
+      ).toBeInTheDocument();
+    });
+
+    // Strict check: zero jargon, zero €, zero $, zero PowerShell, zero :5185
+    const text = container.textContent ?? "";
+    for (const forbidden of [
+      "h264_nvenc",
+      "libx264",
+      "sm_120",
+      "LatentSync",
+      "ffmpeg",
+      "HTTP 409",
+      "KEN_BURNS_2D",
+      "ANIMATION_FLOW",
+      "LIPSYNC_LOCAL",
+      "stale_rush",
+      "stale_lipsync",
+      "clip_code",
+      "SHA-256",
+      "Range 206",
+      "€",
+      "$",
+    ]) {
+      expect(text).not.toContain(forbidden);
+    }
+    expect(text).not.toMatch(/powershell/i);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  }, 15000);
+
+  it("hides all Flow, Ken Burns 2D, Lip-Sync, batch and take-switching controls in consultation_drive while keeping Avant / Après read-only", async () => {
+    renderMontageFixtureApp("/montage");
+
+    // Select C004 which has has_before_after: true
+    fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
+    expect(screen.getByRole("button", { name: /Avant \(vidéo brute\)/i })).toBeInTheDocument();
+
+    // Switch to consultation_drive
+    fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Consultation en lecture seule/i)).toBeInTheDocument();
+    });
+
+    // Avant / Après comparator remains visible and functional in read-only
+    expect(screen.getByRole("button", { name: /Avant \(vidéo brute\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Après \(visage synchronisé\)/i })).toBeInTheDocument();
+
+    // All write/import/render/sync/take-switching controls are strictly hidden
+    expect(screen.queryByRole("button", { name: /Copier la consigne Flow/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Importer ce fichier/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Importer depuis un autre dossier/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Créer l'image animée 2D/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Synchroniser le visage sur ce clip/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Synchroniser les visages à mettre à jour/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Prise vidéo précédente/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Prise synchro précédente/i })).not.toBeInTheDocument();
+  });
+
+  it("navigates the 3 inspector tabs, uses short comparator labels with full tooltips, and confirms preflight refresh timestamp", async () => {
+    renderMontageFixtureApp("/montage");
+
+    // Select C004 which has has_before_after: true
+    fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
+
+    // 3 accessible inspector tabs (Vidéo & Flow active by default)
+    const inspector = screen.getByRole("complementary", { name: /Inspecteur du clip/i });
+    const inspectorTablist = within(inspector).getByRole("tablist", {
+      name: /Sections de l'inspecteur du clip/i,
+    });
+    const tabs = within(inspectorTablist).getAllByRole("tab");
+    expect(tabs).toHaveLength(3);
+    expect(tabs[0]).toHaveTextContent("Vidéo & Flow");
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[1]).toHaveTextContent("Image & Voix");
+    expect(tabs[1]).toHaveAttribute("aria-selected", "false");
+    expect(tabs[2]).toHaveTextContent("Fiche & réglages");
+    expect(tabs[2]).toHaveAttribute("aria-selected", "false");
+    expect(within(inspector).getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "inspector-tab-video",
+    );
+
+    // Comparator short labels + full aria-label / title + new Flow upload label
+    const beforeBtn = screen.getByRole("button", { name: /Avant \(vidéo brute\)/i });
+    const afterBtn = screen.getByRole("button", { name: /Après \(visage synchronisé\)/i });
+    const splitBtn = screen.getByRole("button", { name: /^Côte à côte$/i });
+    expect(beforeBtn).toHaveTextContent(/^Avant$/);
+    expect(beforeBtn).toHaveAttribute("title", "Avant (vidéo brute)");
+    expect(afterBtn).toHaveTextContent(/^Après$/);
+    expect(afterBtn).toHaveAttribute("title", "Après (visage synchronisé)");
+    expect(splitBtn).toHaveTextContent(/^Côte à côte$/);
+    expect(
+      screen.getByRole("button", { name: /Importer depuis un autre dossier \(\.mp4\)/i }),
+    ).toBeInTheDocument();
+
+    // Navigate to Image & Voix tab
+    fireEvent.click(tabs[1]!);
+    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+    expect(within(inspector).getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "inspector-tab-media",
+    );
+    expect(screen.getByRole("button", { name: /Régénérer l'image clé/i })).toBeInTheDocument();
+
+    // Navigate to Fiche & réglages tab
+    fireEvent.click(tabs[2]!);
+    expect(tabs[2]).toHaveAttribute("aria-selected", "true");
+    expect(within(inspector).getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "inspector-tab-sheet",
+    );
+    expect(screen.getByRole("button", { name: /Enregistrer la fiche/i })).toBeInTheDocument();
+
+    // Open SettingsDrawer and verify preflight timestamp + Actualiser feedback
+    fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
+    expect(screen.getByText(/Vérifié à \d{2}:\d{2}:\d{2}/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Actualiser$/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Vérifié à \d{2}:\d{2}:\d{2}/)).toBeInTheDocument();
+    });
   });
 });

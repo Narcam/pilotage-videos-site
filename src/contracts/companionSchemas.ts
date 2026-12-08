@@ -219,6 +219,8 @@ export const ClipVersionSlotSchema = z.object({
 export const ClipVersionsBundleSchema = z.object({
   keyframe: ClipVersionSlotSchema,
   voice: ClipVersionSlotSchema,
+  rush: ClipVersionSlotSchema.optional(),
+  lipsync: ClipVersionSlotSchema.optional(),
 });
 
 export const EpisodeSceneSchema = z.object({
@@ -317,12 +319,15 @@ export const EpisodePlanSchema = z.object({
   has_flow_rush: z.boolean(),
   flow_rush_rel_path: z.string().nullable(),
   flow_rush_media_url: z.string().nullable(),
+  video_source_url: z.string().nullable().optional(),
   stale_rush: z.boolean(),
   stale_lipsync: z.boolean().default(false),
   lipsync_required: z.boolean(),
   has_lipsync: z.boolean(),
   lipsync_rel_path: z.string().nullable(),
   lipsync_media_url: z.string().nullable(),
+  lipsync_url: z.string().nullable().optional(),
+  has_before_after: z.boolean().default(false),
   lipsync_qc_png_rel_path: z.string().nullable(),
   lipsync_qc_verdict: z.string().nullable(),
   audio_rel_paths: z.array(z.string()),
@@ -336,6 +341,16 @@ export const QcLipsyncDiagnosticSchema = z
     verdict: z.string().min(1).optional(),
   })
   .loose();
+
+export const VideoReadinessSchema = z.object({
+  active_clips: z.number().int().nonnegative(),
+  ready_clips: z.number().int().nonnegative(),
+  missing_rushes: z.number().int().nonnegative(),
+  stale_rushes: z.number().int().nonnegative(),
+  missing_lipsync: z.number().int().nonnegative(),
+  stale_lipsync: z.number().int().nonnegative(),
+  ready_for_assembly: z.boolean(),
+});
 
 export const EpisodeDetailResponseSchema = z.object({
   project_id: z.string().min(1),
@@ -353,6 +368,7 @@ export const EpisodeDetailResponseSchema = z.object({
   can_assemble_final: z.boolean(),
   missing_lipsync_plan_ids: z.array(z.string()),
   stale_lipsync_plan_ids: z.array(z.string()).default([]),
+  video_readiness: VideoReadinessSchema,
   final_video_rel_path: z.string().nullable(),
   final_video_versions: z.array(FinalVideoVersionSchema),
   preview_video_rel_path: z.string().nullable(),
@@ -422,6 +438,7 @@ export const JobStatusSchema = z.enum([
 export const JobSchema = z.object({
   job_id: z.string().min(1),
   action: z.string().min(1),
+  kind: z.string().min(1).optional(),
   status: JobStatusSchema,
   resumable: z.boolean(),
   cancellable: z.boolean(),
@@ -467,6 +484,10 @@ export const ContractDumpSchema = z.object({
   music_segments: z.lazy(() => MusicSegmentsContractSchema),
   sfx_items: z.lazy(() => SfxItemsContractSchema),
   episode_duplicate: z.lazy(() => EpisodeDuplicateResponseSchema),
+  flow_inbox: z.lazy(() => FlowInboxResponseSchema),
+  flow_card: z.lazy(() => FlowCardResponseSchema),
+  clip_video_import: z.lazy(() => ImportClipRushResponseSchema),
+  video_job: z.lazy(() => VideoJobSchema),
 });
 
 export const CallCountersSchema = z.object({
@@ -1145,6 +1166,101 @@ export const EpisodeDuplicateResponseSchema = z.object({
   copied_files: z.array(z.string()),
 });
 
+// --- J4a: Boîte de réception Google Flow, Carte Flow, Ken Burns 2D & Lip-Sync local ---
+
+export const FlowInboxItemSchema = z.object({
+  filename: z.string().min(1),
+  size_bytes: z.number().int().nonnegative(),
+  modified_at: z.string().min(1),
+  duration_sec: z.number().nonnegative().nullable(),
+  has_audio: z.boolean(),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  fps: z.number().positive().nullable(),
+  suggested_clip_code: z.string().nullable(),
+  suggested_plan_id: z.string().nullable(),
+  suggested_clip: z.string().nullable(),
+});
+
+export const FlowInboxResponseSchema = z.object({
+  inbox_dir: z.string(),
+  exists: z.boolean(),
+  count: z.number().int().nonnegative(),
+  limit: z.number().int().positive(),
+  items: z.array(FlowInboxItemSchema),
+});
+
+export const FlowCardResponseSchema = z.object({
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  plan_id: z.string().min(1),
+  suggested_filename: z.string().min(1),
+  target_duration_sec: z.number().int().min(3).max(15),
+  aspect_ratio: z.string().min(1),
+  prompt_en: z.string().min(1),
+  keyframe_rel_path: z.string().nullable(),
+  keyframe_url: z.string().nullable(),
+  keyframe_exists: z.boolean(),
+  niveau_fabrication: z.enum(["ANIMATION_FLOW", "LIPSYNC_LOCAL", "KEN_BURNS_2D"]),
+});
+
+export const ImportClipRushResponseSchema = z.object({
+  imported: z.boolean(),
+  source: z.enum(["inbox", "upload"]),
+  source_filename: z.string().min(1),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  rush_rel_path: z.string().min(1),
+  video_source_url: z.string().min(1),
+  duration_sec: z.number().nonnegative().nullable(),
+  has_audio: z.boolean(),
+  stale_rush: z.boolean(),
+  stale_lipsync: z.boolean(),
+  version: z.number().int().positive(),
+  sha256: z.string().min(1),
+  versions: ClipVersionSlotSchema,
+  clip: EpisodePlanSchema.nullable(),
+});
+
+export const SelectClipRushVersionResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  rush_rel_path: z.string().min(1),
+  video_source_url: z.string().min(1),
+  duration_sec: z.number().nonnegative().nullable(),
+  has_audio: z.boolean(),
+  stale_rush: z.boolean(),
+  stale_lipsync: z.boolean(),
+  versions: ClipVersionSlotSchema,
+  clip: EpisodePlanSchema.nullable(),
+});
+
+export const SelectClipLipsyncVersionResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  lipsync_rel_path: z.string().min(1),
+  lipsync_url: z.string().min(1),
+  video_source_url: z.string().nullable(),
+  has_before_after: z.boolean(),
+  stale_lipsync: z.boolean(),
+  versions: ClipVersionSlotSchema,
+  clip: EpisodePlanSchema.nullable(),
+});
+
+export const VideoJobSchema = JobSchema.extend({
+  kind: z.string().min(1),
+  action: z.enum(["ken_burns_2d", "lipsync_local"]),
+});
+
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type MirrorSync = z.infer<typeof MirrorSyncSchema>;
 export type PreflightResponse = z.infer<typeof PreflightResponseSchema>;
@@ -1213,3 +1329,11 @@ export type EpisodeSfxCreateResponse = z.infer<typeof EpisodeSfxCreateResponseSc
 export type EpisodeSfxUpdateResponse = z.infer<typeof EpisodeSfxUpdateResponseSchema>;
 export type EpisodeSfxDeleteResponse = z.infer<typeof EpisodeSfxDeleteResponseSchema>;
 export type EpisodeDuplicateResponse = z.infer<typeof EpisodeDuplicateResponseSchema>;
+export type VideoReadiness = z.infer<typeof VideoReadinessSchema>;
+export type FlowInboxItem = z.infer<typeof FlowInboxItemSchema>;
+export type FlowInboxResponse = z.infer<typeof FlowInboxResponseSchema>;
+export type FlowCardResponse = z.infer<typeof FlowCardResponseSchema>;
+export type ImportClipRushResponse = z.infer<typeof ImportClipRushResponseSchema>;
+export type SelectClipRushVersionResponse = z.infer<typeof SelectClipRushVersionResponseSchema>;
+export type SelectClipLipsyncVersionResponse = z.infer<typeof SelectClipLipsyncVersionResponseSchema>;
+export type VideoJob = z.infer<typeof VideoJobSchema>;

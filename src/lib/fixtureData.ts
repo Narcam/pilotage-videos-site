@@ -10,6 +10,8 @@ import type {
   EpisodesResponse,
   EpisodeSfxItem,
   EpisodeStoryResponse,
+  FlowCardResponse,
+  FlowInboxResponse,
   JobsListResponse,
   MusicSegment,
   PreflightResponse,
@@ -18,6 +20,7 @@ import type {
   SfxLibraryResponse,
   VoiceFit,
 } from "../contracts/companionSchemas";
+import { computeVideoReadiness } from "./driveAdapters";
 
 export const EP01_ID = "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs";
 export const EP02_ID = "2026-12-02_Le_Chasse_Brume_Ep02_Pente_Isolateurs";
@@ -83,6 +86,8 @@ interface RawFixturePlan {
   hasLipsync?: boolean;
   qcVerdict?: string | null;
   stale?: boolean;
+  staleLipsync?: boolean;
+  multiVideoVersions?: boolean;
 }
 
 const RAW_EP01_PLANS: RawFixturePlan[] = [
@@ -143,7 +148,7 @@ const RAW_EP01_PLANS: RawFixturePlan[] = [
     rushDur: 6.04,
     audioDur: 4.96,
     palier: 6,
-    niveau: "ANIMATION_FLOW",
+    niveau: "LIPSYNC_LOCAL",
     cadrage: "FACE_CAM_LIPSYNC",
     faceSide: "center",
     statut: "OK",
@@ -153,6 +158,7 @@ const RAW_EP01_PLANS: RawFixturePlan[] = [
     rushName: "C004_Claire_looks_toward_Marc_6b2e49ff.mp4",
     hasLipsync: true,
     qcVerdict: "PASS",
+    multiVideoVersions: true,
   },
   {
     index: 5,
@@ -173,6 +179,7 @@ const RAW_EP01_PLANS: RawFixturePlan[] = [
     rushName: "C005_Claire_and_Marc_speaking_outdoors_d53f4f75.mp4",
     hasLipsync: true,
     qcVerdict: "PASS",
+    stale: true,
   },
   {
     index: 6,
@@ -229,6 +236,7 @@ const RAW_EP01_PLANS: RawFixturePlan[] = [
     rushName: "C008_Helene_and_Claire_conversing_fbb06b52.mp4",
     hasLipsync: true,
     qcVerdict: "PASS",
+    multiVideoVersions: true,
   },
   {
     index: 9,
@@ -299,7 +307,7 @@ const RAW_EP01_PLANS: RawFixturePlan[] = [
     rushDur: 7.12,
     audioDur: 6.41,
     palier: 8,
-    niveau: "ANIMATION_FLOW",
+    niveau: "LIPSYNC_LOCAL",
     cadrage: "FACE_CAM_LIPSYNC",
     faceSide: "center",
     statut: "A_REGENERER",
@@ -310,6 +318,7 @@ const RAW_EP01_PLANS: RawFixturePlan[] = [
     hasLipsync: true,
     qcVerdict: "FAIL_VOICE_NO_LIP_MOTION",
     stale: false,
+    staleLipsync: true,
   },
   {
     index: 13,
@@ -688,12 +697,15 @@ function buildFixturePlans(): EpisodePlan[] {
       has_flow_rush: Boolean(rushRel),
       flow_rush_rel_path: rushRel,
       flow_rush_media_url: null,
+      video_source_url: null,
       stale_rush: Boolean(raw.stale),
-      stale_lipsync: false,
-      lipsync_required: Boolean(raw.hasLipsync && !isCut),
+      stale_lipsync: Boolean(raw.staleLipsync),
+      lipsync_required: Boolean((raw.hasLipsync || raw.niveau === "LIPSYNC_LOCAL") && !isCut),
       has_lipsync: Boolean(raw.hasLipsync),
       lipsync_rel_path: lipsyncRel,
       lipsync_media_url: null,
+      lipsync_url: null,
+      has_before_after: Boolean(rushRel && lipsyncRel),
       lipsync_qc_png_rel_path: null,
       lipsync_qc_verdict: raw.qcVerdict ?? null,
       audio_rel_paths: voiceRel ? [voiceRel] : [],
@@ -739,6 +751,104 @@ function buildFixturePlans(): EpisodePlan[] {
                   media_url: createFixtureAudioDataUrl(),
                 },
               ],
+            }
+          : { active_version: 0, active_index: 0, total_versions: 0, versions: [] },
+        rush: rushRel
+          ? {
+              active_version: raw.multiVideoVersions ? 2 : 1,
+              active_index: raw.multiVideoVersions ? 1 : 0,
+              total_versions: raw.multiVideoVersions ? 2 : 1,
+              sha256: `fixture-rush-${raw.planId}-v${raw.multiVideoVersions ? 2 : 1}`,
+              versions: raw.multiVideoVersions
+                ? [
+                    {
+                      version: 1,
+                      label: "Essai 1",
+                      filename: `v001_${raw.planId}_flow.mp4`,
+                      rel_path: `_versions/rushes/${raw.planId}/v001.mp4`,
+                      sha256: `fixture-rush-${raw.planId}-v1`,
+                      size_bytes: 1840000,
+                      created_at: "2026-11-25T13:00:00+00:00",
+                      metadata: {
+                        source: "inbox",
+                        source_filename: raw.rushName ?? `${clipCode}_flow_v1.mp4`,
+                        duration_sec: raw.rushDur ?? raw.dur,
+                      },
+                    },
+                    {
+                      version: 2,
+                      label: "Essai 2",
+                      filename: `v002_${raw.planId}_flow.mp4`,
+                      rel_path: `_versions/rushes/${raw.planId}/v002.mp4`,
+                      sha256: `fixture-rush-${raw.planId}-v2`,
+                      size_bytes: 1920000,
+                      created_at: "2026-11-25T13:15:00+00:00",
+                      metadata: {
+                        source: "inbox",
+                        source_filename: raw.rushName ?? `${clipCode}_flow_v2.mp4`,
+                        duration_sec: raw.rushDur ?? raw.dur,
+                      },
+                    },
+                  ]
+                : [
+                    {
+                      version: 1,
+                      label: "Essai 1",
+                      filename: `v001_${raw.planId}_flow.mp4`,
+                      rel_path: `_versions/rushes/${raw.planId}/v001.mp4`,
+                      sha256: `fixture-rush-${raw.planId}-v1`,
+                      size_bytes: 1840000,
+                      created_at: "2026-11-25T13:00:00+00:00",
+                      metadata: {
+                        source: "inbox",
+                        source_filename: raw.rushName ?? `${clipCode}_flow.mp4`,
+                        duration_sec: raw.rushDur ?? raw.dur,
+                      },
+                    },
+                  ],
+            }
+          : { active_version: 0, active_index: 0, total_versions: 0, versions: [] },
+        lipsync: lipsyncRel
+          ? {
+              active_version: raw.multiVideoVersions ? 2 : 1,
+              active_index: raw.multiVideoVersions ? 1 : 0,
+              total_versions: raw.multiVideoVersions ? 2 : 1,
+              sha256: `fixture-lipsync-${raw.planId}-v${raw.multiVideoVersions ? 2 : 1}`,
+              versions: raw.multiVideoVersions
+                ? [
+                    {
+                      version: 1,
+                      label: "Essai 1",
+                      filename: `v001_${raw.planId}_lipsync.mp4`,
+                      rel_path: `_versions/lipsync/${raw.planId}/v001.mp4`,
+                      sha256: `fixture-lipsync-${raw.planId}-v1`,
+                      size_bytes: 2150000,
+                      created_at: "2026-11-25T14:00:00+00:00",
+                      metadata: { face_side: raw.faceSide ?? "center", mock_ai: true },
+                    },
+                    {
+                      version: 2,
+                      label: "Essai 2",
+                      filename: `v002_${raw.planId}_lipsync.mp4`,
+                      rel_path: `_versions/lipsync/${raw.planId}/v002.mp4`,
+                      sha256: `fixture-lipsync-${raw.planId}-v2`,
+                      size_bytes: 2210000,
+                      created_at: "2026-11-25T14:20:00+00:00",
+                      metadata: { face_side: raw.faceSide ?? "center", mock_ai: true },
+                    },
+                  ]
+                : [
+                    {
+                      version: 1,
+                      label: "Essai 1",
+                      filename: `v001_${raw.planId}_lipsync.mp4`,
+                      rel_path: `_versions/lipsync/${raw.planId}/v001.mp4`,
+                      sha256: `fixture-lipsync-${raw.planId}-v1`,
+                      size_bytes: 2150000,
+                      created_at: "2026-11-25T14:00:00+00:00",
+                      metadata: { face_side: raw.faceSide ?? "center", mock_ai: true },
+                    },
+                  ],
             }
           : { active_version: 0, active_index: 0, total_versions: 0, versions: [] },
       },
@@ -1072,9 +1182,10 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     trial_label: null,
     ratio_image: "9:16",
     mode_generation_video: "MODE_ECONOMIE_PRO",
-    can_assemble_final: true,
+    can_assemble_final: false,
     missing_lipsync_plan_ids: [],
-    stale_lipsync_plan_ids: [],
+    stale_lipsync_plan_ids: FIXTURE_EP01_PLANS.filter((p) => p.stale_lipsync).map((p) => p.plan_id),
+    video_readiness: computeVideoReadiness(FIXTURE_EP01_PLANS),
     final_video_rel_path: `04_RUSHS_PRETS_FLOW/${EP01_ID}_FINAL_V4.mp4`,
     final_video_versions: [
       {
@@ -1161,6 +1272,7 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     can_assemble_final: false,
     missing_lipsync_plan_ids: [],
     stale_lipsync_plan_ids: [],
+    video_readiness: computeVideoReadiness([]),
     final_video_rel_path: null,
     final_video_versions: [],
     preview_video_rel_path: null,
@@ -1701,5 +1813,86 @@ export function compileFixtureFrToEn(
     provider: "fixture",
     model: "fixture-deterministic",
     mock_ai: true,
+  };
+}
+
+export const FIXTURE_FLOW_INBOX: FlowInboxResponse = {
+  inbox_dir: "<FIXTURE>/Downloads",
+  exists: true,
+  count: 3,
+  limit: 20,
+  items: [
+    {
+      filename: "C005_SC01_PL05_flow_v2.mp4",
+      size_bytes: 2480120,
+      modified_at: "2026-12-08T10:15:00+00:00",
+      duration_sec: 6.0,
+      has_audio: false,
+      width: 1080,
+      height: 1920,
+      fps: 25,
+      suggested_clip_code: "C005",
+      suggested_plan_id: "SC01_PL05",
+      suggested_clip: "C005",
+    },
+    {
+      filename: "C001_Marc_galets_brume_flow.mp4",
+      size_bytes: 2150400,
+      modified_at: "2026-12-08T09:50:00+00:00",
+      duration_sec: 6.0,
+      has_audio: false,
+      width: 1080,
+      height: 1920,
+      fps: 25,
+      suggested_clip_code: "C001",
+      suggested_plan_id: null,
+      suggested_clip: "C001",
+    },
+    {
+      filename: "flow_export_rivage_brume.mp4",
+      size_bytes: 1945000,
+      modified_at: "2026-12-08T09:20:00+00:00",
+      duration_sec: 5.0,
+      has_audio: false,
+      width: 1080,
+      height: 1920,
+      fps: 25,
+      suggested_clip_code: null,
+      suggested_plan_id: null,
+      suggested_clip: null,
+    },
+  ],
+};
+
+export function buildFixtureFlowCard(
+  plan: EpisodePlan,
+  projectId: string,
+  episodeId: string,
+  aspectRatio = "9:16",
+): FlowCardResponse {
+  const rawDur =
+    plan.palier_flow_sec ??
+    plan.duree_cible_sec ??
+    plan.duree_estimee_sec ??
+    4;
+  const targetDurationSec = Math.max(3, Math.min(15, Math.ceil(rawDur)));
+  const basePrompt =
+    (plan.prompt_video_en || plan.prompt_image_en || "").trim() ||
+    compileFixtureFrToEn(plan.description_fr || plan.description_visuelle, "", "video").prompt_en;
+  const cleaned = basePrompt.replace(/\s+/g, " ").trim().replace(/\.$/, "");
+  const promptEn = `${cleaned}. Duration: ${targetDurationSec}s (${targetDurationSec} seconds), aspect ratio ${aspectRatio}. No music, no dialogue, no speech.`;
+  return {
+    project_id: projectId,
+    episode_id: episodeId,
+    clip_code: plan.clip_code,
+    plan_id: plan.plan_id,
+    suggested_filename: `${plan.clip_code}_${plan.plan_id}_flow.mp4`,
+    target_duration_sec: targetDurationSec,
+    aspect_ratio: aspectRatio,
+    prompt_en: promptEn,
+    keyframe_rel_path: plan.keyframe_rel_path,
+    keyframe_url: plan.keyframe_media_url ?? null,
+    keyframe_exists: plan.has_keyframe,
+    niveau_fabrication: plan.niveau_fabrication,
   };
 }

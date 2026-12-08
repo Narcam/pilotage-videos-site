@@ -19,9 +19,12 @@ import {
   EpisodeSfxUpdateResponseSchema,
   EpisodeStoryResponseSchema,
   EpisodesResponseSchema,
+  FlowCardResponseSchema,
+  FlowInboxResponseSchema,
   GenerateEpisodeReferenceResponseSchema,
   HealthResponseSchema,
   ImportAtelierExportResponseSchema,
+  ImportClipRushResponseSchema,
   JobSchema,
   JobsListResponseSchema,
   MusicSegmentCreateResponseSchema,
@@ -36,6 +39,8 @@ import {
   RegenerateVoiceResponseSchema,
   RestoreClipResponseSchema,
   SaveEpisodeStoryResponseSchema,
+  SelectClipLipsyncVersionResponseSchema,
+  SelectClipRushVersionResponseSchema,
   SelectKeyframeVersionResponseSchema,
   SelectVoiceVersionResponseSchema,
   SfxLibraryResponseSchema,
@@ -65,9 +70,12 @@ import {
   type EpisodeSfxUpdateResponse,
   type EpisodeStoryResponse,
   type EpisodesResponse,
+  type FlowCardResponse,
+  type FlowInboxResponse,
   type GenerateEpisodeReferenceResponse,
   type HealthResponse,
   type ImportAtelierExportResponse,
+  type ImportClipRushResponse,
   type Job,
   type JobsListResponse,
   type MusicSegmentCreateResponse,
@@ -82,6 +90,8 @@ import {
   type RegenerateVoiceResponse,
   type RestoreClipResponse,
   type SaveEpisodeStoryResponse,
+  type SelectClipLipsyncVersionResponse,
+  type SelectClipRushVersionResponse,
   type SelectKeyframeVersionResponse,
   type SelectVoiceVersionResponse,
   type SfxLibraryResponse,
@@ -332,19 +342,50 @@ async function requestCompanionJson<T>(
     method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     body?: Record<string, unknown>;
     customFetch?: typeof fetch;
+    timeoutMs?: number;
   } = {},
 ): Promise<T> {
   const fetcher = bindFetch(options.customFetch);
+  const controller =
+    options.timeoutMs && options.timeoutMs > 0 ? new AbortController() : null;
+  let timedOut = false;
+  const timer = controller
+    ? setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, options.timeoutMs)
+    : null;
+
   const init: LoopbackRequestInit = {
     method: options.method ?? "GET",
     targetAddressSpace: "loopback",
     cache: "no-store",
+    ...(controller ? { signal: controller.signal } : {}),
   };
   if (options.body !== undefined) {
     init.headers = { "Content-Type": "application/json" };
     init.body = JSON.stringify(options.body);
   }
-  const response = await fetcher(`${COMPANION_BASE_URL}${path}`, init);
+  let response: Response;
+  try {
+    response = await fetcher(`${COMPANION_BASE_URL}${path}`, init);
+  } catch (error) {
+    if (timedOut) {
+      throw new Error(
+        "Délai dépassé lors de la communication avec le poste local. Vérifiez que Google Drive est accessible et réessayez.",
+      );
+    }
+    if (error instanceof TypeError) {
+      throw new Error(
+        "Impossible de joindre le poste local pour cette action. Vérifiez que le compagnon PC est démarré puis réessayez.",
+      );
+    }
+    throw error;
+  } finally {
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
+  }
   if (!response.ok) {
     let errorMessage = `Requête locale refusée (${response.status}) sur ${path}.`;
     let errorCode: string | undefined;
@@ -407,6 +448,18 @@ export function fetchBibleSummary(
 
 export function fetchJobs(customFetch?: typeof fetch): Promise<JobsListResponse> {
   return requestCompanionJson("/api/jobs", JobsListResponseSchema, { customFetch });
+}
+
+export function fetchJob(
+  jobId: string,
+  sinceLine = 0,
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/jobs/${encodeURIComponent(jobId)}?since_line=${encodeURIComponent(String(sinceLine))}`,
+    JobSchema,
+    { customFetch },
+  );
 }
 
 export function startPreflightJob(customFetch?: typeof fetch): Promise<Job> {
@@ -570,11 +623,13 @@ export function syncBibleMirror(
 
 export function exportDriveSnapshot(
   customFetch?: typeof fetch,
+  timeoutMs = 30000,
 ): Promise<SnapshotExportResponse> {
   return requestCompanionJson("/api/drive/export-snapshot", SnapshotExportResponseSchema, {
     method: "POST",
     body: {},
     customFetch,
+    timeoutMs,
   });
 }
 
@@ -1214,5 +1269,170 @@ export function deleteMusicSegment(
     `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/music-segments/${encodeURIComponent(segmentId)}`,
     MusicSegmentDeleteResponseSchema,
     { method: "DELETE", customFetch },
+  );
+}
+
+// --- J4a/J4b: Google Flow, Boîte de réception, Ken Burns 2D & Synchro labiale locale ---
+
+export function getFlowInbox(
+  limit = 20,
+  customFetch?: typeof fetch,
+): Promise<FlowInboxResponse> {
+  return requestCompanionJson(
+    `/api/flow/inbox?limit=${encodeURIComponent(String(limit))}`,
+    FlowInboxResponseSchema,
+    { customFetch },
+  );
+}
+
+export function getClipFlowCard(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  customFetch?: typeof fetch,
+): Promise<FlowCardResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/flow-card`,
+    FlowCardResponseSchema,
+    { customFetch },
+  );
+}
+
+export type ImportClipRushPayload =
+  | { source: "inbox"; filename: string }
+  | { source: "upload"; filename: string; content_base64: string };
+
+export function importClipRush(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: ImportClipRushPayload,
+  customFetch?: typeof fetch,
+): Promise<ImportClipRushResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/import-rush`,
+    ImportClipRushResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export type VersionSelectionInput = number | { active_index?: number; active_version?: number };
+
+function normalizeVersionSelectionPayload(
+  input: VersionSelectionInput,
+): { active_index?: number; active_version?: number } {
+  return typeof input === "number" ? { active_index: input } : input;
+}
+
+export function selectClipRushVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  versionId: VersionSelectionInput,
+  customFetch?: typeof fetch,
+): Promise<SelectClipRushVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/rush-version`,
+    SelectClipRushVersionResponseSchema,
+    {
+      method: "PATCH",
+      body: normalizeVersionSelectionPayload(versionId) as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export type KenBurnsMotion = "zoom_in" | "zoom_out" | "pan_left" | "pan_right";
+
+export interface RenderClipKenBurnsPayload {
+  motion?: KenBurnsMotion;
+  duration_sec?: number;
+  mock_render?: boolean;
+}
+
+export function renderClipKenBurns(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: RenderClipKenBurnsPayload = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/render-ken-burns`,
+    JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface RunClipLipsyncPayload {
+  face_side?: "left" | "center" | "right" | "auto";
+  mock_ai?: boolean;
+}
+
+export function runClipLipsync(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: RunClipLipsyncPayload = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/run-lipsync`,
+    JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface RunEpisodeLipsyncBatchPayload {
+  clip_ids?: string[];
+  force?: boolean;
+  face_side?: "left" | "center" | "right" | "auto";
+  mock_ai?: boolean;
+}
+
+export function runEpisodeLipsyncBatch(
+  projectId: string,
+  episodeId: string,
+  payload: RunEpisodeLipsyncBatchPayload = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/run-lipsync-batch`,
+    JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function selectClipLipsyncVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  versionId: VersionSelectionInput,
+  customFetch?: typeof fetch,
+): Promise<SelectClipLipsyncVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/lipsync-version`,
+    SelectClipLipsyncVersionResponseSchema,
+    {
+      method: "PATCH",
+      body: normalizeVersionSelectionPayload(versionId) as Record<string, unknown>,
+      customFetch,
+    },
   );
 }

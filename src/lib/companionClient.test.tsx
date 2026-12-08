@@ -5,6 +5,7 @@ import App from "../App";
 import { StudioProvider } from "../hooks/useStudioStore";
 import {
   COMPANION_BASE_URL,
+  exportDriveSnapshot,
   resolveCompanionMediaUrl,
 } from "./companionClient";
 
@@ -86,5 +87,33 @@ describe("resolveCompanionMediaUrl & zero :5185 media in ?fixture=1", () => {
       expect(src).not.toContain("127.0.0.1:5185");
       expect(poster).not.toContain("127.0.0.1:5185");
     }
+  });
+});
+
+describe("exportDriveSnapshot error handling & timeout", () => {
+  it("translates Failed to fetch TypeError into a clear French message without :5185", async () => {
+    const failingFetch = vi.fn(() =>
+      Promise.reject(new TypeError("Failed to fetch")),
+    ) as unknown as typeof fetch;
+
+    await expect(exportDriveSnapshot(failingFetch)).rejects.toThrow(
+      /Impossible de joindre le poste local pour cette action/i,
+    );
+    await expect(exportDriveSnapshot(failingFetch)).rejects.not.toThrow(/5185/);
+  });
+
+  it("aborts and throws a clear French timeout message when exceeding timeoutMs", async () => {
+    const hangingFetch = vi.fn(
+      (_url: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        }),
+    ) as unknown as typeof fetch;
+
+    await expect(exportDriveSnapshot(hangingFetch, 25)).rejects.toThrow(
+      /Délai dépassé lors de la communication avec le poste local/i,
+    );
   });
 });

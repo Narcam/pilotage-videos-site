@@ -30,10 +30,14 @@ const EXPECTED_CONTRACT_KEYS = [
   "music_segments",
   "sfx_items",
   "episode_duplicate",
+  "flow_inbox",
+  "flow_card",
+  "clip_video_import",
+  "video_job",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 21 keys (9 J1a + 6 J2a + 6 J3a) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 25 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -88,6 +92,22 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsed.sfx_items.deleted.removed).toBe(true);
     expect(parsed.episode_duplicate.duplicated).toBe(true);
     expect(parsed.episode_duplicate.episode_id).toContain("_essai_2");
+
+    // J4a contract invariants
+    expect(parsed.episode_detail.video_readiness.active_clips).toBe(1);
+    expect(parsed.episode_detail.video_readiness.ready_for_assembly).toBe(true);
+    expect(parsed.episode_detail.plans[0]?.has_before_after).toBe(true);
+    expect(parsed.flow_inbox.exists).toBe(true);
+    expect(parsed.flow_inbox.items.length).toBeGreaterThanOrEqual(1);
+    expect(parsed.flow_inbox.items[0]?.suggested_clip_code).toBe("C001A");
+    expect(parsed.flow_card.target_duration_sec).toBeGreaterThanOrEqual(3);
+    expect(parsed.flow_card.prompt_en).toContain("6s");
+    expect(parsed.clip_video_import.imported).toBe(true);
+    expect(parsed.clip_video_import.version).toBe(1);
+    expect(parsed.clip_video_import.clip?.versions?.rush?.total_versions).toBe(1);
+    expect(parsed.video_job.kind).toBe("lipsync_local");
+    expect(parsed.video_job.status).toBe("SUCCEEDED");
+    expect(parsed.video_job.result).not.toBeNull();
   });
 
   it("executes live python -m companion.contract_dump when Hub companion is present locally", () => {

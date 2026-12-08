@@ -15,16 +15,20 @@ import type { EpisodePlan } from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../../lib/companionClient";
 import { computeFixtureVoiceFit } from "../../lib/fixtureData";
-import { MediaAudioPreview } from "../MediaPreview";
+import { MediaAudioPreview, MediaImagePreview } from "../MediaPreview";
+import { ClipVideoPanel, type VideoCompareMode } from "./ClipVideoPanel";
 import { fabricationDisplayLabel } from "./TimelinePanel";
 import { WaveformTrack } from "./WaveformTrack";
 
 interface ClipInspectorPanelProps {
   projectId: string;
   episodeId: string;
+  aspectRatio: string;
   plan: EpisodePlan | null;
   readOnly: boolean;
   canLoadCompanionMedia: boolean;
+  compareMode?: VideoCompareMode;
+  onCompareModeChange?: (mode: VideoCompareMode) => void;
   onAfterDiscard: () => void;
   onAfterRestore: (planId: string) => void;
 }
@@ -60,9 +64,12 @@ function voiceFitBadge(status: "ok" | "tight" | "overflow" | "ken_burns_auto"): 
 export function ClipInspectorPanel({
   projectId,
   episodeId,
+  aspectRatio,
   plan,
   readOnly,
   canLoadCompanionMedia,
+  compareMode,
+  onCompareModeChange,
   onAfterDiscard,
   onAfterRestore,
 }: ClipInspectorPanelProps) {
@@ -88,6 +95,7 @@ export function ClipInspectorPanel({
   const [faceSide, setFaceSide] = useState<"left" | "center" | "right">("center");
   const [ambientVolumePct, setAmbientVolumePct] = useState<number>(0);
 
+  const [activeTab, setActiveTab] = useState<"video" | "media" | "sheet">("video");
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -132,7 +140,7 @@ export function ClipInspectorPanel({
     return (
       <aside
         aria-label="Inspecteur du clip"
-        className="flex min-w-0 flex-col gap-3 bg-[#121212] p-4 text-xs text-[#A3A3AD]"
+        className="flex h-auto min-w-0 flex-col gap-3 bg-[#121212] p-4 text-xs text-[#A3A3AD] lg:h-full lg:min-h-0 lg:overflow-hidden"
       >
         Sélectionnez un clip dans la frise pour l'inspecter.
       </aside>
@@ -142,6 +150,13 @@ export function ClipInspectorPanel({
   const kfSlot = plan.versions?.keyframe;
   const kfTotal = kfSlot?.total_versions ?? (plan.has_keyframe ? 1 : 0);
   const kfIndex = kfSlot?.active_index ?? 0;
+
+  const keyframeSource = isFixture
+    ? plan.keyframe_media_url
+    : canLoadCompanionMedia
+      ? plan.keyframe_media_url ?? plan.keyframe_rel_path
+      : null;
+  const keyframeSrc = resolveCompanionMediaUrl(keyframeSource, projectId, episodeId);
 
   const voiceSlot = plan.versions?.voice;
   const voiceTotal = voiceSlot?.total_versions ?? (plan.audio_rel_paths.length > 0 ? 1 : 0);
@@ -216,9 +231,9 @@ export function ClipInspectorPanel({
   return (
     <aside
       aria-label="Inspecteur du clip"
-      className="flex min-w-0 flex-col gap-3.5 bg-[#121212] p-4"
+      className="flex h-auto min-w-0 flex-col bg-[#121212] p-4 lg:h-full lg:min-h-0 lg:overflow-hidden"
     >
-      <div className="border-b border-[#2C2C34] pb-3">
+      <div className="shrink-0 border-b border-[#2C2C34] pb-3">
         <p className="text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
           Inspecteur du clip
         </p>
@@ -236,20 +251,20 @@ export function ClipInspectorPanel({
       </div>
 
       {statusMsg && (
-        <p className="flex items-center gap-1.5 rounded-md border border-[#34D399] bg-[#1B1B20] px-3 py-2 text-xs font-semibold text-[#34D399]" role="status">
+        <p className="mt-2.5 flex shrink-0 items-center gap-1.5 rounded-md border border-[#34D399] bg-[#1B1B20] px-3 py-2 text-xs font-semibold text-[#34D399]" role="status">
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{statusMsg}</span>
         </p>
       )}
       {errorMsg && (
-        <p className="rounded-md border border-[#FB7185] bg-[#1B1B20] px-3 py-2 text-xs text-[#FB7185]" role="alert">
+        <p className="mt-2.5 shrink-0 rounded-md border border-[#FB7185] bg-[#1B1B20] px-3 py-2 text-xs text-[#FB7185]" role="alert">
           {errorMsg}
         </p>
       )}
 
       {/* Lecture seule mobile / consultation Drive */}
       {readOnly ? (
-        <div className="flex flex-col gap-3">
+        <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
           <div className="rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
             <h3 className="text-xs font-bold text-[#F2F2F2]">Description visuelle</h3>
             <p className="mt-1.5 text-xs leading-relaxed text-[#A3A3AD]">
@@ -290,457 +305,536 @@ export function ClipInspectorPanel({
             </div>
           )}
 
+          <ClipVideoPanel
+            projectId={projectId}
+            episodeId={episodeId}
+            plan={plan}
+            aspectRatio={aspectRatio}
+            readOnly={true}
+            canLoadCompanionMedia={canLoadCompanionMedia}
+            compareMode={compareMode}
+            onCompareModeChange={onCompareModeChange}
+          />
+
           <p className="rounded-lg border border-[#38BDF8] bg-[#1B1B20] p-3 text-xs text-[#38BDF8]">
             Consultation en lecture seule : les actions d'édition sont disponibles sur le poste local.
           </p>
         </div>
       ) : (
         <>
-          {/* Bloc 1 : Régénération versionnée Image & Voix */}
-          <div className="flex flex-col gap-2.5 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#F2F2F2]">Image clé &amp; essais</span>
-              {plan.stale_rush && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FB7185] px-2 py-0.5 text-[11px] font-bold text-[#121212]">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  <span>Vidéo à rafraîchir</span>
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() =>
-                  void runAction(
-                    "regen-kf",
-                    () =>
-                      regenerateKeyframeAction(plan.plan_id, {
-                        description_fr: descriptionFr,
-                        prompt_image_en: promptImageEn.trim() || undefined,
-                        compile_fr_en: !promptImageEn.trim(),
-                      }),
-                    "Nouvel essai d'image clé généré",
-                  )
-                }
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#F59E0B] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-8 md:min-h-0"
-              >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Régénérer l'image clé</span>
-              </button>
-
-              {kfTotal > 0 && (
-                <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
-                  <button
-                    type="button"
-                    aria-label="Image clé précédente"
-                    disabled={kfTotal <= 1 || busyAction !== null}
-                    onClick={() =>
-                      void runAction("step-kf", () =>
-                        selectKeyframeVersionAction(plan.plan_id, {
-                          active_index: (kfIndex - 1 + kfTotal) % kfTotal,
-                        }),
-                      )
-                    }
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
-                    Image {kfIndex + 1} / {kfTotal}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Image clé suivante"
-                    disabled={kfTotal <= 1 || busyAction !== null}
-                    onClick={() =>
-                      void runAction("step-kf", () =>
-                        selectKeyframeVersionAction(plan.plan_id, {
-                          active_index: (kfIndex + 1) % kfTotal,
-                        }),
-                      )
-                    }
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-[#2C2C34] pt-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="Sections de l'inspecteur du clip"
+            className="mt-3 grid shrink-0 grid-cols-3 gap-1 rounded-md border border-[#2C2C34] bg-[#1B1B20] p-1"
+          >
+            {(
+              [
+                ["video", "Vidéo & Flow"],
+                ["media", "Image & Voix"],
+                ["sheet", "Fiche & réglages"],
+              ] as const
+            ).map(([tabKey, tabLabel]) => {
+              const selected = activeTab === tabKey;
+              return (
                 <button
+                  key={tabKey}
+                  id={`inspector-tab-${tabKey}`}
+                  role="tab"
                   type="button"
-                  disabled={busyAction !== null || !dialogue.trim()}
-                  onClick={() =>
-                    void runAction(
-                      "regen-voice",
-                      () =>
-                        regenerateVoiceAction(plan.plan_id, {
-                          text_fr: dialogue,
-                          dialogue,
-                          personnage: personnage.trim() || undefined,
-                          emotion_vocale: emotionVocale.trim() || undefined,
-                        }),
-                      "Nouvelle prise de voix générée",
-                    )
-                  }
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#34D399] bg-[#121212] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
+                  aria-selected={selected}
+                  aria-controls={`inspector-panel-${tabKey}`}
+                  onClick={() => setActiveTab(tabKey)}
+                  className={`min-h-[44px] rounded px-2 py-1.5 text-[11px] font-semibold leading-tight transition-colors md:min-h-[36px] ${
+                    selected
+                      ? "bg-[#F59E0B] font-bold text-[#121212]"
+                      : "text-[#A3A3AD] hover:text-[#F2F2F2]"
+                  }`}
                 >
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Régénérer la voix</span>
+                  {tabLabel}
                 </button>
-
-                {voiceTotal > 0 && (
-                  <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
-                    <button
-                      type="button"
-                      aria-label="Voix précédente"
-                      disabled={voiceTotal <= 1 || busyAction !== null}
-                      onClick={() =>
-                        void runAction("step-voice", () =>
-                          selectVoiceVersionAction(plan.plan_id, {
-                            active_index: (voiceIndex - 1 + voiceTotal) % voiceTotal,
-                          }),
-                        )
-                      }
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                    >
-                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
-                      Voix {voiceIndex + 1} / {voiceTotal}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Voix suivante"
-                      disabled={voiceTotal <= 1 || busyAction !== null}
-                      onClick={() =>
-                        void runAction("step-voice", () =>
-                          selectVoiceVersionAction(plan.plan_id, {
-                            active_index: (voiceIndex + 1) % voiceTotal,
-                          }),
-                        )
-                      }
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                    >
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {(voiceTotal > 0 || plan.audio_rel_paths.length > 0) && (
-                <div className="mt-2 flex flex-col gap-2">
-                  <WaveformTrack
-                    label={`Forme d'onde de la voix (${plan.clip_code})`}
-                    waveformQuery={
-                      plan.audio_rel_paths[0]
-                        ? { source: "episode", rel_path: plan.audio_rel_paths[0], buckets: 40 }
-                        : undefined
-                    }
-                    seed={`inspector-voice-${plan.plan_id}-${voiceIndex}`}
-                    color="#34D399"
-                    height={26}
-                    buckets={40}
-                  />
-                  {activeVoiceUrl && (
-                    <MediaAudioPreview src={activeVoiceUrl} label="Écouter la voix" />
-                  )}
-                </div>
-              )}
-            </div>
+              );
+            })}
           </div>
 
-          {/* Bloc 2 : Fiche créative éditable */}
-          <form
-            onSubmit={(e) => void handleSaveSheet(e)}
-            className="flex flex-col gap-3 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3"
+          <div
+            id={`inspector-panel-${activeTab}`}
+            role="tabpanel"
+            aria-labelledby={`inspector-tab-${activeTab}`}
+            className="mt-3 flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pr-0.5"
           >
-            <h3 className="text-xs font-bold text-[#F2F2F2]">Fiche créative du clip</h3>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor="clip-desc-fr" className="text-xs font-semibold text-[#A3A3AD]">
-                Description visuelle
-              </label>
-              <textarea
-                id="clip-desc-fr"
-                rows={2}
-                value={descriptionFr}
-                onChange={(e) => setDescriptionFr(e.target.value)}
-                className="rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-2 text-xs text-[#F2F2F2]"
+            {activeTab === "video" && (
+              <ClipVideoPanel
+                projectId={projectId}
+                episodeId={episodeId}
+                plan={plan}
+                aspectRatio={aspectRatio}
+                readOnly={false}
+                canLoadCompanionMedia={canLoadCompanionMedia}
+                compareMode={compareMode}
+                onCompareModeChange={onCompareModeChange}
               />
-              <button
-                type="button"
-                disabled={busyAction !== null || !descriptionFr.trim()}
-                onClick={() => void handleTranslate()}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 self-start rounded-md border border-[#38BDF8] bg-[#121212] px-2.5 text-xs font-semibold text-[#38BDF8] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
-              >
-                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Traduire en consigne visuelle (FR → EN)</span>
-              </button>
-            </div>
+            )}
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="clip-prompt-en" className="text-xs font-semibold text-[#A3A3AD]">
-                Consigne visuelle (anglais)
-              </label>
-              <textarea
-                id="clip-prompt-en"
-                rows={2}
-                value={promptImageEn}
-                onChange={(e) => setPromptImageEn(e.target.value)}
-                placeholder="Générée automatiquement ou saisie libre..."
-                className="min-h-[44px] rounded-md border border-[#2C2C34] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2]"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor="clip-dialogue" className="text-xs font-semibold text-[#A3A3AD]">
-                Réplique ou voix-off
-              </label>
-              <textarea
-                id="clip-dialogue"
-                rows={2}
-                value={dialogue}
-                onChange={(e) => setDialogue(e.target.value)}
-                placeholder="Laisser vide pour un clip sans parole"
-                className="rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-2 text-xs text-[#F2F2F2]"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="flex flex-col gap-1">
-                <label htmlFor="clip-personnage" className="text-xs font-semibold text-[#A3A3AD]">
-                  Personnage
-                </label>
-                <input
-                  id="clip-personnage"
-                  type="text"
-                  value={personnage}
-                  onChange={(e) => setPersonnage(e.target.value)}
-                  placeholder="Ex. Claire"
-                  className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="clip-emotion" className="text-xs font-semibold text-[#A3A3AD]">
-                  Émotion vocale
-                </label>
-                <input
-                  id="clip-emotion"
-                  type="text"
-                  value={emotionVocale}
-                  onChange={(e) => setEmotionVocale(e.target.value)}
-                  placeholder="Ex. Posée, fatiguée"
-                  className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
-                />
-              </div>
-            </div>
-
-            {/* Mode de fabrication */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[#A3A3AD]">Mode de fabrication</span>
-              <div className="grid grid-cols-1 gap-1.5" role="group" aria-label="Mode de fabrication">
-                {(
-                  [
-                    ["ANIMATION_FLOW", "Animation Flow"],
-                    ["LIPSYNC_LOCAL", "Visage synchronisé local"],
-                    ["KEN_BURNS_2D", "Image animée 2D"],
-                  ] as const
-                ).map(([modeKey, modeLabel]) => {
-                  const selected = niveau === modeKey;
-                  return (
-                    <button
-                      key={modeKey}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        setNiveau(modeKey);
-                        void runAction("mode", () =>
-                          updateClipAction(plan.plan_id, {
-                            niveau_fabrication: modeKey,
-                            duree_cible_sec: modeKey === "KEN_BURNS_2D" ? "auto" : dureeCible,
-                          }),
-                        );
-                      }}
-                      className={`min-h-[44px] rounded-md border px-3 py-1.5 text-left text-xs font-semibold md:min-h-0 ${
-                        selected
-                          ? "border-[#F59E0B] bg-[#F59E0B] font-bold text-[#121212]"
-                          : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:bg-[#24242A]"
-                      }`}
-                    >
-                      {modeLabel}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Durée cible */}
-            <div className="flex flex-col gap-1">
-              <label htmlFor="clip-duration" className="text-xs font-semibold text-[#A3A3AD]">
-                Durée cible du clip
-              </label>
-              {niveau === "KEN_BURNS_2D" ? (
-                <p className="rounded-md border border-[#38BDF8]/50 bg-[#121212] px-3 py-2 text-xs font-semibold text-[#38BDF8]">
-                  Durée automatique (calée sur la voix en Image animée 2D)
-                </p>
-              ) : (
-                <select
-                  id="clip-duration"
-                  value={Math.max(3, Math.min(15, Math.round(dureeCible)))}
-                  onChange={(e) => setDureeCible(Number(e.target.value))}
-                  className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-2 text-xs text-[#F2F2F2] md:min-h-0"
-                >
-                  {[3, 4, 5, 6, 7, 8, 9, 10, 12, 15].map((sec) => (
-                    <option key={sec} value={sec}>
-                      {sec} secondes
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={busyAction !== null}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#34D399] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0"
-            >
-              <Save className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Enregistrer la fiche</span>
-            </button>
-          </form>
-
-          {/* Bloc 3 : Les 3 micro-réglages créatifs */}
-          <div className="flex flex-col gap-3 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
-            <h3 className="text-xs font-bold text-[#F2F2F2]">Réglages créatifs du clip</h3>
-
-            {/* 1. Visage qui parle */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[#A3A3AD]">Visage qui parle</span>
-              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Visage qui parle">
-                {(
-                  [
-                    ["left", "Gauche"],
-                    ["center", "Centre"],
-                    ["right", "Droite"],
-                  ] as const
-                ).map(([pos, label]) => {
-                  const active = faceSide === pos;
-                  return (
-                    <button
-                      key={pos}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        setFaceSide(pos);
-                        void runAction("face-side", () =>
-                          updateClipAction(plan.plan_id, { face_side: pos }),
-                        );
-                      }}
-                      className={`min-h-[44px] rounded-md border px-2 text-xs font-semibold md:h-8 md:min-h-0 ${
-                        active
-                          ? "border-[#38BDF8] bg-[#38BDF8] font-bold text-[#121212]"
-                          : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:bg-[#24242A]"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 2. Équilibre Voix / Durée du clip */}
-            {fitInfo && fitBadge && (
-              <div className={`rounded-md border p-2.5 text-xs ${fitBadge.classes}`}>
-                <div className="flex items-center justify-between gap-2 font-bold">
-                  <span>Équilibre Voix / Durée du clip</span>
-                  {fitInfo.status === "overflow" && (
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {activeTab === "media" && (
+              <div className="flex flex-col gap-2.5 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#F2F2F2]">Image clé &amp; essais</span>
+                  {plan.stale_rush && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FB7185] px-2 py-0.5 text-[11px] font-bold text-[#121212]">
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      <span>Vidéo à rafraîchir</span>
+                    </span>
                   )}
                 </div>
-                <p className="mt-1 font-bold">{fitBadge.label}</p>
-                <p className="mt-0.5 text-[11px] opacity-90">{fitInfo.message_fr}</p>
+
+                <div className="mx-auto w-full max-w-[180px]">
+                  <MediaImagePreview
+                    src={keyframeSrc}
+                    alt={`${plan.clip_code} — Image clé`}
+                    aspectRatio={aspectRatio}
+                    fallbackTitle={`${plan.clip_code} · Image clé`}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() =>
+                      void runAction(
+                        "regen-kf",
+                        () =>
+                          regenerateKeyframeAction(plan.plan_id, {
+                            description_fr: descriptionFr,
+                            prompt_image_en: promptImageEn.trim() || undefined,
+                            compile_fr_en: !promptImageEn.trim(),
+                          }),
+                        "Nouvel essai d'image clé généré",
+                      )
+                    }
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#F59E0B] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-8 md:min-h-0"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Régénérer l'image clé</span>
+                  </button>
+
+                  {kfTotal > 0 && (
+                    <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
+                      <button
+                        type="button"
+                        aria-label="Image clé précédente"
+                        disabled={kfTotal <= 1 || busyAction !== null}
+                        onClick={() =>
+                          void runAction("step-kf", () =>
+                            selectKeyframeVersionAction(plan.plan_id, {
+                              active_index: (kfIndex - 1 + kfTotal) % kfTotal,
+                            }),
+                          )
+                        }
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                      >
+                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
+                        Image {kfIndex + 1} / {kfTotal}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Image clé suivante"
+                        disabled={kfTotal <= 1 || busyAction !== null}
+                        onClick={() =>
+                          void runAction("step-kf", () =>
+                            selectKeyframeVersionAction(plan.plan_id, {
+                              active_index: (kfIndex + 1) % kfTotal,
+                            }),
+                          )
+                        }
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                      >
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="border-t border-[#2C2C34] pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      disabled={busyAction !== null || !dialogue.trim()}
+                      onClick={() =>
+                        void runAction(
+                          "regen-voice",
+                          () =>
+                            regenerateVoiceAction(plan.plan_id, {
+                              text_fr: dialogue,
+                              dialogue,
+                              personnage: personnage.trim() || undefined,
+                              emotion_vocale: emotionVocale.trim() || undefined,
+                            }),
+                          "Nouvelle prise de voix générée",
+                        )
+                      }
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#34D399] bg-[#121212] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Régénérer la voix</span>
+                    </button>
+
+                    {voiceTotal > 0 && (
+                      <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
+                        <button
+                          type="button"
+                          aria-label="Voix précédente"
+                          disabled={voiceTotal <= 1 || busyAction !== null}
+                          onClick={() =>
+                            void runAction("step-voice", () =>
+                              selectVoiceVersionAction(plan.plan_id, {
+                                active_index: (voiceIndex - 1 + voiceTotal) % voiceTotal,
+                              }),
+                            )
+                          }
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                        >
+                          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
+                          Voix {voiceIndex + 1} / {voiceTotal}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Voix suivante"
+                          disabled={voiceTotal <= 1 || busyAction !== null}
+                          onClick={() =>
+                            void runAction("step-voice", () =>
+                              selectVoiceVersionAction(plan.plan_id, {
+                                active_index: (voiceIndex + 1) % voiceTotal,
+                              }),
+                            )
+                          }
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                        >
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {(voiceTotal > 0 || plan.audio_rel_paths.length > 0) && (
+                    <div className="mt-2 flex flex-col gap-2">
+                      <WaveformTrack
+                        label={`Forme d'onde de la voix (${plan.clip_code})`}
+                        waveformQuery={
+                          plan.audio_rel_paths[0]
+                            ? { source: "episode", rel_path: plan.audio_rel_paths[0], buckets: 40 }
+                            : undefined
+                        }
+                        seed={`inspector-voice-${plan.plan_id}-${voiceIndex}`}
+                        color="#34D399"
+                        height={26}
+                        buckets={40}
+                      />
+                      {activeVoiceUrl && (
+                        <MediaAudioPreview src={activeVoiceUrl} label="Écouter la voix" />
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
-            {/* 3. Son ambiant du clip */}
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="clip-ambient-volume"
-                className="flex items-center justify-between text-xs font-semibold text-[#A3A3AD]"
-              >
-                <span>Son ambiant du clip</span>
-                <span className="tabular-nums text-[#F2F2F2]">{ambientVolumePct} %</span>
-              </label>
-              <input
-                id="clip-ambient-volume"
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                disabled={!plan.has_audio}
-                value={ambientVolumePct}
-                onChange={(e) => setAmbientVolumePct(Number(e.target.value))}
-                onMouseUp={() =>
-                  void runAction("ambient", () =>
-                    updateClipAction(plan.plan_id, {
-                      audio_natif_volume: Number((ambientVolumePct / 100).toFixed(2)),
-                    }),
-                  )
-                }
-                onBlur={() =>
-                  void runAction("ambient", () =>
-                    updateClipAction(plan.plan_id, {
-                      audio_natif_volume: Number((ambientVolumePct / 100).toFixed(2)),
-                    }),
-                  )
-                }
-                className="min-h-[44px] w-full accent-[#F59E0B] disabled:opacity-40 md:min-h-0"
-              />
-              {!plan.has_audio && (
-                <span className="text-[11px] text-[#949494]">
-                  Aucune piste sonore ambiante sur ce clip.
-                </span>
-              )}
-            </div>
-          </div>
+            {activeTab === "sheet" && (
+              <>
+                {/* Fiche créative éditable */}
+                <form
+                  onSubmit={(e) => void handleSaveSheet(e)}
+                  className="flex flex-col gap-3 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3"
+                >
+                  <h3 className="text-xs font-bold text-[#F2F2F2]">Fiche créative du clip</h3>
 
-          {/* Écarter / Réintégrer ce clip */}
-          <div className="pt-1">
-            {plan.is_cut ? (
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() =>
-                  void runAction("restore", async () => {
-                    await restoreClipAction(plan.plan_id);
-                    onAfterRestore(plan.plan_id);
-                  })
-                }
-                className="w-full min-h-[44px] rounded-md bg-[#34D399] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0"
-              >
-                Réintégrer à sa place d'origine
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() =>
-                  void runAction("discard", async () => {
-                    await discardClipAction(plan.plan_id);
-                    onAfterDiscard();
-                  })
-                }
-                className="inline-flex w-full min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[#7A7A7A] bg-transparent px-3 text-xs font-semibold text-[#A3A3AD] hover:border-[#FB7185] hover:text-[#FB7185] disabled:opacity-50 md:h-9 md:min-h-0"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Écarter ce clip</span>
-              </button>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="clip-desc-fr" className="text-xs font-semibold text-[#A3A3AD]">
+                      Description visuelle
+                    </label>
+                    <textarea
+                      id="clip-desc-fr"
+                      rows={2}
+                      value={descriptionFr}
+                      onChange={(e) => setDescriptionFr(e.target.value)}
+                      className="rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-2 text-xs text-[#F2F2F2]"
+                    />
+                    <button
+                      type="button"
+                      disabled={busyAction !== null || !descriptionFr.trim()}
+                      onClick={() => void handleTranslate()}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 self-start rounded-md border border-[#38BDF8] bg-[#121212] px-2.5 text-xs font-semibold text-[#38BDF8] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
+                    >
+                      <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Traduire en consigne visuelle (FR → EN)</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="clip-prompt-en" className="text-xs font-semibold text-[#A3A3AD]">
+                      Consigne visuelle (anglais)
+                    </label>
+                    <textarea
+                      id="clip-prompt-en"
+                      rows={2}
+                      value={promptImageEn}
+                      onChange={(e) => setPromptImageEn(e.target.value)}
+                      placeholder="Générée automatiquement ou saisie libre..."
+                      className="min-h-[44px] rounded-md border border-[#2C2C34] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2]"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="clip-dialogue" className="text-xs font-semibold text-[#A3A3AD]">
+                      Réplique ou voix-off
+                    </label>
+                    <textarea
+                      id="clip-dialogue"
+                      rows={2}
+                      value={dialogue}
+                      onChange={(e) => setDialogue(e.target.value)}
+                      placeholder="Laisser vide pour un clip sans parole"
+                      className="rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-2 text-xs text-[#F2F2F2]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="clip-personnage" className="text-xs font-semibold text-[#A3A3AD]">
+                        Personnage
+                      </label>
+                      <input
+                        id="clip-personnage"
+                        type="text"
+                        value={personnage}
+                        onChange={(e) => setPersonnage(e.target.value)}
+                        placeholder="Ex. Claire"
+                        className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="clip-emotion" className="text-xs font-semibold text-[#A3A3AD]">
+                        Émotion vocale
+                      </label>
+                      <input
+                        id="clip-emotion"
+                        type="text"
+                        value={emotionVocale}
+                        onChange={(e) => setEmotionVocale(e.target.value)}
+                        placeholder="Ex. Posée, fatiguée"
+                        className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Mode de fabrication */}
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#A3A3AD]">Mode de fabrication</span>
+                    <div className="grid grid-cols-1 gap-1.5" role="group" aria-label="Mode de fabrication">
+                      {(
+                        [
+                          ["ANIMATION_FLOW", "Animation Google Flow"],
+                          ["LIPSYNC_LOCAL", "Synchronisation labiale PC"],
+                          ["KEN_BURNS_2D", "Image animée 2D"],
+                        ] as const
+                      ).map(([modeKey, modeLabel]) => {
+                        const selected = niveau === modeKey;
+                        return (
+                          <button
+                            key={modeKey}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              setNiveau(modeKey);
+                              void runAction("mode", () =>
+                                updateClipAction(plan.plan_id, {
+                                  niveau_fabrication: modeKey,
+                                  duree_cible_sec: modeKey === "KEN_BURNS_2D" ? "auto" : dureeCible,
+                                }),
+                              );
+                            }}
+                            className={`min-h-[44px] rounded-md border px-3 py-1.5 text-left text-xs font-semibold md:min-h-0 ${
+                              selected
+                                ? "border-[#F59E0B] bg-[#F59E0B] font-bold text-[#121212]"
+                                : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:bg-[#24242A]"
+                            }`}
+                          >
+                            {modeLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Durée cible */}
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="clip-duration" className="text-xs font-semibold text-[#A3A3AD]">
+                      Durée cible du clip
+                    </label>
+                    {niveau === "KEN_BURNS_2D" ? (
+                      <p className="rounded-md border border-[#38BDF8]/50 bg-[#121212] px-3 py-2 text-xs font-semibold text-[#38BDF8]">
+                        Durée automatique (calée sur la voix en Image animée 2D)
+                      </p>
+                    ) : (
+                      <select
+                        id="clip-duration"
+                        value={Math.max(3, Math.min(15, Math.round(dureeCible)))}
+                        onChange={(e) => setDureeCible(Number(e.target.value))}
+                        className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-2 text-xs text-[#F2F2F2] md:min-h-0"
+                      >
+                        {[3, 4, 5, 6, 7, 8, 9, 10, 12, 15].map((sec) => (
+                          <option key={sec} value={sec}>
+                            {sec} secondes
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={busyAction !== null}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#34D399] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0"
+                  >
+                    <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Enregistrer la fiche</span>
+                  </button>
+                </form>
+
+                {/* Les 3 micro-réglages créatifs */}
+                <div className="flex flex-col gap-3 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
+                  <h3 className="text-xs font-bold text-[#F2F2F2]">Réglages créatifs du clip</h3>
+
+                  {/* 1. Visage qui parle */}
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-[#A3A3AD]">Visage qui parle</span>
+                    <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Visage qui parle">
+                      {(
+                        [
+                          ["left", "Gauche"],
+                          ["center", "Centre"],
+                          ["right", "Droite"],
+                        ] as const
+                      ).map(([pos, label]) => {
+                        const active = faceSide === pos;
+                        return (
+                          <button
+                            key={pos}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setFaceSide(pos);
+                              void runAction("face-side", () =>
+                                updateClipAction(plan.plan_id, { face_side: pos }),
+                              );
+                            }}
+                            className={`min-h-[44px] rounded-md border px-2 text-xs font-semibold md:h-8 md:min-h-0 ${
+                              active
+                                ? "border-[#38BDF8] bg-[#38BDF8] font-bold text-[#121212]"
+                                : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:bg-[#24242A]"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 2. Équilibre Voix / Durée du clip */}
+                  {fitInfo && fitBadge && (
+                    <div className={`rounded-md border p-2.5 text-xs ${fitBadge.classes}`}>
+                      <div className="flex items-center justify-between gap-2 font-bold">
+                        <span>Équilibre Voix / Durée du clip</span>
+                        {fitInfo.status === "overflow" && (
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                      </div>
+                      <p className="mt-1 font-bold">{fitBadge.label}</p>
+                      <p className="mt-0.5 text-[11px] opacity-90">{fitInfo.message_fr}</p>
+                    </div>
+                  )}
+
+                  {/* 3. Son ambiant du clip */}
+                  <div className="flex flex-col gap-1">
+                    <label
+                      htmlFor="clip-ambient-volume"
+                      className="flex items-center justify-between text-xs font-semibold text-[#A3A3AD]"
+                    >
+                      <span>Son ambiant du clip</span>
+                      <span className="tabular-nums text-[#F2F2F2]">{ambientVolumePct} %</span>
+                    </label>
+                    <input
+                      id="clip-ambient-volume"
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={5}
+                      disabled={!plan.has_audio}
+                      value={ambientVolumePct}
+                      onChange={(e) => setAmbientVolumePct(Number(e.target.value))}
+                      onMouseUp={() =>
+                        void runAction("ambient", () =>
+                          updateClipAction(plan.plan_id, {
+                            audio_natif_volume: Number((ambientVolumePct / 100).toFixed(2)),
+                          }),
+                        )
+                      }
+                      onBlur={() =>
+                        void runAction("ambient", () =>
+                          updateClipAction(plan.plan_id, {
+                            audio_natif_volume: Number((ambientVolumePct / 100).toFixed(2)),
+                          }),
+                        )
+                      }
+                      className="min-h-[44px] w-full accent-[#F59E0B] disabled:opacity-40 md:min-h-0"
+                    />
+                    {!plan.has_audio && (
+                      <span className="text-[11px] text-[#949494]">
+                        Aucune piste sonore ambiante sur ce clip.
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Écarter / Réintégrer ce clip */}
+                <div className="pt-1">
+                  {plan.is_cut ? (
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={() =>
+                        void runAction("restore", async () => {
+                          await restoreClipAction(plan.plan_id);
+                          onAfterRestore(plan.plan_id);
+                        })
+                      }
+                      className="w-full min-h-[44px] rounded-md bg-[#34D399] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0"
+                    >
+                      Réintégrer à sa place d'origine
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={() =>
+                        void runAction("discard", async () => {
+                          await discardClipAction(plan.plan_id);
+                          onAfterDiscard();
+                        })
+                      }
+                      className="inline-flex w-full min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[#7A7A7A] bg-transparent px-3 text-xs font-semibold text-[#A3A3AD] hover:border-[#FB7185] hover:text-[#FB7185] disabled:opacity-50 md:h-9 md:min-h-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Écarter ce clip</span>
+                    </button>
+                  )}
+                </div>
+              </>
             )}
           </div>
         </>

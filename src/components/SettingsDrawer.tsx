@@ -27,6 +27,18 @@ function formatShortTimestamp(iso: string): string {
   }).format(date);
 }
 
+function formatTimeHms(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return new Intl.DateTimeFormat("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(date);
+}
+
 function statusLabel(status: string): string {
   switch (status) {
     case "RUNNING":
@@ -85,6 +97,7 @@ export function SettingsDrawer() {
     kind: "ok" | "error";
     text: string;
   } | null>(null);
+  const [isRefreshingPreflight, setRefreshingPreflight] = useState(false);
   const [isSyncingMirror, setSyncingMirror] = useState(false);
   const [isExportingSnapshot, setExportingSnapshot] = useState(false);
   const [isTogglingArchive, setTogglingArchive] = useState(false);
@@ -229,20 +242,34 @@ export function SettingsDrawer() {
 
           <section className="flex flex-col gap-3 rounded-xl border border-[#2C2C34] bg-[#121212] p-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#F2F2F2]">
-                État du PC & Pré-vol matériel
-              </h2>
+              <div>
+                <h2 className="text-sm font-bold text-[#F2F2F2]">
+                  État du PC & Pré-vol matériel
+                </h2>
+                {preflight?.checked_at && (
+                  <p className="mt-0.5 text-[11px] tabular-nums text-[#A3A3AD]">
+                    Vérifié à {formatTimeHms(preflight.checked_at)}
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
-                onClick={() =>
-                  connectionState === "connected_pc"
-                    ? void refreshPreflight()
-                    : void retryLocalConnection()
-                }
-                className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] md:h-7 md:min-h-0 md:min-w-0"
+                disabled={isRefreshingPreflight}
+                onClick={() => {
+                  setRefreshingPreflight(true);
+                  const task =
+                    connectionState === "connected_pc"
+                      ? refreshPreflight()
+                      : retryLocalConnection();
+                  void task.finally(() => setRefreshingPreflight(false));
+                }}
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 md:h-7 md:min-h-0 md:min-w-0"
               >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Actualiser</span>
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isRefreshingPreflight ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                />
+                <span>{isRefreshingPreflight ? "Vérification…" : "Actualiser"}</span>
               </button>
             </div>
 
@@ -363,12 +390,13 @@ export function SettingsDrawer() {
                           }
                         })
                         .catch((err: unknown) => {
+                          const rawMsg = err instanceof Error ? err.message : "";
                           setPcActionFeedback({
                             kind: "error",
                             text:
-                              err instanceof Error
-                                ? err.message
-                                : "Impossible d'exporter la copie Mobile.",
+                              rawMsg === "Failed to fetch"
+                                ? "Échec de l'export vers Google Drive : le poste local n'a pas répondu. Vérifiez que le compagnon PC est actif et que Google Drive est accessible."
+                                : rawMsg || "Impossible d'exporter la copie Mobile.",
                           });
                         })
                         .finally(() => setExportingSnapshot(false));

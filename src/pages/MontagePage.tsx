@@ -7,6 +7,7 @@ import {
 } from "../components/MediaPreview";
 import { AudioTracksPanel } from "../components/montage/AudioTracksPanel";
 import { ClipInspectorPanel } from "../components/montage/ClipInspectorPanel";
+import type { VideoCompareMode } from "../components/montage/ClipVideoPanel";
 import { MontageHeader } from "../components/montage/MontageHeader";
 import { TimelinePanel } from "../components/montage/TimelinePanel";
 import type { EpisodePlan } from "../contracts/companionSchemas";
@@ -34,7 +35,7 @@ export function MontagePage() {
   );
 
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
-  const [monitorView, setMonitorView] = useState<"after" | "before">("after");
+  const [monitorView, setMonitorView] = useState<VideoCompareMode>("after");
   const [previewedDiscarded, setPreviewedDiscarded] = useState<EpisodePlan | null>(null);
   const [audioTab, setAudioTab] = useState<"music" | "sfx">("music");
 
@@ -128,7 +129,9 @@ export function MontagePage() {
   const flowRushSrc =
     currentPlan && canLoadCompanionMedia
       ? resolveCompanionMediaUrl(
-          currentPlan.flow_rush_media_url ?? currentPlan.flow_rush_rel_path,
+          currentPlan.video_source_url ??
+            currentPlan.flow_rush_media_url ??
+            currentPlan.flow_rush_rel_path,
           projectId,
           episodeId,
         )
@@ -136,13 +139,14 @@ export function MontagePage() {
   const lipsyncSrc =
     currentPlan && canLoadCompanionMedia
       ? resolveCompanionMediaUrl(
-          currentPlan.lipsync_media_url ?? currentPlan.lipsync_rel_path,
+          currentPlan.lipsync_url ??
+            currentPlan.lipsync_media_url ??
+            currentPlan.lipsync_rel_path,
           projectId,
           episodeId,
         )
       : null;
 
-  const hasBeforeAndAfter = Boolean(flowRushSrc && lipsyncSrc);
   const activeVideoSrc =
     monitorView === "before"
       ? flowRushSrc
@@ -162,12 +166,12 @@ export function MontagePage() {
         }}
       />
 
-      <div className="grid min-w-0 flex-1 grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid h-auto min-w-0 grid-cols-1 gap-0 border-b border-[#2C2C34] lg:h-[58vh] lg:min-h-[460px] lg:max-h-[640px] lg:grid-cols-[minmax(0,1fr)_380px] lg:overflow-hidden">
         <section
           aria-label="Moniteur cinéma"
-          className="flex min-w-0 flex-col justify-between gap-3 border-b border-[#2C2C34] p-4 lg:border-r lg:border-b-0"
+          className="flex min-w-0 flex-col justify-between gap-3 border-b border-[#2C2C34] p-4 lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-b-0"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-xs text-[#A3A3AD]">
                 {selectedProject?.display_name ?? projectId} › {episodeDetail.title} ›{" "}
@@ -189,37 +193,6 @@ export function MontagePage() {
             </div>
 
             <div className="flex items-center gap-2">
-              {hasBeforeAndAfter && (
-                <div
-                  role="group"
-                  aria-label="Comparaison avant et après synchro labiale"
-                  className="inline-flex rounded-md border border-[#7A7A7A] bg-[#121212] p-0.5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setMonitorView("before")}
-                    className={`min-h-[44px] min-w-[44px] rounded px-2.5 text-xs font-semibold md:h-7 md:min-h-0 md:min-w-0 ${
-                      monitorView === "before"
-                        ? "bg-[#38BDF8] font-bold text-[#121212]"
-                        : "text-[#A3A3AD]"
-                    }`}
-                  >
-                    Avant
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMonitorView("after")}
-                    className={`min-h-[44px] min-w-[44px] rounded px-2.5 text-xs font-semibold md:h-7 md:min-h-0 md:min-w-0 ${
-                      monitorView === "after"
-                        ? "bg-[#34D399] font-bold text-[#121212]"
-                        : "text-[#A3A3AD]"
-                    }`}
-                  >
-                    Après
-                  </button>
-                </div>
-              )}
-
               <button
                 type="button"
                 aria-label="Clip précédent"
@@ -249,25 +222,31 @@ export function MontagePage() {
             </div>
           </div>
 
-          <div className="mx-auto flex w-full max-w-[340px] flex-col items-center justify-center">
-            {activeVideoSrc ? (
-              <MediaVideoPreview
-                src={activeVideoSrc}
-                poster={keyframeSrc}
-                label={`${currentPlan?.clip_code ?? ""} — Aperçu vidéo`}
-                aspectRatio={aspectRatio}
-              />
-            ) : (
-              <MediaImagePreview
-                src={keyframeSrc}
-                alt={`${currentPlan?.clip_code ?? ""} — Image clé`}
-                aspectRatio={aspectRatio}
-                fallbackTitle={`${currentPlan?.clip_code ?? "Plan"} · ${currentPlan?.scene_id ?? ""}`}
-              />
-            )}
+          <div className="mx-auto flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
+            <div
+              className={`flex h-full max-h-full w-full items-center justify-center ${
+                isLandscape ? "max-w-[640px]" : "max-w-[340px]"
+              }`}
+            >
+              {activeVideoSrc ? (
+                <MediaVideoPreview
+                  src={activeVideoSrc}
+                  poster={keyframeSrc}
+                  label={`${currentPlan?.clip_code ?? ""} — Aperçu vidéo`}
+                  aspectRatio={aspectRatio}
+                />
+              ) : (
+                <MediaImagePreview
+                  src={keyframeSrc}
+                  alt={`${currentPlan?.clip_code ?? ""} — Image clé`}
+                  aspectRatio={aspectRatio}
+                  fallbackTitle={`${currentPlan?.clip_code ?? "Plan"} · ${currentPlan?.scene_id ?? ""}`}
+                />
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] px-3 py-2 text-xs">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] px-3 py-2 text-xs">
             <span className="tabular-nums font-bold text-[#F2F2F2]">
               Durée prévue :{" "}
               {currentPlan?.niveau_fabrication === "KEN_BURNS_2D" &&
@@ -287,9 +266,12 @@ export function MontagePage() {
         <ClipInspectorPanel
           projectId={projectId}
           episodeId={episodeId}
+          aspectRatio={aspectRatio}
           plan={currentPlan}
           readOnly={readOnly}
           canLoadCompanionMedia={canLoadCompanionMedia}
+          compareMode={monitorView}
+          onCompareModeChange={setMonitorView}
           onAfterDiscard={() => {
             setPreviewedDiscarded(null);
             const fallback = activePlans.find((p) => p.plan_id !== currentPlan?.plan_id);

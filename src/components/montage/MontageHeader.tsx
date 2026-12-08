@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, Copy, RotateCcw, X } from "lucide-react";
+import { Archive, CheckCircle2, Copy, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import type { EpisodeDetailResponse, EpisodePlan } from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
@@ -21,7 +21,13 @@ export function MontageHeader({
   onPreviewDiscarded,
   onRestoredClip,
 }: MontageHeaderProps) {
-  const { duplicateEpisodeAction, restoreClipAction } = useStudioStore();
+  const {
+    duplicateEpisodeAction,
+    restoreClipAction,
+    runEpisodeLipsyncBatchAction,
+    cancelActiveJob,
+    jobs,
+  } = useStudioStore();
   const [discardedOpen, setDiscardedOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [trialLabel, setTrialLabel] = useState("Essai rythme alternatif");
@@ -29,6 +35,37 @@ export function MontageHeader({
   const [busyAction, setBusyAction] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const readiness = episodeDetail.video_readiness;
+  const pendingLipsyncCount = readiness.missing_lipsync + readiness.stale_lipsync;
+  const activeBatchJob = jobs.find(
+    (j) =>
+      j.action === "lipsync_local" &&
+      j.metadata?.mode === "batch" &&
+      j.metadata?.episode_id === episodeDetail.episode_id &&
+      (j.status === "QUEUED" || j.status === "RUNNING"),
+  );
+
+  const handleBatchLipsync = async () => {
+    if (readOnly) {
+      return;
+    }
+    setBusyAction(true);
+    setErrorMsg(null);
+    setFeedback(null);
+    try {
+      await runEpisodeLipsyncBatchAction();
+      setFeedback("Synchronisation des visages lancée");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error && err.message.trim()
+          ? err.message
+          : "Ajoutez d'abord la vidéo source et la voix des clips à synchroniser.",
+      );
+    } finally {
+      setBusyAction(false);
+    }
+  };
 
   const handleRestore = async (plan: EpisodePlan) => {
     if (readOnly) {
@@ -86,19 +123,80 @@ export function MontageHeader({
             </span>
           )}
         </div>
-        <p className="mt-0.5 text-xs text-[#A3A3AD]">
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#A3A3AD]">
           <span>{sceneCount} scène{sceneCount > 1 ? "s" : ""}</span>
           <span aria-hidden="true"> · </span>
           <span className="font-semibold text-[#F2F2F2]">{activeCount} clips actifs</span>
+          <span aria-hidden="true"> · </span>
+          <span className="font-semibold tabular-nums text-[#38BDF8]">
+            Vidéos prêtes : {readiness.ready_clips} / {readiness.active_clips}
+          </span>
+          {readiness.ready_for_assembly ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#34D399]/15 px-2 py-0.5 text-[11px] font-bold text-[#34D399]">
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+              <span>Toutes les vidéos sont prêtes</span>
+            </span>
+          ) : (
+            <>
+              {readiness.missing_rushes > 0 && (
+                <span className="rounded-full bg-[#F59E0B]/20 px-2 py-0.5 text-[11px] font-bold text-[#F59E0B]">
+                  {readiness.missing_rushes} vidéo{readiness.missing_rushes > 1 ? "s" : ""} manquante{readiness.missing_rushes > 1 ? "s" : ""}
+                </span>
+              )}
+              {readiness.stale_rushes > 0 && (
+                <span className="rounded-full bg-[#FB7185]/20 px-2 py-0.5 text-[11px] font-bold text-[#FB7185]">
+                  {readiness.stale_rushes} à rafraîchir
+                </span>
+              )}
+              {pendingLipsyncCount > 0 && (
+                <span className="rounded-full bg-[#A78BFA]/20 px-2 py-0.5 text-[11px] font-bold text-[#A78BFA]">
+                  {pendingLipsyncCount} synchro{pendingLipsyncCount > 1 ? "s" : ""} visage à faire
+                </span>
+              )}
+            </>
+          )}
           {feedback && (
-            <span className="ml-2 font-semibold text-[#34D399]" role="status">
+            <span className="font-semibold text-[#34D399]" role="status">
               · {feedback}
             </span>
           )}
         </p>
+        {errorMsg && !discardedOpen && !duplicateOpen && (
+          <p className="mt-1 text-xs text-[#FB7185]" role="alert">
+            {errorMsg}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {!readOnly && activeBatchJob && (
+          <div className="inline-flex items-center gap-2 rounded-md border border-[#A78BFA] bg-[#1B1B20] px-2.5 py-1 text-xs font-semibold text-[#F2F2F2]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A78BFA]" aria-hidden="true" />
+            <span>Synchronisation en cours…</span>
+            {activeBatchJob.cancellable && (
+              <button
+                type="button"
+                onClick={() => void cancelActiveJob(activeBatchJob.job_id)}
+                className="min-h-[44px] rounded border border-[#FB7185] px-2 py-0.5 text-xs font-bold text-[#FB7185] hover:bg-[#24242A] md:h-7 md:min-h-0"
+              >
+                Annuler
+              </button>
+            )}
+          </div>
+        )}
+
+        {!readOnly && !activeBatchJob && pendingLipsyncCount > 0 && (
+          <button
+            type="button"
+            disabled={busyAction}
+            onClick={() => void handleBatchLipsync()}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Synchroniser les visages à mettre à jour</span>
+          </button>
+        )}
+
         {discardedPlans.length > 0 && (
           <button
             type="button"

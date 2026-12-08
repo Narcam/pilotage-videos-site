@@ -45,7 +45,7 @@ export function MediaImagePreview({
   if (!resolvedSrc || hasError) {
     return (
       <div
-        className="flex flex-col items-center justify-center gap-2 rounded-lg border border-[#2C2C34] bg-[#0B0B0D] p-4 text-center text-[#A3A3AD]"
+        className="flex max-h-full max-w-full flex-col items-center justify-center gap-2 rounded-lg border border-[#2C2C34] bg-[#0B0B0D] p-4 text-center text-[#A3A3AD]"
         style={{ aspectRatio }}
       >
         <ImageIcon className="h-7 w-7 text-[#7A7A7A]" aria-hidden="true" />
@@ -60,7 +60,7 @@ export function MediaImagePreview({
       src={resolvedSrc}
       alt={alt}
       onError={() => setHasError(true)}
-      className="h-full w-full rounded-lg border border-[#2C2C34] bg-[#0B0B0D] object-contain"
+      className="h-full max-h-full w-full max-w-full rounded-lg border border-[#2C2C34] bg-[#0B0B0D] object-contain"
       style={{ aspectRatio }}
     />
   );
@@ -89,7 +89,7 @@ export function MediaVideoPreview({
   if (!safeSrc || hasError) {
     return (
       <div
-        className="flex flex-col items-center justify-center gap-3 rounded-lg border border-[#2C2C34] bg-[#0B0B0D] p-4 text-center"
+        className="flex max-h-full max-w-full flex-col items-center justify-center gap-3 rounded-lg border border-[#2C2C34] bg-[#0B0B0D] p-4 text-center"
         style={{ aspectRatio }}
       >
         <Film className="h-8 w-8 text-[#7A7A7A]" aria-hidden="true" />
@@ -123,7 +123,7 @@ export function MediaVideoPreview({
       preload="metadata"
       aria-label={label}
       onError={() => setHasError(true)}
-      className="h-full w-full rounded-lg border border-[#2C2C34] bg-[#0B0B0D] object-contain"
+      className="h-full max-h-full w-full max-w-full rounded-lg border border-[#2C2C34] bg-[#0B0B0D] object-contain"
       style={{ aspectRatio }}
     />
   );
