@@ -6,11 +6,17 @@ import type {
   EpisodeDetailResponse,
   EpisodePlan,
   EpisodeReference,
+  EpisodeScene,
   EpisodesResponse,
+  EpisodeSfxItem,
   EpisodeStoryResponse,
   JobsListResponse,
+  MusicSegment,
   PreflightResponse,
   ProjectsResponse,
+  SfxLibraryFamily,
+  SfxLibraryResponse,
+  VoiceFit,
 } from "../contracts/companionSchemas";
 
 export const EP01_ID = "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs";
@@ -468,6 +474,140 @@ const RAW_EP01_PLANS: RawFixturePlan[] = [
   },
 ];
 
+// Minimal valid 0.1s silent PCM WAV (8 kHz mono 8-bit) for fixture audio previews (0 network calls)
+const SILENT_WAV_B64 =
+  "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
+let cachedFixtureAudioUrl: string | null = null;
+
+export function createFixtureAudioDataUrl(): string {
+  if (cachedFixtureAudioUrl) {
+    return cachedFixtureAudioUrl;
+  }
+  if (
+    typeof URL !== "undefined" &&
+    typeof URL.createObjectURL === "function" &&
+    typeof Blob !== "undefined" &&
+    typeof atob === "function"
+  ) {
+    try {
+      const binary = atob(SILENT_WAV_B64);
+      const wavBytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        wavBytes[i] = binary.charCodeAt(i);
+      }
+      cachedFixtureAudioUrl = URL.createObjectURL(
+        new Blob([wavBytes], { type: "audio/wav" }),
+      );
+      return cachedFixtureAudioUrl;
+    } catch {
+      // Fallback to data URL below when createObjectURL is unavailable or fails
+    }
+  }
+  cachedFixtureAudioUrl = `data:audio/wav;base64,${SILENT_WAV_B64}`;
+  return cachedFixtureAudioUrl;
+}
+
+export function buildDeterministicWaveform(seedInput: string, buckets = 48): number[] {
+  let hash = 2166136261;
+  for (let i = 0; i < seedInput.length; i += 1) {
+    hash ^= seedInput.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const peaks: number[] = [];
+  for (let i = 0; i < buckets; i += 1) {
+    const x = Math.sin((i + 1) * 0.43 + (hash % 97) * 0.17) * 0.5 + 0.5;
+    const y = Math.cos((i + 3) * 0.21 + ((hash >>> 8) % 53) * 0.11) * 0.5 + 0.5;
+    const val = Math.max(0.12, Math.min(0.98, Number((0.18 + x * 0.48 + y * 0.32).toFixed(3))));
+    peaks.push(val);
+  }
+  return peaks;
+}
+
+export function computeFixtureVoiceFit(plan: {
+  niveau_fabrication: EpisodePlan["niveau_fabrication"];
+  duree_rush_reelle_sec?: number | null;
+  duree_cible_sec?: number | null;
+  palier_flow_sec?: number | null;
+  duree_estimee_sec?: number;
+  duree_audio_reelle_sec?: number | null;
+  duree_audio_sec?: number | null;
+  dialogue?: string;
+  voix_off?: string | null;
+  dialogues?: Array<{ replique: string; duree_reelle_sec?: number | null }>;
+}): VoiceFit {
+  const niveau = plan.niveau_fabrication;
+  const clipDuration =
+    [
+      plan.duree_rush_reelle_sec,
+      plan.duree_cible_sec,
+      plan.palier_flow_sec,
+      plan.duree_estimee_sec,
+    ].find((v): v is number => typeof v === "number" && v > 0) ?? 4.0;
+
+  let voiceDuration = 0;
+  if (typeof plan.duree_audio_reelle_sec === "number" && plan.duree_audio_reelle_sec >= 0) {
+    voiceDuration = plan.duree_audio_reelle_sec;
+  } else if (typeof plan.duree_audio_sec === "number" && plan.duree_audio_sec >= 0) {
+    voiceDuration = plan.duree_audio_sec;
+  } else {
+    const text =
+      (plan.dialogues ?? []).map((d) => d.replique).join(" ").trim() ||
+      (plan.dialogue ?? "").trim() ||
+      (plan.voix_off ?? "").trim();
+    if (text) {
+      const words = text.split(/\s+/).filter(Boolean).length;
+      voiceDuration = Math.max(0.5, Number((words / 2.5).toFixed(2)));
+    }
+  }
+
+  if (niveau === "KEN_BURNS_2D") {
+    const effective = Math.max(clipDuration, voiceDuration);
+    return {
+      voice_duration_sec: Number(voiceDuration.toFixed(2)),
+      clip_duration_sec: Number(effective.toFixed(2)),
+      status: "ken_burns_auto",
+      delta_sec: 0,
+      message_fr: "Durée ajustée automatiquement à la voix (Image animée 2D).",
+    };
+  }
+  if (voiceDuration <= 0) {
+    return {
+      voice_duration_sec: 0,
+      clip_duration_sec: Number(clipDuration.toFixed(2)),
+      status: "ok",
+      delta_sec: Number(clipDuration.toFixed(2)),
+      message_fr: "Aucune voix sur ce clip.",
+    };
+  }
+  const delta = Number((clipDuration - voiceDuration).toFixed(2));
+  if (delta < 0) {
+    return {
+      voice_duration_sec: Number(voiceDuration.toFixed(2)),
+      clip_duration_sec: Number(clipDuration.toFixed(2)),
+      status: "overflow",
+      delta_sec: delta,
+      message_fr: `La voix dépasse le clip de ${Math.abs(delta).toFixed(1)} s : raccourcir la réplique ou allonger le clip.`,
+    };
+  }
+  if (delta < 0.5) {
+    return {
+      voice_duration_sec: Number(voiceDuration.toFixed(2)),
+      clip_duration_sec: Number(clipDuration.toFixed(2)),
+      status: "tight",
+      delta_sec: delta,
+      message_fr: `Rythme serré (marge restante : ${delta.toFixed(1)} s).`,
+    };
+  }
+  return {
+    voice_duration_sec: Number(voiceDuration.toFixed(2)),
+    clip_duration_sec: Number(clipDuration.toFixed(2)),
+    status: "ok",
+    delta_sec: delta,
+    message_fr: `La voix tient dans le clip (marge : ${delta.toFixed(1)} s).`,
+  };
+}
+
 function buildFixturePlans(): EpisodePlan[] {
   return RAW_EP01_PLANS.map((raw) => {
     const clipCode = `C${String(raw.index).padStart(3, "0")}`;
@@ -481,6 +621,34 @@ function buildFixturePlans(): EpisodePlan[] {
         : raw.voixOff
           ? `03_ASSETS_AUDIO/03a_VOIX_OFF/${raw.planId}_voix.wav`
           : null;
+    const kfUrl = isCut
+      ? null
+      : createCinemaPlaceholderSvg(`${clipCode} · ${raw.planId}`, raw.sceneId, "#F59E0B");
+    const dialogueText = raw.dialogue ?? raw.voixOff ?? "";
+    const dialogues =
+      raw.speaker && raw.dialogue
+        ? [
+            {
+              ordre: 1,
+              locuteur: raw.speaker,
+              replique: raw.dialogue,
+              duree_reelle_sec: raw.audioDur,
+            },
+          ]
+        : [];
+    const dureeCible = raw.niveau === "KEN_BURNS_2D" ? null : raw.dur;
+    const hasAudio = Boolean(raw.rushName) && raw.niveau !== "KEN_BURNS_2D";
+    const voiceFit = computeFixtureVoiceFit({
+      niveau_fabrication: raw.niveau,
+      duree_rush_reelle_sec: raw.rushDur,
+      duree_cible_sec: dureeCible,
+      palier_flow_sec: raw.palier,
+      duree_estimee_sec: raw.dur,
+      duree_audio_reelle_sec: raw.audioDur,
+      dialogue: dialogueText,
+      voix_off: raw.voixOff ?? null,
+      dialogues,
+    });
 
     return {
       index_1based: raw.index,
@@ -494,32 +662,34 @@ function buildFixturePlans(): EpisodePlan[] {
       niveau_fabrication: raw.niveau,
       cadrage_lip_sync: raw.cadrage,
       face_side: raw.faceSide,
+      audio_natif_volume: 0,
+      has_audio: hasAudio,
       duree_estimee_sec: raw.dur,
+      duree_cible_sec: dureeCible,
       duree_rush_reelle_sec: raw.rushDur,
       duree_audio_reelle_sec: raw.audioDur,
+      duree_audio_sec: raw.audioDur ?? 0,
       palier_flow_sec: raw.palier,
       description_visuelle: raw.desc,
+      description_fr: raw.desc,
+      prompt_image_en: null,
+      prompt_video_en: null,
+      personnages_presents: raw.speaker ? [raw.speaker] : [],
+      personnage: raw.speaker ?? null,
+      decor_id: null,
+      dialogue: dialogueText,
+      emotion_vocale: raw.speaker ? "Sobre et posée" : null,
       voix_off: raw.voixOff ?? null,
-      dialogues:
-        raw.speaker && raw.dialogue
-          ? [
-              {
-                ordre: 1,
-                locuteur: raw.speaker,
-                replique: raw.dialogue,
-                duree_reelle_sec: raw.audioDur,
-              },
-            ]
-          : [],
+      dialogues,
+      voice_fit: voiceFit,
       has_keyframe: !isCut,
       keyframe_rel_path: isCut ? null : keyframeRel,
-      keyframe_media_url: isCut
-        ? null
-        : createCinemaPlaceholderSvg(`${clipCode} · ${raw.planId}`, raw.sceneId, "#F59E0B"),
+      keyframe_media_url: kfUrl,
       has_flow_rush: Boolean(rushRel),
       flow_rush_rel_path: rushRel,
       flow_rush_media_url: null,
       stale_rush: Boolean(raw.stale),
+      stale_lipsync: false,
       lipsync_required: Boolean(raw.hasLipsync && !isCut),
       has_lipsync: Boolean(raw.hasLipsync),
       lipsync_rel_path: lipsyncRel,
@@ -528,9 +698,255 @@ function buildFixturePlans(): EpisodePlan[] {
       lipsync_qc_verdict: raw.qcVerdict ?? null,
       audio_rel_paths: voiceRel ? [voiceRel] : [],
       sfx_rel_path: raw.index === 3 ? "03_ASSETS_AUDIO/03b_SFX_BRUITAGES/SC01_PL03_sfx.mp3" : null,
+      versions: {
+        keyframe: kfUrl
+          ? {
+              active_version: 1,
+              active_index: 0,
+              total_versions: 1,
+              sha256: `fixture-kf-${raw.planId}`,
+              versions: [
+                {
+                  version: 1,
+                  label: "Essai 1",
+                  filename: `v001_${raw.planId}.png`,
+                  rel_path: `_versions/keyframes/${raw.planId}/v001.png`,
+                  sha256: `fixture-kf-${raw.planId}`,
+                  size_bytes: 3400,
+                  created_at: "2026-11-25T12:00:00+00:00",
+                  metadata: { mock_ai: true },
+                  media_url: kfUrl,
+                },
+              ],
+            }
+          : { active_version: 0, active_index: 0, total_versions: 0, versions: [] },
+        voice: voiceRel
+          ? {
+              active_version: 1,
+              active_index: 0,
+              total_versions: 1,
+              sha256: `fixture-voice-${raw.planId}`,
+              versions: [
+                {
+                  version: 1,
+                  label: "Essai 1",
+                  filename: `v001_${raw.planId}.wav`,
+                  rel_path: `_versions/voix/${raw.planId}/v001.wav`,
+                  sha256: `fixture-voice-${raw.planId}`,
+                  size_bytes: 24000,
+                  created_at: "2026-11-25T12:05:00+00:00",
+                  metadata: { duration_sec: raw.audioDur ?? 2.5, mock_ai: true },
+                  media_url: createFixtureAudioDataUrl(),
+                },
+              ],
+            }
+          : { active_version: 0, active_index: 0, total_versions: 0, versions: [] },
+      },
     };
   });
 }
+
+const FIXTURE_EP01_PLANS = buildFixturePlans();
+
+const FIXTURE_EP01_SCENES: EpisodeScene[] = [
+  {
+    scene_id: "SC01",
+    acte: 1,
+    titre: "Plage de Galets Noirs",
+    atmosphere: "Brume immobile, basalte froid, ressac lointain",
+    decor_id: "REF_DECOR_PlageGaletsNoirs",
+    clip_count: 6,
+    active_clip_count: 6,
+    discarded_clip_count: 0,
+    clip_ids: FIXTURE_EP01_PLANS.filter((p) => p.scene_id === "SC01").map((p) => p.plan_id),
+  },
+  {
+    scene_id: "SC02",
+    acte: 2,
+    titre: "Poteau d'amarrage",
+    atmosphere: "Vent salé, silhouettes dans le brouillard",
+    decor_id: "REF_DECOR_RivagePoteauBrume",
+    clip_count: 8,
+    active_clip_count: 8,
+    discarded_clip_count: 0,
+    clip_ids: FIXTURE_EP01_PLANS.filter((p) => p.scene_id === "SC02").map((p) => p.plan_id),
+  },
+  {
+    scene_id: "SC03",
+    acte: 3,
+    titre: "Pente aux Isolateurs",
+    atmosphere: "Montée sur le mâchefer, câble vert-de-gris",
+    decor_id: "REF_DECOR_PenteIsolateurs",
+    clip_count: 7,
+    active_clip_count: 6,
+    discarded_clip_count: 1,
+    clip_ids: FIXTURE_EP01_PLANS.filter((p) => p.scene_id === "SC03").map((p) => p.plan_id),
+  },
+];
+
+const FIXTURE_EP01_MUSIC_SEGMENTS: MusicSegment[] = [
+  {
+    id: "mus_01",
+    label: "Thème de la Brume",
+    start_scene: "SC01",
+    end_scene: "SC03",
+    start_scene_id: "SC01",
+    end_scene_id: "SC03",
+    volume: 55,
+    prompt_fr: "Piano feutré et cordes graves suspendues dans la brume côtière",
+    prompt_en: "soft muted piano and sustained low strings in coastal mist, instrumental score",
+    active_take_index: 0,
+    takes: [
+      {
+        id: "take_001",
+        version: 1,
+        title: "Prise 1",
+        mood: "Piano feutré et cordes graves suspendues",
+        sha256: "fixture-mus-01-v1",
+        audio_rel_path: "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001.wav",
+        media_url: createFixtureAudioDataUrl(),
+        duration_sec: 42.0,
+        created_at: "2026-11-25T15:00:00+00:00",
+      },
+      {
+        id: "take_002",
+        version: 2,
+        title: "Prise 2",
+        mood: "Nappe grave plus retenue et violoncelle",
+        sha256: "fixture-mus-01-v2",
+        audio_rel_path: "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v002.wav",
+        media_url: createFixtureAudioDataUrl(),
+        duration_sec: 42.0,
+        created_at: "2026-11-25T15:10:00+00:00",
+      },
+    ],
+  },
+];
+
+const FIXTURE_EP01_SFX_ITEMS: EpisodeSfxItem[] = [
+  {
+    id: "sfx_01",
+    family: "Eau_et_Mer",
+    filename: "ressac_galets_01.wav",
+    label: "Ressac sur galets",
+    scope: "multi_scenes",
+    clip_id: null,
+    target_clip_id: null,
+    scene_ids: ["SC01", "SC02"],
+    start_scene_id: "SC01",
+    end_scene_id: "SC02",
+    variant_index: 0,
+    volume: 65,
+    removed: false,
+    audio_rel_path: "Eau_et_Mer/ressac_galets_01.wav",
+    media_url: createFixtureAudioDataUrl(),
+  },
+  {
+    id: "sfx_02",
+    family: "Pas",
+    filename: "pas_galets_01.wav",
+    label: "Pas sur basalte",
+    scope: "clip",
+    clip_id: "SC01_PL03",
+    target_clip_id: "SC01_PL03",
+    scene_ids: ["SC01"],
+    start_scene_id: "SC01",
+    end_scene_id: "SC01",
+    variant_index: 0,
+    volume: 70,
+    removed: false,
+    audio_rel_path: "Pas/pas_galets_01.wav",
+    media_url: createFixtureAudioDataUrl(),
+  },
+];
+
+function makeSfxFamily(
+  id: string,
+  label: string,
+  filenames: Array<[string, string]>,
+): SfxLibraryFamily {
+  const items = filenames.map(([filename, title], idx) => ({
+    id: `${id.toLowerCase()}_${idx + 1}`,
+    family: id,
+    rel_path: `${id}/${filename}`,
+    filename,
+    title,
+    ext: ".wav",
+    duration_sec: 2.4 + idx * 0.6,
+    sample_rate: 48000,
+    channels: 2,
+    size_bytes: 120000 + idx * 14000,
+    tags: [label.toLowerCase()],
+    source_pack: "Bibliothèque locale CC0",
+    license: "CC0-1.0",
+    attribution_required: false,
+    url: createFixtureAudioDataUrl(),
+    media_url: createFixtureAudioDataUrl(),
+  }));
+  return {
+    id,
+    name: id,
+    family: id,
+    label,
+    count: items.length,
+    total_size_bytes: items.reduce((sum, it) => sum + it.size_bytes, 0),
+    items,
+  };
+}
+
+export const FIXTURE_SFX_LIBRARY: SfxLibraryResponse = (() => {
+  const families: SfxLibraryFamily[] = [
+    makeSfxFamily("Ambiances", "Ambiances", [
+      ["ambiance_boucle_fond_01.wav", "Ambiance fond calme"],
+      ["ambiance_salle_souffle_02.wav", "Souffle intérieur feutré"],
+      ["ambiance_port_nuit_03.wav", "Port brumeux nocturne"],
+    ]),
+    makeSfxFamily("Eau_et_Mer", "Eau et mer", [
+      ["ressac_galets_01.wav", "Ressac sur galets"],
+      ["clapotis_quai_02.wav", "Clapotis contre la digue"],
+      ["vague_lointaine_03.wav", "Vague lointaine régulière"],
+    ]),
+    makeSfxFamily("Vent_et_Meteo", "Vent et météo", [
+      ["brise_froide_01.wav", "Brise froide continue"],
+      ["rafale_brume_02.wav", "Rafale dans la brume"],
+      ["pluie_fine_03.wav", "Pluie fine sur ardoise"],
+    ]),
+    makeSfxFamily("Pas", "Pas", [
+      ["pas_galets_01.wav", "Pas sur basalte"],
+      ["pas_gravier_lent_02.wav", "Pas lents sur gravier"],
+      ["pas_bois_humide_03.wav", "Pas sur planches humides"],
+    ]),
+    makeSfxFamily("Impacts_et_Objets", "Impacts et objets", [
+      ["verre_choc_01.wav", "Éclat de verre posé"],
+      ["metal_lourd_02.wav", "Choc métallique sourd"],
+      ["bois_caisse_03.wav", "Objet posé sur bois"],
+    ]),
+    makeSfxFamily("Portes_et_Mecanismes", "Portes et mécanismes", [
+      ["grincement_fer_01.wav", "Grincement de ferrure"],
+      ["loquet_laiton_02.wav", "Cliquetis de loquet"],
+      ["rouage_horloge_03.wav", "Mécanisme d'horloge lent"],
+    ]),
+    makeSfxFamily("Nature_et_Faune", "Nature et faune", [
+      ["mouette_loin_01.wav", "Mouette lointaine"],
+      ["nuit_insectes_02.wav", "Insectes crépusculaires"],
+      ["roseaux_vent_03.wav", "Froissement de roseaux"],
+    ]),
+    makeSfxFamily("Cinematique", "Cinématique", [
+      ["drone_tension_01.wav", "Nappe grave de tension"],
+      ["sub_impact_02.wav", "Transition grave feutrée"],
+      ["souffle_transition_03.wav", "Souffle de passage"],
+    ]),
+  ];
+  return {
+    available: true,
+    source: "sfx_index.json",
+    sfx_library_root: "<FIXTURE>/SFX_Library",
+    updated_at: "2026-12-08T14:08:12Z",
+    total_files: families.reduce((acc, f) => acc + f.count, 0),
+    total_size_bytes: families.reduce((acc, f) => acc + f.total_size_bytes, 0),
+    families,
+  };
+})();
 
 export const FIXTURE_PROJECTS: ProjectsResponse = {
   registry_ok: true,
@@ -652,6 +1068,8 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     local_media_missing: false,
     has_bible_draft_dir: false,
     is_legacy_without_bible_draft: true,
+    parent_episode_id: null,
+    trial_label: null,
     ratio_image: "9:16",
     mode_generation_video: "MODE_ECONOMIE_PRO",
     can_assemble_final: true,
@@ -715,13 +1133,17 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     music_takes: [
       "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/MUSIQUE_Ep01_Plage_Galets_Noirs_lyria35.mp3",
     ],
+    music_segments: FIXTURE_EP01_MUSIC_SEGMENTS,
+    sfx_items: FIXTURE_EP01_SFX_ITEMS,
+    scenes: FIXTURE_EP01_SCENES,
+    discarded_clips: FIXTURE_EP01_PLANS.filter((p) => p.is_cut),
     contact_sheets: [
       "04_RUSHS_PRETS_FLOW/ADR_RUSHS_CONTACT_SHEET.png",
       "04_RUSHS_PRETS_FLOW/QC_TIMELINE_CHECK.png",
       "05b_LIPSYNC_PRETS/QC_LIPSYNC_SC02_PL05a.png",
       "05b_LIPSYNC_PRETS/QC_LIPSYNC_SC02_PL05b.png",
     ],
-    plans: buildFixturePlans(),
+    plans: FIXTURE_EP01_PLANS,
   },
   [EP02_ID]: {
     project_id: "chasse-brume",
@@ -732,6 +1154,8 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     local_media_missing: true,
     has_bible_draft_dir: false,
     is_legacy_without_bible_draft: false,
+    parent_episode_id: null,
+    trial_label: null,
     ratio_image: "9:16",
     mode_generation_video: "MODE_ECONOMIE_PRO",
     can_assemble_final: false,
@@ -745,6 +1169,10 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     docs_present: {},
     reference_images: [],
     music_takes: [],
+    music_segments: [],
+    sfx_items: [],
+    scenes: [],
+    discarded_clips: [],
     contact_sheets: [],
     plans: [],
   },
@@ -891,8 +1319,17 @@ export const FIXTURE_PREFLIGHT: PreflightResponse = {
     active_locks_ok: true,
     temp_media_root_ok: true,
     sfx_library_ok: true,
-    sfx_family_count: 4,
-    sfx_families: ["Rivage", "Brume", "Pas", "Métal"],
+    sfx_family_count: 8,
+    sfx_families: [
+      "Ambiances",
+      "Eau_et_Mer",
+      "Vent_et_Meteo",
+      "Pas",
+      "Impacts_et_Objets",
+      "Portes_et_Mecanismes",
+      "Nature_et_Faune",
+      "Cinematique",
+    ],
     scripts_dir_ok: true,
   },
   bible_mirror_sync_ok: true,

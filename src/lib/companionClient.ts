@@ -1,14 +1,22 @@
 import {
+  AddSfxToLibraryResponseSchema,
   AtelierExportsListResponseSchema,
   BibleSummaryResponseSchema,
   CompileFrToEnResponseSchema,
+  CreateClipResponseSchema,
   CreateEpisodeResponseSchema,
+  CreateSceneResponseSchema,
   DeleteDraftUniverseResponseSchema,
+  DiscardClipResponseSchema,
   DraftMoodboardGenerateResponseSchema,
   DraftUniverseSchema,
   DraftUniversesListResponseSchema,
   EpisodeDetailResponseSchema,
+  EpisodeDuplicateResponseSchema,
   EpisodeReferencesListResponseSchema,
+  EpisodeSfxCreateResponseSchema,
+  EpisodeSfxDeleteResponseSchema,
+  EpisodeSfxUpdateResponseSchema,
   EpisodeStoryResponseSchema,
   EpisodesResponseSchema,
   GenerateEpisodeReferenceResponseSchema,
@@ -16,24 +24,45 @@ import {
   ImportAtelierExportResponseSchema,
   JobSchema,
   JobsListResponseSchema,
+  MusicSegmentCreateResponseSchema,
+  MusicSegmentDeleteResponseSchema,
+  MusicSegmentGenerateResponseSchema,
+  MusicSegmentUpdateResponseSchema,
   PatchEpisodeReferenceResponseSchema,
   PatchProjectArchivedResponseSchema,
   PreflightResponseSchema,
   ProjectsResponseSchema,
+  RegenerateKeyframeResponseSchema,
+  RegenerateVoiceResponseSchema,
+  RestoreClipResponseSchema,
   SaveEpisodeStoryResponseSchema,
+  SelectKeyframeVersionResponseSchema,
+  SelectVoiceVersionResponseSchema,
+  SfxLibraryResponseSchema,
   SnapshotExportResponseSchema,
+  UpdateClipResponseSchema,
+  UpdateSceneResponseSchema,
   ValidateDraftUniverseResponseSchema,
   VoiceTestResponseSchema,
+  WaveformResponseSchema,
+  type AddSfxToLibraryResponse,
   type AtelierExportsListResponse,
   type BibleSummaryResponse,
   type CompileFrToEnResponse,
+  type CreateClipResponse,
   type CreateEpisodeResponse,
+  type CreateSceneResponse,
   type DeleteDraftUniverseResponse,
+  type DiscardClipResponse,
   type DraftMoodboardGenerateResponse,
   type DraftUniverse,
   type DraftUniversesListResponse,
   type EpisodeDetailResponse,
+  type EpisodeDuplicateResponse,
   type EpisodeReferencesListResponse,
+  type EpisodeSfxCreateResponse,
+  type EpisodeSfxDeleteResponse,
+  type EpisodeSfxUpdateResponse,
   type EpisodeStoryResponse,
   type EpisodesResponse,
   type GenerateEpisodeReferenceResponse,
@@ -41,14 +70,28 @@ import {
   type ImportAtelierExportResponse,
   type Job,
   type JobsListResponse,
+  type MusicSegmentCreateResponse,
+  type MusicSegmentDeleteResponse,
+  type MusicSegmentGenerateResponse,
+  type MusicSegmentUpdateResponse,
   type PatchEpisodeReferenceResponse,
   type PatchProjectArchivedResponse,
   type PreflightResponse,
   type ProjectsResponse,
+  type RegenerateKeyframeResponse,
+  type RegenerateVoiceResponse,
+  type RestoreClipResponse,
   type SaveEpisodeStoryResponse,
+  type SelectKeyframeVersionResponse,
+  type SelectVoiceVersionResponse,
+  type SfxLibraryResponse,
+  type SfxScope,
   type SnapshotExportResponse,
+  type UpdateClipResponse,
+  type UpdateSceneResponse,
   type ValidateDraftUniverseResponse,
   type VoiceTestResponse,
+  type WaveformResponse,
 } from "../contracts/companionSchemas";
 import { bindFetch, type LoopbackRequestInit } from "./safeFetch";
 
@@ -136,6 +179,42 @@ export function resolveDraftMediaUrl(
     return `${baseUrl}${mediaUrlOrRel}`;
   }
   return `${baseUrl}/${mediaUrlOrRel}`;
+}
+
+export function resolveSfxMediaUrl(
+  mediaUrlOrRel: string | null | undefined,
+  family?: string | null,
+  filename?: string | null,
+  baseUrl = COMPANION_BASE_URL,
+): string | null {
+  if (mediaUrlOrRel) {
+    if (
+      mediaUrlOrRel.startsWith("data:") ||
+      mediaUrlOrRel.startsWith("blob:") ||
+      mediaUrlOrRel.startsWith("http://") ||
+      mediaUrlOrRel.startsWith("https://")
+    ) {
+      return mediaUrlOrRel;
+    }
+    if (mediaUrlOrRel.startsWith("/api/sfx/media/")) {
+      return `${baseUrl}${mediaUrlOrRel}`;
+    }
+  }
+  if (family && filename) {
+    return `${baseUrl}/api/sfx/media/${encodeURIComponent(family)}/${encodeURIComponent(filename)}`;
+  }
+  if (mediaUrlOrRel) {
+    const cleanRel = mediaUrlOrRel
+      .replace(/\\/g, "/")
+      .split("/")
+      .filter((part) => part.length > 0)
+      .map((part) => encodeURIComponent(part))
+      .join("/");
+    if (cleanRel) {
+      return `${baseUrl}/api/sfx/media/${cleanRel}`;
+    }
+  }
+  return null;
 }
 
 export function classifyCompanionProbeError(params: {
@@ -677,5 +756,463 @@ export function generateVoiceTest(
       body: payload as unknown as Record<string, unknown>,
       customFetch,
     },
+  );
+}
+
+// --- J3a: Atelier Montage, Formes d'onde, SFX & Musique ---
+
+export interface CreateScenePayload {
+  scene_id?: string;
+  titre?: string;
+  atmosphere?: string;
+  decor_id?: string | null;
+  create_initial_clip?: boolean;
+  initial_clip_description?: string;
+}
+
+export function createScene(
+  projectId: string,
+  episodeId: string,
+  payload: CreateScenePayload,
+  customFetch?: typeof fetch,
+): Promise<CreateSceneResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes`,
+    CreateSceneResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UpdateScenePayload {
+  titre?: string;
+  atmosphere?: string;
+  decor_id?: string | null;
+}
+
+export function updateScene(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: UpdateScenePayload,
+  customFetch?: typeof fetch,
+): Promise<UpdateSceneResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}`,
+    UpdateSceneResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface CreateClipPayload {
+  after_clip_code?: string;
+  after_clip_id?: string;
+  scene_id?: string;
+  description_fr?: string;
+  niveau_fabrication?: "ANIMATION_FLOW" | "LIPSYNC_LOCAL" | "KEN_BURNS_2D";
+  cadrage_lip_sync?: string;
+  duree_cible_sec?: number;
+  personnage?: string | null;
+  dialogue?: string;
+}
+
+export function createClip(
+  projectId: string,
+  episodeId: string,
+  payload: CreateClipPayload,
+  customFetch?: typeof fetch,
+): Promise<CreateClipResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips`,
+    CreateClipResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UpdateClipPayload {
+  scene_id?: string;
+  description_fr?: string;
+  prompt_image_en?: string | null;
+  prompt_video_en?: string | null;
+  personnage?: string | null;
+  personnages_presents?: string[];
+  decor_id?: string | null;
+  dialogue?: string;
+  emotion_vocale?: string | null;
+  voix_off?: string | null;
+  niveau_fabrication?: "ANIMATION_FLOW" | "LIPSYNC_LOCAL" | "KEN_BURNS_2D";
+  cadrage_lip_sync?: string | null;
+  duree_cible_sec?: number | "auto" | null;
+  palier_flow_sec?: number | null;
+  face_side?: "left" | "center" | "right" | "auto" | null;
+  audio_natif_volume?: number;
+}
+
+export function updateClip(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: UpdateClipPayload,
+  customFetch?: typeof fetch,
+): Promise<UpdateClipResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}`,
+    UpdateClipResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function discardClip(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  customFetch?: typeof fetch,
+): Promise<DiscardClipResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/discard`,
+    DiscardClipResponseSchema,
+    { method: "POST", body: {}, customFetch },
+  );
+}
+
+export function restoreClip(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  customFetch?: typeof fetch,
+): Promise<RestoreClipResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/restore`,
+    RestoreClipResponseSchema,
+    { method: "POST", body: {}, customFetch },
+  );
+}
+
+export function regenerateKeyframe(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: {
+    description_fr?: string;
+    prompt_image_en?: string;
+    compile_fr_en?: boolean;
+    mock_ai?: boolean;
+  } = {},
+  customFetch?: typeof fetch,
+): Promise<RegenerateKeyframeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/regenerate-keyframe`,
+    RegenerateKeyframeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function selectKeyframeVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { active_index?: number; active_version?: number },
+  customFetch?: typeof fetch,
+): Promise<SelectKeyframeVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/keyframe-version`,
+    SelectKeyframeVersionResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function regenerateVoice(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: {
+    text_fr?: string;
+    dialogue?: string;
+    personnage?: string;
+    emotion_vocale?: string;
+    voice?: string;
+    mock_ai?: boolean;
+  } = {},
+  customFetch?: typeof fetch,
+): Promise<RegenerateVoiceResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/regenerate-voice`,
+    RegenerateVoiceResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function selectVoiceVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { active_index?: number; active_version?: number },
+  customFetch?: typeof fetch,
+): Promise<SelectVoiceVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/voice-version`,
+    SelectVoiceVersionResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function duplicateEpisode(
+  projectId: string,
+  episodeId: string,
+  payload: { trial_label?: string; suffix?: string } = {},
+  customFetch?: typeof fetch,
+): Promise<EpisodeDuplicateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/duplicate`,
+    EpisodeDuplicateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export type GetWaveformQuery =
+  | { source?: "episode"; rel_path: string; buckets?: number }
+  | { source: "sfx"; family: string; filename: string; buckets?: number };
+
+export function getWaveform(
+  projectId: string,
+  episodeId: string,
+  query: GetWaveformQuery,
+  customFetch?: typeof fetch,
+): Promise<WaveformResponse> {
+  const params = new URLSearchParams();
+  if (query.buckets !== undefined) {
+    params.set("buckets", String(query.buckets));
+  }
+  if (query.source === "sfx") {
+    params.set("source", "sfx");
+    params.set("family", query.family);
+    params.set("filename", query.filename);
+  } else {
+    params.set("rel_path", query.rel_path);
+  }
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/waveform?${params.toString()}`,
+    WaveformResponseSchema,
+    { customFetch },
+  );
+}
+
+export function getSfxLibrary(customFetch?: typeof fetch): Promise<SfxLibraryResponse> {
+  return requestCompanionJson("/api/sfx/library", SfxLibraryResponseSchema, { customFetch });
+}
+
+export interface AddSfxToLibraryPayload {
+  family: string;
+  filename: string;
+  content_base64: string;
+  title?: string;
+  tags?: string[];
+  on_collision?: "suffix" | "error";
+}
+
+export function addSfxToLibrary(
+  payload: AddSfxToLibraryPayload,
+  customFetch?: typeof fetch,
+): Promise<AddSfxToLibraryResponse> {
+  return requestCompanionJson("/api/sfx/library/add", AddSfxToLibraryResponseSchema, {
+    method: "POST",
+    body: payload as unknown as Record<string, unknown>,
+    customFetch,
+  });
+}
+
+export interface CreateEpisodeSfxPayload {
+  family: string;
+  filename?: string;
+  label?: string;
+  scope: SfxScope;
+  clip_id?: string | null;
+  target_clip_id?: string | null;
+  scene_ids?: string[];
+  start_scene_id?: string;
+  end_scene_id?: string;
+  variant_index?: number;
+  volume?: number;
+}
+
+export function createEpisodeSfx(
+  projectId: string,
+  episodeId: string,
+  payload: CreateEpisodeSfxPayload,
+  customFetch?: typeof fetch,
+): Promise<EpisodeSfxCreateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/sfx`,
+    EpisodeSfxCreateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UpdateEpisodeSfxPayload {
+  scope?: SfxScope;
+  volume?: number;
+  target_clip_id?: string | null;
+  clip_id?: string | null;
+  scene_ids?: string[];
+  start_scene_id?: string;
+  end_scene_id?: string;
+  variant_index?: number;
+  label?: string;
+  removed?: boolean;
+}
+
+export function updateEpisodeSfx(
+  projectId: string,
+  episodeId: string,
+  sfxId: string,
+  payload: UpdateEpisodeSfxPayload,
+  customFetch?: typeof fetch,
+): Promise<EpisodeSfxUpdateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/sfx/${encodeURIComponent(sfxId)}`,
+    EpisodeSfxUpdateResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteEpisodeSfx(
+  projectId: string,
+  episodeId: string,
+  sfxId: string,
+  customFetch?: typeof fetch,
+): Promise<EpisodeSfxDeleteResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/sfx/${encodeURIComponent(sfxId)}`,
+    EpisodeSfxDeleteResponseSchema,
+    { method: "DELETE", customFetch },
+  );
+}
+
+export interface CreateMusicSegmentPayload {
+  segment_id?: string;
+  label?: string;
+  start_scene: string;
+  end_scene: string;
+  volume?: number;
+  prompt_fr?: string;
+  prompt_en?: string;
+}
+
+export function createMusicSegment(
+  projectId: string,
+  episodeId: string,
+  payload: CreateMusicSegmentPayload,
+  customFetch?: typeof fetch,
+): Promise<MusicSegmentCreateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/music-segments`,
+    MusicSegmentCreateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UpdateMusicSegmentPayload {
+  label?: string;
+  start_scene?: string;
+  end_scene?: string;
+  volume?: number;
+  prompt_fr?: string;
+  prompt_en?: string;
+  active_take_index?: number;
+}
+
+export function updateMusicSegment(
+  projectId: string,
+  episodeId: string,
+  segmentId: string,
+  payload: UpdateMusicSegmentPayload,
+  customFetch?: typeof fetch,
+): Promise<MusicSegmentUpdateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/music-segments/${encodeURIComponent(segmentId)}`,
+    MusicSegmentUpdateResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function generateMusicTake(
+  projectId: string,
+  episodeId: string,
+  segmentId: string,
+  payload: { prompt_fr?: string; prompt_en?: string; duration_sec?: number; mock_ai?: boolean } = {},
+  customFetch?: typeof fetch,
+): Promise<MusicSegmentGenerateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/music-segments/${encodeURIComponent(segmentId)}/generate`,
+    MusicSegmentGenerateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteMusicSegment(
+  projectId: string,
+  episodeId: string,
+  segmentId: string,
+  customFetch?: typeof fetch,
+): Promise<MusicSegmentDeleteResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/music-segments/${encodeURIComponent(segmentId)}`,
+    MusicSegmentDeleteResponseSchema,
+    { method: "DELETE", customFetch },
   );
 }

@@ -1,6 +1,8 @@
 import type {
   BibleSummaryResponse,
   EpisodeDetailResponse,
+  EpisodePlan,
+  EpisodeScene,
   EpisodesResponse,
   ProjectsResponse,
   VideoSnapshot,
@@ -103,6 +105,76 @@ export function snapshotToEpisodeDetailResponse(
   if (!proj || !ep) {
     return null;
   }
+  const plans: EpisodePlan[] = ep.plans.map((p) => ({
+    index_1based: p.index_1based,
+    index_c: p.index_c,
+    clip_code: p.clip_code ?? p.index_c,
+    plan_id: p.plan_id,
+    scene_id: p.scene_id,
+    acte: p.acte,
+    statut_sync: p.statut_sync,
+    is_cut: p.is_cut,
+    niveau_fabrication: p.niveau_fabrication,
+    cadrage_lip_sync: p.cadrage_lip_sync,
+    face_side: p.face_side,
+    audio_natif_volume: 0,
+    has_audio: p.has_flow_rush || p.has_lipsync,
+    duree_estimee_sec: p.duree_estimee_sec,
+    duree_cible_sec: p.duree_estimee_sec,
+    duree_rush_reelle_sec: p.duree_rush_reelle_sec,
+    duree_audio_reelle_sec: p.duree_audio_reelle_sec,
+    duree_audio_sec: p.duree_audio_reelle_sec ?? 0,
+    palier_flow_sec: p.palier_flow_sec,
+    description_visuelle: p.description_visuelle,
+    description_fr: p.description_visuelle,
+    personnages_presents: [],
+    dialogue: p.dialogues[0]?.replique ?? p.voix_off ?? "",
+    voix_off: p.voix_off,
+    dialogues: p.dialogues,
+    has_keyframe: p.has_keyframe,
+    keyframe_rel_path: p.keyframe_rel_path,
+    keyframe_media_url: null,
+    has_flow_rush: p.has_flow_rush,
+    flow_rush_rel_path: p.flow_rush_rel_path,
+    flow_rush_media_url: null,
+    stale_rush: p.stale_rush,
+    stale_lipsync: false,
+    lipsync_required: p.lipsync_required,
+    has_lipsync: p.has_lipsync,
+    lipsync_rel_path: p.lipsync_rel_path,
+    lipsync_media_url: null,
+    lipsync_qc_png_rel_path: p.lipsync_qc_png_rel_path,
+    lipsync_qc_verdict: p.lipsync_qc_verdict,
+    audio_rel_paths: p.audio_rel_paths,
+    sfx_rel_path: p.sfx_rel_path,
+  }));
+
+  const sceneMap = new Map<string, EpisodeScene>();
+  for (const plan of plans) {
+    const existing = sceneMap.get(plan.scene_id);
+    if (!existing) {
+      sceneMap.set(plan.scene_id, {
+        scene_id: plan.scene_id,
+        acte: plan.acte,
+        titre: `Scène ${plan.acte}`,
+        atmosphere: "",
+        decor_id: null,
+        clip_count: 1,
+        active_clip_count: plan.is_cut ? 0 : 1,
+        discarded_clip_count: plan.is_cut ? 1 : 0,
+        clip_ids: [plan.plan_id],
+      });
+    } else {
+      existing.clip_count = (existing.clip_count ?? 0) + 1;
+      if (plan.is_cut) {
+        existing.discarded_clip_count = (existing.discarded_clip_count ?? 0) + 1;
+      } else {
+        existing.active_clip_count = (existing.active_clip_count ?? 0) + 1;
+      }
+      existing.clip_ids = [...(existing.clip_ids ?? []), plan.plan_id];
+    }
+  }
+
   return {
     project_id: proj.project_id,
     episode_id: ep.episode_id,
@@ -112,6 +184,8 @@ export function snapshotToEpisodeDetailResponse(
     local_media_missing: ep.local_media_missing,
     has_bible_draft_dir: ep.has_bible_draft_dir,
     is_legacy_without_bible_draft: ep.is_legacy_without_bible_draft,
+    parent_episode_id: ep.trial_of ?? null,
+    trial_label: null,
     ratio_image: ep.ratio_image,
     mode_generation_video: ep.mode_generation_video,
     can_assemble_final: ep.can_assemble_final,
@@ -125,42 +199,12 @@ export function snapshotToEpisodeDetailResponse(
     docs_present: ep.docs_present,
     reference_images: ep.reference_images,
     music_takes: ep.music_takes,
+    music_segments: [],
+    sfx_items: [],
+    scenes: Array.from(sceneMap.values()),
+    discarded_clips: plans.filter((p) => p.is_cut),
     contact_sheets: [],
-    plans: ep.plans.map((p) => ({
-      index_1based: p.index_1based,
-      index_c: p.index_c,
-      clip_code: p.clip_code ?? p.index_c,
-      plan_id: p.plan_id,
-      scene_id: p.scene_id,
-      acte: p.acte,
-      statut_sync: p.statut_sync,
-      is_cut: p.is_cut,
-      niveau_fabrication: p.niveau_fabrication,
-      cadrage_lip_sync: p.cadrage_lip_sync,
-      face_side: p.face_side,
-      duree_estimee_sec: p.duree_estimee_sec,
-      duree_rush_reelle_sec: p.duree_rush_reelle_sec,
-      duree_audio_reelle_sec: p.duree_audio_reelle_sec,
-      palier_flow_sec: p.palier_flow_sec,
-      description_visuelle: p.description_visuelle,
-      voix_off: p.voix_off,
-      dialogues: p.dialogues,
-      has_keyframe: p.has_keyframe,
-      keyframe_rel_path: p.keyframe_rel_path,
-      keyframe_media_url: null,
-      has_flow_rush: p.has_flow_rush,
-      flow_rush_rel_path: p.flow_rush_rel_path,
-      flow_rush_media_url: null,
-      stale_rush: p.stale_rush,
-      lipsync_required: p.lipsync_required,
-      has_lipsync: p.has_lipsync,
-      lipsync_rel_path: p.lipsync_rel_path,
-      lipsync_media_url: null,
-      lipsync_qc_png_rel_path: p.lipsync_qc_png_rel_path,
-      lipsync_qc_verdict: p.lipsync_qc_verdict,
-      audio_rel_paths: p.audio_rel_paths,
-      sfx_rel_path: p.sfx_rel_path,
-    })),
+    plans,
   };
 }
 

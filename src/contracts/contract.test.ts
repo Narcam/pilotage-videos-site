@@ -24,10 +24,16 @@ const EXPECTED_CONTRACT_KEYS = [
   "references",
   "voice_test",
   "snapshot_export",
+  "sfx_library",
+  "waveform",
+  "montage_clip_mutation",
+  "music_segments",
+  "sfx_items",
+  "episode_duplicate",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 15 keys (9 J1a + 6 J2a) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 21 keys (9 J1a + 6 J2a + 6 J3a) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -61,6 +67,27 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsed.references.patched.reference.validated).toBe(true);
     expect(parsed.voice_test.sample_rate_hz).toBe(48000);
     expect(parsed.snapshot_export.exported).toBe(true);
+
+    // J3a contract invariants
+    expect(parsed.episode_detail.scenes.length).toBe(2);
+    expect(parsed.episode_detail.discarded_clips.length).toBe(1);
+    expect(parsed.sfx_library.added.added).toBe(true);
+    expect(parsed.sfx_library.library.families.length).toBe(1);
+    expect(parsed.sfx_library.library.families[0]?.items[0]?.url).toContain("/api/sfx/media/");
+    expect(parsed.waveform.buckets).toBe(120);
+    expect(parsed.waveform.peaks).toHaveLength(120);
+    expect(parsed.montage_clip_mutation.clip_inserted.clip_code).toBe("C001A");
+    expect(parsed.montage_clip_mutation.clip_updated.face_side).toBe("left");
+    expect(parsed.montage_clip_mutation.keyframe_regenerated.version).toBe(1);
+    expect(parsed.montage_clip_mutation.voice_regenerated.version).toBe(1);
+    expect(parsed.montage_clip_mutation.clip_discarded.is_cut).toBe(true);
+    expect(parsed.montage_clip_mutation.clip_restored.is_cut).toBe(false);
+    expect(parsed.music_segments.created.segment.start_scene).toBe("SC01");
+    expect(parsed.music_segments.generated.take.version).toBe(1);
+    expect(parsed.sfx_items.created.sfx_item.scope).toBe("multi_scenes");
+    expect(parsed.sfx_items.deleted.removed).toBe(true);
+    expect(parsed.episode_duplicate.duplicated).toBe(true);
+    expect(parsed.episode_duplicate.episode_id).toContain("_essai_2");
   });
 
   it("executes live python -m companion.contract_dump when Hub companion is present locally", () => {

@@ -193,6 +193,92 @@ export const FinalVideoVersionSchema = z.object({
   created_at: z.string().nullable().optional(),
 });
 
+export const VoiceFitStatusSchema = z.enum([
+  "ok",
+  "tight",
+  "overflow",
+  "ken_burns_auto",
+]);
+
+export const VoiceFitSchema = z.object({
+  voice_duration_sec: z.number().nonnegative(),
+  clip_duration_sec: z.number().nonnegative(),
+  status: VoiceFitStatusSchema,
+  delta_sec: z.number(),
+  message_fr: z.string(),
+});
+
+export const ClipVersionSlotSchema = z.object({
+  active_version: z.number().int().nonnegative(),
+  active_index: z.number().int().nonnegative(),
+  total_versions: z.number().int().nonnegative(),
+  sha256: z.string().nullable().optional(),
+  versions: z.array(z.lazy(() => VersionedAssetEntrySchema)),
+});
+
+export const ClipVersionsBundleSchema = z.object({
+  keyframe: ClipVersionSlotSchema,
+  voice: ClipVersionSlotSchema,
+});
+
+export const EpisodeSceneSchema = z.object({
+  scene_id: z.string().min(1),
+  acte: z.number().int().positive(),
+  titre: z.string().min(1),
+  atmosphere: z.string().default(""),
+  decor_id: z.string().nullable().optional(),
+  clip_count: z.number().int().nonnegative().optional(),
+  active_clip_count: z.number().int().nonnegative().optional(),
+  discarded_clip_count: z.number().int().nonnegative().optional(),
+  clip_ids: z.array(z.string()).optional(),
+});
+
+export const MusicTakeSchema = z.object({
+  id: z.string().min(1),
+  version: z.number().int().positive(),
+  title: z.string().min(1),
+  mood: z.string().default(""),
+  sha256: z.string().min(1),
+  audio_rel_path: z.string().min(1),
+  media_url: z.string(),
+  duration_sec: z.number().nonnegative().nullable().optional(),
+  created_at: z.string().min(1),
+});
+
+export const MusicSegmentSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  start_scene: z.string().min(1),
+  end_scene: z.string().min(1),
+  start_scene_id: z.string().min(1),
+  end_scene_id: z.string().min(1),
+  volume: z.number().min(0).max(100),
+  prompt_fr: z.string().default(""),
+  prompt_en: z.string().default(""),
+  active_take_index: z.number().int().nonnegative(),
+  takes: z.array(MusicTakeSchema),
+});
+
+export const SfxScopeSchema = z.enum(["clip", "scene", "multi_scenes"]);
+
+export const EpisodeSfxItemSchema = z.object({
+  id: z.string().min(1),
+  family: z.string().min(1),
+  filename: z.string().nullable(),
+  label: z.string().min(1),
+  scope: SfxScopeSchema,
+  clip_id: z.string().nullable(),
+  target_clip_id: z.string().nullable(),
+  scene_ids: z.array(z.string()),
+  start_scene_id: z.string().min(1),
+  end_scene_id: z.string().min(1),
+  variant_index: z.number().int().nonnegative(),
+  volume: z.number().min(0).max(100),
+  removed: z.boolean(),
+  audio_rel_path: z.string().nullable(),
+  media_url: z.string().nullable(),
+});
+
 export const EpisodePlanSchema = z.object({
   index_1based: z.number().int().positive(),
   index_c: z.string().regex(/^C\d{3,}[A-Z]?$/),
@@ -205,13 +291,26 @@ export const EpisodePlanSchema = z.object({
   niveau_fabrication: z.enum(["ANIMATION_FLOW", "LIPSYNC_LOCAL", "KEN_BURNS_2D"]),
   cadrage_lip_sync: z.string().nullable(),
   face_side: z.string().nullable(),
+  audio_natif_volume: z.number().min(0).max(1).default(0),
+  has_audio: z.boolean().default(false),
   duree_estimee_sec: z.number().positive(),
+  duree_cible_sec: z.number().positive().nullable().optional(),
   duree_rush_reelle_sec: z.number().nonnegative().nullable(),
   duree_audio_reelle_sec: z.number().nonnegative().nullable(),
+  duree_audio_sec: z.number().nonnegative().nullable().optional(),
   palier_flow_sec: z.number().int().nullable(),
   description_visuelle: z.string(),
+  description_fr: z.string().optional(),
+  prompt_image_en: z.string().nullable().optional(),
+  prompt_video_en: z.string().nullable().optional(),
+  personnages_presents: z.array(z.string()).default([]),
+  personnage: z.string().nullable().optional(),
+  decor_id: z.string().nullable().optional(),
+  dialogue: z.string().default(""),
+  emotion_vocale: z.string().nullable().optional(),
   voix_off: z.string().nullable(),
   dialogues: z.array(DialogueEntrySchema),
+  voice_fit: VoiceFitSchema.optional(),
   has_keyframe: z.boolean(),
   keyframe_rel_path: z.string().nullable(),
   keyframe_media_url: z.string().nullable(),
@@ -219,6 +318,7 @@ export const EpisodePlanSchema = z.object({
   flow_rush_rel_path: z.string().nullable(),
   flow_rush_media_url: z.string().nullable(),
   stale_rush: z.boolean(),
+  stale_lipsync: z.boolean().default(false),
   lipsync_required: z.boolean(),
   has_lipsync: z.boolean(),
   lipsync_rel_path: z.string().nullable(),
@@ -227,6 +327,7 @@ export const EpisodePlanSchema = z.object({
   lipsync_qc_verdict: z.string().nullable(),
   audio_rel_paths: z.array(z.string()),
   sfx_rel_path: z.string().nullable(),
+  versions: ClipVersionsBundleSchema.optional(),
 });
 
 export const QcLipsyncDiagnosticSchema = z
@@ -245,6 +346,8 @@ export const EpisodeDetailResponseSchema = z.object({
   local_media_missing: z.boolean(),
   has_bible_draft_dir: z.boolean(),
   is_legacy_without_bible_draft: z.boolean(),
+  parent_episode_id: z.string().nullable().default(null),
+  trial_label: z.string().nullable().default(null),
   ratio_image: z.string().min(1),
   mode_generation_video: z.string().min(1),
   can_assemble_final: z.boolean(),
@@ -258,6 +361,10 @@ export const EpisodeDetailResponseSchema = z.object({
   docs_present: z.record(z.string(), z.boolean()),
   reference_images: z.array(z.string()),
   music_takes: z.array(z.string()),
+  music_segments: z.array(MusicSegmentSchema).default([]),
+  sfx_items: z.array(EpisodeSfxItemSchema).default([]),
+  scenes: z.array(EpisodeSceneSchema).default([]),
+  discarded_clips: z.array(EpisodePlanSchema).default([]),
   contact_sheets: z.array(z.string()),
   plans: z.array(EpisodePlanSchema),
 });
@@ -354,6 +461,12 @@ export const ContractDumpSchema = z.object({
   references: z.lazy(() => ReferencesContractSchema),
   voice_test: z.lazy(() => VoiceTestResponseSchema),
   snapshot_export: z.lazy(() => SnapshotExportResponseSchema),
+  sfx_library: z.lazy(() => SfxLibraryContractSchema),
+  waveform: z.lazy(() => WaveformResponseSchema),
+  montage_clip_mutation: z.lazy(() => MontageClipMutationContractSchema),
+  music_segments: z.lazy(() => MusicSegmentsContractSchema),
+  sfx_items: z.lazy(() => SfxItemsContractSchema),
+  episode_duplicate: z.lazy(() => EpisodeDuplicateResponseSchema),
 });
 
 export const CallCountersSchema = z.object({
@@ -731,6 +844,307 @@ export const SaveEpisodeStoryResponseSchema = z.object({
   content: z.string(),
 });
 
+// --- J3a: SFX Library, Waveform, Montage CRUD, Music Segments, Duplicate ---
+
+export const SfxLibraryItemSchema = z
+  .object({
+    id: z.string().min(1),
+    family: z.string().min(1),
+    rel_path: z.string().min(1),
+    filename: z.string().min(1),
+    title: z.string().min(1),
+    ext: z.string().min(1),
+    size_bytes: z.number().int().nonnegative(),
+    url: z.string().min(1),
+    media_url: z.string().min(1),
+    duration_sec: z.number().nonnegative().nullable().optional(),
+    sample_rate: z.number().int().nonnegative().nullable().optional(),
+    channels: z.number().int().nonnegative().nullable().optional(),
+    sha256: z.string().optional(),
+    tags: z.array(z.string()).optional(),
+    source_pack: z.string().optional(),
+    license: z.string().optional(),
+    attribution_required: z.boolean().optional(),
+  })
+  .loose();
+
+export const SfxLibraryFamilySchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  family: z.string().min(1),
+  label: z.string().min(1),
+  count: z.number().int().nonnegative(),
+  total_size_bytes: z.number().int().nonnegative(),
+  items: z.array(SfxLibraryItemSchema),
+});
+
+export const SfxLibraryResponseSchema = z.object({
+  available: z.boolean(),
+  source: z.string().optional(),
+  sfx_library_root: z.string().nullable(),
+  updated_at: z.string().nullable().optional(),
+  total_files: z.number().int().nonnegative(),
+  total_size_bytes: z.number().int().nonnegative(),
+  families: z.array(SfxLibraryFamilySchema),
+});
+
+export const AddSfxToLibraryResponseSchema = z.object({
+  added: z.boolean(),
+  family: z.string().min(1),
+  filename: z.string().min(1),
+  ext: z.string().min(1),
+  size_bytes: z.number().int().nonnegative(),
+  rel_path: z.string().min(1),
+  url: z.string().min(1),
+  media_url: z.string().min(1),
+  index: z.object({
+    total_files: z.number().int().nonnegative(),
+    total_size_bytes: z.number().int().nonnegative(),
+  }),
+});
+
+export const SfxLibraryContractSchema = z.object({
+  added: AddSfxToLibraryResponseSchema,
+  library: SfxLibraryResponseSchema,
+});
+
+export const WaveformResponseSchema = z.object({
+  project_id: z.string().optional(),
+  episode_id: z.string().optional(),
+  source: z.string().optional(),
+  rel_path: z.string().optional(),
+  family: z.string().optional(),
+  filename: z.string().optional(),
+  buckets: z.number().int().positive(),
+  peaks: z.array(z.number().min(0).max(1)),
+  duration_sec: z.number().nonnegative(),
+  sample_rate: z.number().int().nonnegative(),
+});
+
+export const SceneMutationItemSchema = z.object({
+  scene_id: z.string().min(1),
+  acte: z.number().int().positive(),
+  titre: z.string().min(1),
+  atmosphere: z.string().default(""),
+  decor_id: z.string().nullable().optional(),
+});
+
+export const RawStoryboardClipSchema = z.record(z.string(), z.unknown());
+
+export const CreateSceneResponseSchema = z.object({
+  created: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  scene: SceneMutationItemSchema,
+  initial_clip: RawStoryboardClipSchema.nullable(),
+  scenes: z.array(EpisodeSceneSchema),
+});
+
+export const UpdateSceneResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  scene: SceneMutationItemSchema,
+  scenes: z.array(EpisodeSceneSchema),
+});
+
+export const CreateClipResponseSchema = z.object({
+  created: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  inserted_index: z.number().int().nonnegative(),
+  clip_code: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip: RawStoryboardClipSchema,
+  voice_fit: VoiceFitSchema,
+});
+
+export const UpdateClipResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  clip: RawStoryboardClipSchema,
+  audio_natif_volume: z.number().min(0).max(1),
+  has_audio: z.boolean(),
+  face_side: z.string().nullable(),
+  voice_fit: VoiceFitSchema,
+});
+
+export const RegenerateKeyframeResponseSchema = z.object({
+  generated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  prompt_image_en: z.string(),
+  keyframe_rel_path: z.string().min(1),
+  keyframe_media_url: z.string(),
+  stale_rush: z.boolean(),
+  version: z.number().int().positive(),
+  sha256: z.string().min(1),
+  versions: ClipVersionSlotSchema,
+});
+
+export const SelectKeyframeVersionResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  keyframe_rel_path: z.string().min(1),
+  keyframe_media_url: z.string(),
+  stale_rush: z.boolean(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const RegenerateVoiceResponseSchema = z.object({
+  generated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  speaker: z.string().min(1),
+  voice: z.string().min(1),
+  duree_audio_sec: z.number().nonnegative(),
+  voice_fit: VoiceFitSchema,
+  stale_lipsync: z.boolean(),
+  audio_rel_path: z.string().min(1),
+  media_url: z.string(),
+  version: z.number().int().positive(),
+  sha256: z.string().min(1),
+  versions: ClipVersionSlotSchema,
+});
+
+export const SelectVoiceVersionResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  duree_audio_sec: z.number().nonnegative().nullable(),
+  voice_fit: VoiceFitSchema,
+  stale_lipsync: z.boolean(),
+  audio_rel_path: z.string().min(1),
+  media_url: z.string(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const DiscardClipResponseSchema = z.object({
+  discarded: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  statut_sync: z.string().min(1),
+  discarded_from_index: z.number().int().nonnegative(),
+  previous_statut_sync: z.string().min(1),
+  is_cut: z.boolean(),
+});
+
+export const RestoreClipResponseSchema = z.object({
+  restored: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  statut_sync: z.string().min(1),
+  restored_index: z.number().int().nonnegative(),
+  is_cut: z.boolean(),
+});
+
+export const MontageClipMutationContractSchema = z.object({
+  scene_created: CreateSceneResponseSchema,
+  scene_updated: UpdateSceneResponseSchema,
+  clip_inserted: CreateClipResponseSchema,
+  clip_updated: UpdateClipResponseSchema,
+  keyframe_regenerated: RegenerateKeyframeResponseSchema,
+  voice_regenerated: RegenerateVoiceResponseSchema,
+  clip_discarded: DiscardClipResponseSchema,
+  clip_restored: RestoreClipResponseSchema,
+});
+
+export const MusicSegmentCreateResponseSchema = z.object({
+  created: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  segment: MusicSegmentSchema,
+});
+
+export const MusicSegmentUpdateResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  segment: MusicSegmentSchema,
+});
+
+export const MusicSegmentGenerateResponseSchema = z.object({
+  generated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  segment_id: z.string().min(1),
+  take: MusicTakeSchema,
+  sha256: z.string().min(1),
+  active_take_index: z.number().int().nonnegative(),
+  segment: MusicSegmentSchema,
+});
+
+export const MusicSegmentDeleteResponseSchema = z.object({
+  deleted: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  segment_id: z.string().min(1),
+  remaining_count: z.number().int().nonnegative(),
+});
+
+export const MusicSegmentsContractSchema = z.object({
+  created: MusicSegmentCreateResponseSchema,
+  generated: MusicSegmentGenerateResponseSchema,
+  updated: MusicSegmentUpdateResponseSchema,
+});
+
+export const EpisodeSfxCreateResponseSchema = z.object({
+  created: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  sfx_item: EpisodeSfxItemSchema,
+});
+
+export const EpisodeSfxUpdateResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  sfx_item: EpisodeSfxItemSchema,
+});
+
+export const EpisodeSfxDeleteResponseSchema = z.object({
+  deleted: z.boolean(),
+  removed: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  sfx_item: EpisodeSfxItemSchema,
+});
+
+export const SfxItemsContractSchema = z.object({
+  created: EpisodeSfxCreateResponseSchema,
+  updated: EpisodeSfxUpdateResponseSchema,
+  deleted: EpisodeSfxDeleteResponseSchema,
+});
+
+export const EpisodeDuplicateResponseSchema = z.object({
+  duplicated: z.boolean(),
+  project_id: z.string().min(1),
+  source_episode_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  episode_dir: z.string().min(1),
+  parent_episode_id: z.string().min(1),
+  trial_of: z.string().min(1),
+  trial_label: z.string().min(1),
+  episode_status: EpisodeStatusSchema,
+  copied_files: z.array(z.string()),
+});
+
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type MirrorSync = z.infer<typeof MirrorSyncSchema>;
 export type PreflightResponse = z.infer<typeof PreflightResponseSchema>;
@@ -738,6 +1152,14 @@ export type CompanionProject = z.infer<typeof CompanionProjectSchema>;
 export type ProjectsResponse = z.infer<typeof ProjectsResponseSchema>;
 export type EpisodeSummary = z.infer<typeof EpisodeSummarySchema>;
 export type EpisodesResponse = z.infer<typeof EpisodesResponseSchema>;
+export type VoiceFit = z.infer<typeof VoiceFitSchema>;
+export type ClipVersionSlot = z.infer<typeof ClipVersionSlotSchema>;
+export type ClipVersionsBundle = z.infer<typeof ClipVersionsBundleSchema>;
+export type EpisodeScene = z.infer<typeof EpisodeSceneSchema>;
+export type MusicTake = z.infer<typeof MusicTakeSchema>;
+export type MusicSegment = z.infer<typeof MusicSegmentSchema>;
+export type SfxScope = z.infer<typeof SfxScopeSchema>;
+export type EpisodeSfxItem = z.infer<typeof EpisodeSfxItemSchema>;
 export type EpisodePlan = z.infer<typeof EpisodePlanSchema>;
 export type EpisodeDetailResponse = z.infer<typeof EpisodeDetailResponseSchema>;
 export type BibleSummaryResponse = z.infer<typeof BibleSummaryResponseSchema>;
@@ -768,3 +1190,26 @@ export type CreateEpisodeResponse = z.infer<typeof CreateEpisodeResponseSchema>;
 export type StoryDocumentEntry = z.infer<typeof StoryDocumentEntrySchema>;
 export type EpisodeStoryResponse = z.infer<typeof EpisodeStoryResponseSchema>;
 export type SaveEpisodeStoryResponse = z.infer<typeof SaveEpisodeStoryResponseSchema>;
+export type SfxLibraryItem = z.infer<typeof SfxLibraryItemSchema>;
+export type SfxLibraryFamily = z.infer<typeof SfxLibraryFamilySchema>;
+export type SfxLibraryResponse = z.infer<typeof SfxLibraryResponseSchema>;
+export type AddSfxToLibraryResponse = z.infer<typeof AddSfxToLibraryResponseSchema>;
+export type WaveformResponse = z.infer<typeof WaveformResponseSchema>;
+export type CreateSceneResponse = z.infer<typeof CreateSceneResponseSchema>;
+export type UpdateSceneResponse = z.infer<typeof UpdateSceneResponseSchema>;
+export type CreateClipResponse = z.infer<typeof CreateClipResponseSchema>;
+export type UpdateClipResponse = z.infer<typeof UpdateClipResponseSchema>;
+export type RegenerateKeyframeResponse = z.infer<typeof RegenerateKeyframeResponseSchema>;
+export type SelectKeyframeVersionResponse = z.infer<typeof SelectKeyframeVersionResponseSchema>;
+export type RegenerateVoiceResponse = z.infer<typeof RegenerateVoiceResponseSchema>;
+export type SelectVoiceVersionResponse = z.infer<typeof SelectVoiceVersionResponseSchema>;
+export type DiscardClipResponse = z.infer<typeof DiscardClipResponseSchema>;
+export type RestoreClipResponse = z.infer<typeof RestoreClipResponseSchema>;
+export type MusicSegmentCreateResponse = z.infer<typeof MusicSegmentCreateResponseSchema>;
+export type MusicSegmentUpdateResponse = z.infer<typeof MusicSegmentUpdateResponseSchema>;
+export type MusicSegmentGenerateResponse = z.infer<typeof MusicSegmentGenerateResponseSchema>;
+export type MusicSegmentDeleteResponse = z.infer<typeof MusicSegmentDeleteResponseSchema>;
+export type EpisodeSfxCreateResponse = z.infer<typeof EpisodeSfxCreateResponseSchema>;
+export type EpisodeSfxUpdateResponse = z.infer<typeof EpisodeSfxUpdateResponseSchema>;
+export type EpisodeSfxDeleteResponse = z.infer<typeof EpisodeSfxDeleteResponseSchema>;
+export type EpisodeDuplicateResponse = z.infer<typeof EpisodeDuplicateResponseSchema>;

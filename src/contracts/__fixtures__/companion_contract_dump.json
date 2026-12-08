@@ -139,6 +139,8 @@
     "local_media_missing": false,
     "has_bible_draft_dir": false,
     "is_legacy_without_bible_draft": true,
+    "parent_episode_id": null,
+    "trial_label": null,
     "ratio_image": "9:16",
     "mode_generation_video": "MODE_ECONOMIE_PRO",
     "can_assemble_final": true,
@@ -175,6 +177,107 @@
     },
     "reference_images": [],
     "music_takes": [],
+    "music_segments": [],
+    "sfx_items": [],
+    "scenes": [
+      {
+        "scene_id": "SC01",
+        "acte": 1,
+        "titre": "Scène 1",
+        "atmosphere": "",
+        "decor_id": null,
+        "clip_count": 1,
+        "active_clip_count": 1,
+        "discarded_clip_count": 0,
+        "clip_ids": [
+          "SC01_PL01"
+        ]
+      },
+      {
+        "scene_id": "SC03",
+        "acte": 3,
+        "titre": "Scène 3",
+        "atmosphere": "",
+        "decor_id": null,
+        "clip_count": 1,
+        "active_clip_count": 0,
+        "discarded_clip_count": 1,
+        "clip_ids": [
+          "SC03_PL05"
+        ]
+      }
+    ],
+    "discarded_clips": [
+      {
+        "index_1based": 2,
+        "index_c": "C002",
+        "clip_code": "C002",
+        "plan_id": "SC03_PL05",
+        "scene_id": "SC03",
+        "acte": 3,
+        "statut_sync": "COUPE",
+        "is_cut": true,
+        "niveau_fabrication": "ANIMATION_FLOW",
+        "cadrage_lip_sync": null,
+        "face_side": null,
+        "audio_natif_volume": 0.0,
+        "has_audio": false,
+        "duree_estimee_sec": 5.0,
+        "duree_cible_sec": 5.0,
+        "duree_rush_reelle_sec": null,
+        "duree_audio_reelle_sec": null,
+        "duree_audio_sec": 0.0,
+        "palier_flow_sec": null,
+        "description_visuelle": "Plan coupé.",
+        "description_fr": "Plan coupé.",
+        "prompt_image_en": null,
+        "prompt_video_en": null,
+        "personnages_presents": [],
+        "personnage": null,
+        "decor_id": null,
+        "dialogue": "",
+        "emotion_vocale": null,
+        "voix_off": null,
+        "dialogues": [],
+        "voice_fit": {
+          "voice_duration_sec": 0.0,
+          "clip_duration_sec": 5.0,
+          "status": "ok",
+          "delta_sec": 5.0,
+          "message_fr": "Aucune voix sur ce clip."
+        },
+        "has_keyframe": false,
+        "keyframe_rel_path": null,
+        "keyframe_media_url": null,
+        "has_flow_rush": false,
+        "flow_rush_rel_path": null,
+        "flow_rush_media_url": null,
+        "stale_rush": false,
+        "stale_lipsync": false,
+        "lipsync_required": false,
+        "has_lipsync": false,
+        "lipsync_rel_path": null,
+        "lipsync_media_url": null,
+        "lipsync_qc_png_rel_path": null,
+        "lipsync_qc_verdict": null,
+        "audio_rel_paths": [],
+        "sfx_rel_path": null,
+        "versions": {
+          "keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "versions": []
+          },
+          "voice": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "versions": []
+          }
+        }
+      }
+    ],
     "contact_sheets": [],
     "plans": [
       {
@@ -189,11 +292,25 @@
         "niveau_fabrication": "ANIMATION_FLOW",
         "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
         "face_side": "center",
+        "audio_natif_volume": 0.0,
+        "has_audio": false,
         "duree_estimee_sec": 3.0,
+        "duree_cible_sec": 3.0,
         "duree_rush_reelle_sec": null,
         "duree_audio_reelle_sec": null,
+        "duree_audio_sec": 0.5,
         "palier_flow_sec": null,
         "description_visuelle": "Claire face à la brume.",
+        "description_fr": "Claire face à la brume.",
+        "prompt_image_en": null,
+        "prompt_video_en": null,
+        "personnages_presents": [
+          "REF_PERSO_Claire"
+        ],
+        "personnage": "REF_PERSO_Claire",
+        "decor_id": null,
+        "dialogue": "Écoutez.",
+        "emotion_vocale": null,
         "voix_off": null,
         "dialogues": [
           {
@@ -202,6 +319,13 @@
             "replique": "Écoutez."
           }
         ],
+        "voice_fit": {
+          "voice_duration_sec": 0.5,
+          "clip_duration_sec": 3.0,
+          "status": "ok",
+          "delta_sec": 2.5,
+          "message_fr": "La voix tient dans le clip (marge : 2.5 s)."
+        },
         "has_keyframe": true,
         "keyframe_rel_path": "02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01_keyframe.png",
         "keyframe_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01_keyframe.png",
@@ -209,6 +333,7 @@
         "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001_Claire_observing_…_a1cab115.mp4",
         "flow_rush_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05_VIDEOS_GENEREES/C001_Claire_observing_%E2%80%A6_a1cab115.mp4",
         "stale_rush": false,
+        "stale_lipsync": false,
         "lipsync_required": true,
         "has_lipsync": true,
         "lipsync_rel_path": "05b_LIPSYNC_PRETS/C001_SC01_PL01_lipsync.mp4",
@@ -216,7 +341,21 @@
         "lipsync_qc_png_rel_path": null,
         "lipsync_qc_verdict": "FAIL_VOICE_NO_LIP_MOTION",
         "audio_rel_paths": [],
-        "sfx_rel_path": null
+        "sfx_rel_path": null,
+        "versions": {
+          "keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "versions": []
+          },
+          "voice": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "versions": []
+          }
+        }
       },
       {
         "index_1based": 2,
@@ -230,13 +369,32 @@
         "niveau_fabrication": "ANIMATION_FLOW",
         "cadrage_lip_sync": null,
         "face_side": null,
+        "audio_natif_volume": 0.0,
+        "has_audio": false,
         "duree_estimee_sec": 5.0,
+        "duree_cible_sec": 5.0,
         "duree_rush_reelle_sec": null,
         "duree_audio_reelle_sec": null,
+        "duree_audio_sec": 0.0,
         "palier_flow_sec": null,
         "description_visuelle": "Plan coupé.",
+        "description_fr": "Plan coupé.",
+        "prompt_image_en": null,
+        "prompt_video_en": null,
+        "personnages_presents": [],
+        "personnage": null,
+        "decor_id": null,
+        "dialogue": "",
+        "emotion_vocale": null,
         "voix_off": null,
         "dialogues": [],
+        "voice_fit": {
+          "voice_duration_sec": 0.0,
+          "clip_duration_sec": 5.0,
+          "status": "ok",
+          "delta_sec": 5.0,
+          "message_fr": "Aucune voix sur ce clip."
+        },
         "has_keyframe": false,
         "keyframe_rel_path": null,
         "keyframe_media_url": null,
@@ -244,6 +402,7 @@
         "flow_rush_rel_path": null,
         "flow_rush_media_url": null,
         "stale_rush": false,
+        "stale_lipsync": false,
         "lipsync_required": false,
         "has_lipsync": false,
         "lipsync_rel_path": null,
@@ -251,7 +410,21 @@
         "lipsync_qc_png_rel_path": null,
         "lipsync_qc_verdict": null,
         "audio_rel_paths": [],
-        "sfx_rel_path": null
+        "sfx_rel_path": null,
+        "versions": {
+          "keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "versions": []
+          },
+          "voice": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "versions": []
+          }
+        }
       }
     ]
   },
@@ -976,5 +1149,681 @@
         }
       ]
     }
+  },
+  "sfx_library": {
+    "added": {
+      "added": true,
+      "family": "Rivage",
+      "filename": "vague_galets.wav",
+      "ext": ".wav",
+      "size_bytes": 24044,
+      "rel_path": "Rivage/vague_galets.wav",
+      "url": "/api/sfx/media/Rivage/vague_galets.wav",
+      "media_url": "/api/sfx/media/Rivage/vague_galets.wav",
+      "index": {
+        "total_files": 1,
+        "total_size_bytes": 24044
+      }
+    },
+    "library": {
+      "available": true,
+      "source": "sfx_index.json",
+      "sfx_library_root": "<FIXTURE_ROOT>/work/SFX_Library",
+      "updated_at": "2026-12-08T10:00:00+00:00",
+      "total_files": 1,
+      "total_size_bytes": 24044,
+      "families": [
+        {
+          "id": "Rivage",
+          "name": "Rivage",
+          "family": "Rivage",
+          "label": "Rivage",
+          "count": 1,
+          "total_size_bytes": 24044,
+          "items": [
+            {
+              "id": "rivage_vague_galets",
+              "family": "Rivage",
+              "rel_path": "Rivage/vague_galets.wav",
+              "filename": "vague_galets.wav",
+              "title": "Vague galets",
+              "ext": ".wav",
+              "duration_sec": 0.25,
+              "sample_rate": 48000,
+              "channels": 1,
+              "size_bytes": 24044,
+              "sha256": "80a1967933b857c5e66b89fa47487ab328bcce7a8e5ceec4209a9e1052329c76",
+              "tags": [],
+              "source_pack": "local",
+              "license": "CC0-1.0",
+              "attribution_required": false,
+              "url": "/api/sfx/media/Rivage/vague_galets.wav",
+              "media_url": "/api/sfx/media/Rivage/vague_galets.wav"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "waveform": {
+    "buckets": 120,
+    "peaks": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "duration_sec": 3.2,
+    "sample_rate": 48000
+  },
+  "montage_clip_mutation": {
+    "scene_created": {
+      "created": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "scene": {
+        "scene_id": "SC02",
+        "acte": 2,
+        "titre": "Le Phare",
+        "atmosphere": "Brume et embruns",
+        "decor_id": null
+      },
+      "initial_clip": {
+        "plan_id": "SC02_PL01",
+        "clip_code": "C002",
+        "scene_id": "SC02",
+        "scene_titre": "Le Phare",
+        "scene_atmosphere": "Brume et embruns",
+        "acte": 2,
+        "duree_estimee_sec": 4.0,
+        "duree_cible_sec": 4.0,
+        "palier_flow_sec": 4,
+        "niveau_fabrication": "ANIMATION_FLOW",
+        "type_transition": "cut",
+        "cadrage_lip_sync": "MUET",
+        "face_side": "center",
+        "audio_natif_volume": 0.0,
+        "personnages_presents": [],
+        "decor_id": null,
+        "description_visuelle": "Plan d'ouverture — Le Phare",
+        "description_fr": "Plan d'ouverture — Le Phare",
+        "voix_off": null,
+        "dialogues": [],
+        "statut_sync": "CALIBRE_MOTS"
+      },
+      "scenes": [
+        {
+          "scene_id": "SC01",
+          "acte": 1,
+          "titre": "Scène 1",
+          "atmosphere": "",
+          "decor_id": null,
+          "clip_count": 1,
+          "active_clip_count": 1,
+          "discarded_clip_count": 0,
+          "clip_ids": [
+            "SC01_PL01"
+          ]
+        },
+        {
+          "scene_id": "SC02",
+          "acte": 2,
+          "titre": "Le Phare",
+          "atmosphere": "Brume et embruns",
+          "decor_id": null,
+          "clip_count": 1,
+          "active_clip_count": 1,
+          "discarded_clip_count": 0,
+          "clip_ids": [
+            "SC02_PL01"
+          ]
+        }
+      ]
+    },
+    "scene_updated": {
+      "updated": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "scene": {
+        "scene_id": "SC02",
+        "acte": 2,
+        "titre": "Le Phare",
+        "atmosphere": "Brume dense et vent salé",
+        "decor_id": null
+      },
+      "scenes": [
+        {
+          "scene_id": "SC01",
+          "acte": 1,
+          "titre": "Scène 1",
+          "atmosphere": "",
+          "decor_id": null,
+          "clip_count": 1,
+          "active_clip_count": 1,
+          "discarded_clip_count": 0,
+          "clip_ids": [
+            "SC01_PL01"
+          ]
+        },
+        {
+          "scene_id": "SC02",
+          "acte": 2,
+          "titre": "Le Phare",
+          "atmosphere": "Brume dense et vent salé",
+          "decor_id": null,
+          "clip_count": 1,
+          "active_clip_count": 1,
+          "discarded_clip_count": 0,
+          "clip_ids": [
+            "SC02_PL01"
+          ]
+        }
+      ]
+    },
+    "clip_inserted": {
+      "created": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "inserted_index": 1,
+      "clip_code": "C001A",
+      "plan_id": "SC01_PL01A",
+      "clip": {
+        "plan_id": "SC01_PL01A",
+        "clip_code": "C001A",
+        "scene_id": "SC01",
+        "acte": 1,
+        "duree_estimee_sec": 4.0,
+        "duree_cible_sec": 4.0,
+        "palier_flow_sec": 4,
+        "niveau_fabrication": "LIPSYNC_LOCAL",
+        "type_transition": "cut",
+        "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
+        "face_side": "center",
+        "audio_natif_volume": 0.0,
+        "personnages_presents": [],
+        "decor_id": null,
+        "description_visuelle": "Gros plan sur la lanterne de cuivre.",
+        "description_fr": "Gros plan sur la lanterne de cuivre.",
+        "prompt_image_en": null,
+        "prompt_video_en": null,
+        "voix_off": null,
+        "dialogue": "La brume cache quelque chose sous les galets.",
+        "emotion_vocale": null,
+        "dialogues": [],
+        "statut_sync": "CALIBRE_MOTS"
+      },
+      "voice_fit": {
+        "voice_duration_sec": 3.2,
+        "clip_duration_sec": 4.0,
+        "status": "ok",
+        "delta_sec": 0.8,
+        "message_fr": "La voix tient dans le clip (marge : 0.8 s)."
+      }
+    },
+    "clip_updated": {
+      "updated": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "plan_id": "SC01_PL01A",
+      "clip_code": "C001A",
+      "clip": {
+        "plan_id": "SC01_PL01A",
+        "clip_code": "C001A",
+        "scene_id": "SC01",
+        "acte": 1,
+        "duree_estimee_sec": 6.0,
+        "duree_cible_sec": 6.0,
+        "palier_flow_sec": 6,
+        "niveau_fabrication": "LIPSYNC_LOCAL",
+        "type_transition": "cut",
+        "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
+        "face_side": "left",
+        "audio_natif_volume": 0.25,
+        "personnages_presents": [],
+        "decor_id": null,
+        "description_visuelle": "Gros plan sur la lanterne de cuivre.",
+        "description_fr": "Gros plan sur la lanterne de cuivre.",
+        "prompt_image_en": null,
+        "prompt_video_en": null,
+        "voix_off": null,
+        "dialogue": "La brume cache quelque chose sous les galets.",
+        "emotion_vocale": "murmuré et tendu",
+        "dialogues": [],
+        "statut_sync": "CALIBRE_MOTS",
+        "emotion_voix": "murmuré et tendu"
+      },
+      "audio_natif_volume": 0.25,
+      "has_audio": true,
+      "face_side": "left",
+      "voice_fit": {
+        "voice_duration_sec": 3.2,
+        "clip_duration_sec": 6.0,
+        "status": "ok",
+        "delta_sec": 2.8,
+        "message_fr": "La voix tient dans le clip (marge : 2.8 s)."
+      }
+    },
+    "keyframe_regenerated": {
+      "generated": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "plan_id": "SC01_PL01A",
+      "clip_code": "C001A",
+      "prompt_image_en": "gros plan sur la warm glowing brass lantern de cuivre., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+      "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01A_keyframe.png",
+      "keyframe_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/02_KEYFRAMES/SC01_PL01A_keyframe.png",
+      "stale_rush": false,
+      "version": 1,
+      "sha256": "cc3ddc68b7d3af3cde51bb6e5b329b25b90115a9a2c0ec1d690ce58665341b41",
+      "versions": {
+        "active_version": 1,
+        "active_index": 0,
+        "total_versions": 1,
+        "sha256": "cc3ddc68b7d3af3cde51bb6e5b329b25b90115a9a2c0ec1d690ce58665341b41",
+        "versions": [
+          {
+            "version": 1,
+            "label": "Essai 1",
+            "filename": "v001_cc3ddc68.png",
+            "rel_path": "_versions/keyframes/SC01_PL01A/v001_cc3ddc68.png",
+            "sha256": "cc3ddc68b7d3af3cde51bb6e5b329b25b90115a9a2c0ec1d690ce58665341b41",
+            "size_bytes": 3631,
+            "created_at": "2026-12-08T10:00:00+00:00",
+            "metadata": {
+              "plan_id": "SC01_PL01A",
+              "clip_code": "C001A",
+              "provider": "mock",
+              "model": "mock-imagen",
+              "aspect_ratio": "9:16",
+              "width": 64,
+              "height": 114,
+              "prompt_en": "gros plan sur la warm glowing brass lantern de cuivre., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+              "mock_ai": true
+            },
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/keyframes/SC01_PL01A/v001_cc3ddc68.png"
+          }
+        ]
+      }
+    },
+    "voice_regenerated": {
+      "generated": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "plan_id": "SC01_PL01A",
+      "clip_code": "C001A",
+      "speaker": "NARRATEUR",
+      "voice": "Charon",
+      "duree_audio_sec": 3.2,
+      "voice_fit": {
+        "voice_duration_sec": 3.2,
+        "clip_duration_sec": 6.0,
+        "status": "ok",
+        "delta_sec": 2.8,
+        "message_fr": "La voix tient dans le clip (marge : 2.8 s)."
+      },
+      "stale_lipsync": false,
+      "audio_rel_path": "03_ASSETS_AUDIO/03a_VOIX_OFF/SC01_PL01A_NARRATEUR.wav",
+      "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03a_VOIX_OFF/SC01_PL01A_NARRATEUR.wav",
+      "version": 1,
+      "sha256": "7402135baf8c933253505b31493e7670204979d61403369e0f0d92bd97d32732",
+      "versions": {
+        "active_version": 1,
+        "active_index": 0,
+        "total_versions": 1,
+        "sha256": "7402135baf8c933253505b31493e7670204979d61403369e0f0d92bd97d32732",
+        "versions": [
+          {
+            "version": 1,
+            "label": "Essai 1",
+            "filename": "v001_7402135b.wav",
+            "rel_path": "_versions/voix/SC01_PL01A/v001_7402135b.wav",
+            "sha256": "7402135baf8c933253505b31493e7670204979d61403369e0f0d92bd97d32732",
+            "size_bytes": 307244,
+            "created_at": "2026-12-08T10:00:00+00:00",
+            "metadata": {
+              "plan_id": "SC01_PL01A",
+              "speaker": "NARRATEUR",
+              "text_fr": "La brume cache quelque chose sous les galets.",
+              "provider": "mock",
+              "model": "gemini-3.8-flash-tts",
+              "voice": "Charon",
+              "style_en": "murmuré et tendu",
+              "sample_rate_hz": 48000,
+              "duration_sec": 3.2,
+              "mock_ai": true
+            },
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/voix/SC01_PL01A/v001_7402135b.wav"
+          }
+        ]
+      }
+    },
+    "clip_discarded": {
+      "discarded": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "plan_id": "SC01_PL01A",
+      "clip_code": "C001A",
+      "statut_sync": "COUPE",
+      "discarded_from_index": 1,
+      "previous_statut_sync": "CALIBRE_MOTS",
+      "is_cut": true
+    },
+    "clip_restored": {
+      "restored": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "plan_id": "SC01_PL01A",
+      "clip_code": "C001A",
+      "statut_sync": "CALIBRE_MOTS",
+      "restored_index": 1,
+      "is_cut": false
+    }
+  },
+  "music_segments": {
+    "created": {
+      "created": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "segment": {
+        "id": "mus_01",
+        "label": "Thème du Rivage",
+        "start_scene": "SC01",
+        "end_scene": "SC02",
+        "start_scene_id": "SC01",
+        "end_scene_id": "SC02",
+        "volume": 65,
+        "prompt_fr": "Nappe mélancolique de cordes et brume côtière",
+        "prompt_en": "",
+        "active_take_index": 0,
+        "takes": []
+      }
+    },
+    "generated": {
+      "generated": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "segment_id": "mus_01",
+      "take": {
+        "id": "take_001",
+        "version": 1,
+        "title": "Prise 1",
+        "mood": "Nappe mélancolique de cordes et brume côtière",
+        "sha256": "da46eb20617a4297a013b35f4e42a6cba5baa9a7c620ab1837659c49900f7a01",
+        "audio_rel_path": "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
+        "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
+        "duration_sec": 0.5,
+        "created_at": "2026-12-08T10:00:00+00:00"
+      },
+      "sha256": "da46eb20617a4297a013b35f4e42a6cba5baa9a7c620ab1837659c49900f7a01",
+      "active_take_index": 0,
+      "segment": {
+        "id": "mus_01",
+        "label": "Thème du Rivage",
+        "start_scene": "SC01",
+        "end_scene": "SC02",
+        "start_scene_id": "SC01",
+        "end_scene_id": "SC02",
+        "volume": 65,
+        "prompt_fr": "Nappe mélancolique de cordes et brume côtière",
+        "prompt_en": "nappe melancolique de cordes et dense drifting sea mist cotiere, instrumental cinematic score, evocative acoustic textures, clean dynamic headroom",
+        "active_take_index": 0,
+        "takes": [
+          {
+            "id": "take_001",
+            "version": 1,
+            "title": "Prise 1",
+            "mood": "Nappe mélancolique de cordes et brume côtière",
+            "sha256": "da46eb20617a4297a013b35f4e42a6cba5baa9a7c620ab1837659c49900f7a01",
+            "audio_rel_path": "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
+            "duration_sec": 0.5,
+            "created_at": "2026-12-08T10:00:00+00:00"
+          }
+        ]
+      }
+    },
+    "updated": {
+      "updated": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "segment": {
+        "id": "mus_01",
+        "label": "Thème du Rivage",
+        "start_scene": "SC01",
+        "end_scene": "SC02",
+        "start_scene_id": "SC01",
+        "end_scene_id": "SC02",
+        "volume": 55,
+        "prompt_fr": "Nappe mélancolique de cordes et brume côtière",
+        "prompt_en": "nappe melancolique de cordes et dense drifting sea mist cotiere, instrumental cinematic score, evocative acoustic textures, clean dynamic headroom",
+        "active_take_index": 0,
+        "takes": [
+          {
+            "id": "take_001",
+            "version": 1,
+            "title": "Prise 1",
+            "mood": "Nappe mélancolique de cordes et brume côtière",
+            "sha256": "da46eb20617a4297a013b35f4e42a6cba5baa9a7c620ab1837659c49900f7a01",
+            "audio_rel_path": "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
+            "duration_sec": 0.5,
+            "created_at": "2026-12-08T10:00:00+00:00"
+          }
+        ]
+      }
+    }
+  },
+  "sfx_items": {
+    "created": {
+      "created": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "sfx_item": {
+        "id": "sfx_01",
+        "family": "Rivage",
+        "filename": "vague_galets.wav",
+        "label": "vague_galets",
+        "scope": "multi_scenes",
+        "clip_id": null,
+        "target_clip_id": null,
+        "scene_ids": [
+          "SC01",
+          "SC02"
+        ],
+        "start_scene_id": "SC01",
+        "end_scene_id": "SC02",
+        "variant_index": 0,
+        "volume": 70,
+        "removed": false,
+        "audio_rel_path": "Rivage/vague_galets.wav",
+        "media_url": "/api/sfx/media/Rivage/vague_galets.wav"
+      }
+    },
+    "updated": {
+      "updated": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "sfx_item": {
+        "id": "sfx_01",
+        "family": "Rivage",
+        "filename": "vague_galets.wav",
+        "label": "vague_galets",
+        "scope": "multi_scenes",
+        "clip_id": null,
+        "target_clip_id": null,
+        "scene_ids": [
+          "SC01",
+          "SC02"
+        ],
+        "start_scene_id": "SC01",
+        "end_scene_id": "SC02",
+        "variant_index": 0,
+        "volume": 60,
+        "removed": false,
+        "audio_rel_path": "Rivage/vague_galets.wav",
+        "media_url": "/api/sfx/media/Rivage/vague_galets.wav"
+      }
+    },
+    "deleted": {
+      "deleted": true,
+      "removed": true,
+      "project_id": "chasse-brume",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "sfx_item": {
+        "id": "sfx_01",
+        "family": "Rivage",
+        "filename": "vague_galets.wav",
+        "label": "vague_galets",
+        "scope": "multi_scenes",
+        "clip_id": null,
+        "target_clip_id": null,
+        "scene_ids": [
+          "SC01",
+          "SC02"
+        ],
+        "start_scene_id": "SC01",
+        "end_scene_id": "SC02",
+        "variant_index": 0,
+        "volume": 60,
+        "removed": true,
+        "audio_rel_path": "Rivage/vague_galets.wav",
+        "media_url": "/api/sfx/media/Rivage/vague_galets.wav"
+      }
+    }
+  },
+  "episode_duplicate": {
+    "duplicated": true,
+    "project_id": "chasse-brume",
+    "source_episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+    "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie_essai_2",
+    "episode_dir": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie_essai_2",
+    "parent_episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+    "trial_of": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+    "trial_label": "Essai montage alternatif",
+    "episode_status": "Essai en veille (archivé)",
+    "copied_files": [
+      "00_BRIEF_ET_LORE/brief_technique.md",
+      "00_BRIEF_ET_LORE/lore_extrait.md",
+      "00_BRIEF_ET_LORE/prompts_flow_music.md",
+      "00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+      "00_BRIEF_ET_LORE/script_narratif.md",
+      "01_STORYBOARD/master_storyboard.json"
+    ]
   }
 }
