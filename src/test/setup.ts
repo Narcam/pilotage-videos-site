@@ -43,3 +43,28 @@ if (typeof window !== "undefined" && typeof window.localStorage?.setItem !== "fu
   });
 }
 
+if (typeof HTMLMediaElement !== "undefined") {
+  Object.defineProperty(HTMLMediaElement.prototype, "load", {
+    configurable: true,
+    writable: true,
+    value: function load() {
+      // jsdom does not implement media loading; no-op silences noisy stderr warnings
+    },
+  });
+  Object.defineProperty(HTMLMediaElement.prototype, "play", {
+    configurable: true,
+    writable: true,
+    value: function play() {
+      return Promise.resolve();
+    },
+  });
+  Object.defineProperty(HTMLMediaElement.prototype, "pause", {
+    configurable: true,
+    writable: true,
+    value: function pause() {
+      // no-op for jsdom
+    },
+  });
+}
+
+

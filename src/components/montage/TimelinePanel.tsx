@@ -13,6 +13,7 @@ interface TimelinePanelProps {
   episodeDetail: EpisodeDetailResponse;
   activePlans: EpisodePlan[];
   selectedPlanId: string;
+  playingPlanId?: string | null;
   previewedDiscarded: EpisodePlan | null;
   readOnly: boolean;
   onSelectPlan: (planId: string) => void;
@@ -34,6 +35,7 @@ export function TimelinePanel({
   episodeDetail,
   activePlans,
   selectedPlanId,
+  playingPlanId = null,
   previewedDiscarded,
   readOnly,
   onSelectPlan,
@@ -331,6 +333,7 @@ export function TimelinePanel({
                 {scenePlans.map((plan) => {
                   const isSelected =
                     !previewedDiscarded && selectedPlanId === plan.plan_id;
+                  const isPlayingClip = playingPlanId === plan.plan_id;
                   const voiceIssue =
                     plan.voice_fit?.status === "overflow" || plan.voice_fit?.status === "tight";
                   return (
@@ -338,11 +341,14 @@ export function TimelinePanel({
                       key={plan.plan_id}
                       type="button"
                       aria-pressed={isSelected}
+                      data-playing={isPlayingClip ? "true" : undefined}
                       onClick={() => onSelectPlan(plan.plan_id)}
                       className={`flex min-h-[44px] min-w-[164px] max-w-[196px] shrink-0 flex-col items-start gap-1 rounded-lg border p-2.5 text-left transition-colors ${
-                        isSelected
-                          ? "border-[#F59E0B] bg-[#F59E0B] text-[#121212]"
-                          : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:bg-[#24242A]"
+                        isPlayingClip
+                          ? "border-[#34D399] ring-2 ring-[#34D399]/60 bg-[#182923] text-[#F2F2F2]"
+                          : isSelected
+                            ? "border-[#F59E0B] bg-[#F59E0B] text-[#121212]"
+                            : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:bg-[#24242A]"
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-2 text-xs font-bold">
@@ -355,15 +361,20 @@ export function TimelinePanel({
                       </div>
                       <span
                         className={`line-clamp-2 text-[11px] ${
-                          isSelected ? "text-[#121212]" : "text-[#A3A3AD]"
+                          isSelected && !isPlayingClip ? "text-[#121212]" : "text-[#A3A3AD]"
                         }`}
                       >
                         {plan.description_visuelle}
                       </span>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                        {isPlayingClip && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-[#34D399] px-1.5 py-0.5 text-[10px] font-bold text-[#121212]">
+                            <span>En écoute</span>
+                          </span>
+                        )}
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                            isSelected
+                            isSelected && !isPlayingClip
                               ? "bg-[#121212]/15 text-[#121212]"
                               : "bg-[#24242A] text-[#A3A3AD]"
                           }`}

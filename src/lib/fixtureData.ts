@@ -7,6 +7,7 @@ import type {
   EpisodeDetailResponse,
   EpisodePlan,
   EpisodeReference,
+  EpisodeReferenceVariant,
   EpisodeScene,
   EpisodesResponse,
   EpisodeSfxItem,
@@ -1488,6 +1489,26 @@ export const FIXTURE_JOBS: JobsListResponse = {
       error: null,
       metadata: {},
     },
+    {
+      job_id: "job_fixture_old_failed",
+      action: "lipsync_local",
+      kind: "lipsync_local",
+      status: "FAILED",
+      resumable: false,
+      cancellable: false,
+      exit_code: 1,
+      created_at: "2026-12-08T08:00:00+00:00",
+      started_at: "2026-12-08T08:00:02+00:00",
+      finished_at: "2026-12-08T08:01:00+00:00",
+      lines: ["Ancien échec d'une session précédente"],
+      next_line: 1,
+      result: null,
+      error: "Ancien échec d'une session précédente",
+      metadata: {
+        plan_id: "SC01_PL04",
+        clip_code: "C004",
+      },
+    },
   ],
 };
 
@@ -1824,6 +1845,49 @@ export function compileFixtureFrToEn(
     warning: "Traduction IA indisponible — texte de secours utilisé",
   };
 }
+
+export const FIXTURE_EPISODE_VARIANTS: Record<string, EpisodeReferenceVariant[]> = {
+  [EP01_ID]: [
+    {
+      ref_id: "REF_PERSO_Claire__tenue_pluie",
+      base_ref_id: "REF_PERSO_Claire",
+      character_name: "Claire",
+      variant: "tenue_pluie",
+      filename: "REF_PERSO_Claire__tenue_pluie.png",
+      rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/REF_PERSO_Claire__tenue_pluie.png",
+      media_url: createCinemaPlaceholderSvg(
+        "Claire · tenue_pluie",
+        "Variante épisode (ciré sombre humide)",
+        "#A78BFA",
+      ),
+      sha256: "fixture-variant-claire-tenue-pluie-v1",
+      active_version: 1,
+      total_versions: 1,
+      versions: [
+        {
+          version: 1,
+          label: "Variante tenue_pluie",
+          filename: "v001_claire_tenue_pluie.png",
+          rel_path: "_versions/references/REF_PERSO_Claire__tenue_pluie/v001.png",
+          sha256: "fixture-variant-claire-tenue-pluie-v1",
+          size_bytes: 14600,
+          created_at: "2026-12-08T09:15:00+00:00",
+          metadata: {
+            character_name: "Claire",
+            variant: "tenue_pluie",
+            description_fr: "Claire en ciré de pluie sombre éclaboussé d'embruns.",
+            mock_ai: true,
+          },
+          media_url: createCinemaPlaceholderSvg(
+            "Claire · tenue_pluie",
+            "Variante épisode (ciré sombre humide)",
+            "#A78BFA",
+          ),
+        },
+      ],
+    },
+  ],
+};
 
 export const FIXTURE_FLOW_INBOX: FlowInboxResponse = {
   inbox_dir: "<FIXTURE>/Downloads",

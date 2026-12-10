@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, CheckCircle2, Copy, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
+import { Archive, CheckCircle2, Copy, Play, RotateCcw, Sparkles, Square, X } from "lucide-react";
 import { useState } from "react";
 import {
   LipsyncBatch409ErrorSchema,
@@ -8,12 +8,24 @@ import {
 } from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { CompanionHttpError } from "../../lib/companionClient";
+import { JobProgressCard } from "../JobProgressCard";
+
+interface ScenePlaybackStep {
+  sceneId: string;
+  clipCode: string;
+  index: number;
+  total: number;
+}
 
 interface MontageHeaderProps {
   episodeDetail: EpisodeDetailResponse;
   activeCount: number;
   discardedPlans: EpisodePlan[];
   readOnly: boolean;
+  canPlayScene?: boolean;
+  isScenePlaying?: boolean;
+  scenePlaybackStep?: ScenePlaybackStep | null;
+  onToggleScenePlay?: () => void;
   onPreviewDiscarded: (plan: EpisodePlan) => void;
   onRestoredClip: (planId: string) => void;
 }
@@ -23,6 +35,10 @@ export function MontageHeader({
   activeCount,
   discardedPlans,
   readOnly,
+  canPlayScene = false,
+  isScenePlaying = false,
+  scenePlaybackStep = null,
+  onToggleScenePlay,
   onPreviewDiscarded,
   onRestoredClip,
 }: MontageHeaderProps) {
@@ -206,7 +222,7 @@ export function MontageHeader({
         )}
         {lastFailedJobAlert && !discardedOpen && !duplicateOpen && (
           <div
-            className="mt-1.5 flex items-start justify-between gap-2 rounded border border-[#FB7185] bg-[#261318] px-2.5 py-1.5 text-xs text-[#FB7185]"
+            className="mt-1.5 flex items-center justify-between gap-2 rounded border border-[#FB7185] bg-[#261318] px-2.5 py-1.5 text-xs text-[#FB7185]"
             role="alert"
           >
             <p className="font-semibold">
@@ -217,11 +233,23 @@ export function MontageHeader({
               type="button"
               aria-label="Fermer l'alerte d'erreur"
               onClick={dismissFailedJobAlert}
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border border-[#FB7185]/60 text-[#FB7185] hover:bg-[#3A1B22] md:h-6 md:w-6 md:min-h-0 md:min-w-0"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded border border-[#FB7185]/60 px-2 font-bold text-[#FB7185] hover:bg-[#3A1B22] md:h-7 md:min-h-0 md:min-w-0"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Fermer</span>
             </button>
           </div>
+        )}
+        {isScenePlaying && scenePlaybackStep && !discardedOpen && !duplicateOpen && (
+          <p
+            className="mt-1.5 inline-flex items-center gap-1.5 rounded border border-[#34D399] bg-[#1B1B20] px-2.5 py-1 text-xs font-semibold text-[#34D399]"
+            role="status"
+          >
+            <Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              En lecture · {scenePlaybackStep.sceneId} · {scenePlaybackStep.clipCode} ({scenePlaybackStep.index + 1} / {scenePlaybackStep.total})
+            </span>
+          </p>
         )}
         {errorMsg && !discardedOpen && !duplicateOpen && (
           <div
@@ -241,20 +269,39 @@ export function MontageHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {!readOnly && activeBatchJob && (
-          <div className="inline-flex items-center gap-2 rounded-md border border-[#A78BFA] bg-[#1B1B20] px-2.5 py-1 text-xs font-semibold text-[#F2F2F2]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#A78BFA]" aria-hidden="true" />
-            <span>Synchronisation en cours…</span>
-            {activeBatchJob.cancellable && (
-              <button
-                type="button"
-                onClick={() => void cancelActiveJob(activeBatchJob.job_id)}
-                className="min-h-[44px] rounded border border-[#FB7185] px-2 py-0.5 text-xs font-bold text-[#FB7185] hover:bg-[#24242A] md:h-7 md:min-h-0"
-              >
-                Annuler
-              </button>
+        {onToggleScenePlay && (
+          <button
+            type="button"
+            disabled={!isScenePlaying && !canPlayScene}
+            aria-pressed={isScenePlaying}
+            onClick={onToggleScenePlay}
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border px-3 text-xs font-bold transition-colors disabled:opacity-40 md:h-9 md:min-h-0 md:min-w-0 ${
+              isScenePlaying
+                ? "border-[#34D399] bg-[#34D399] text-[#121212]"
+                : "border-[#34D399] bg-[#1B1B20] text-[#34D399] hover:bg-[#24242A]"
+            }`}
+          >
+            {isScenePlaying ? (
+              <>
+                <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Arrêter la scène</span>
+              </>
+            ) : (
+              <>
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Écouter la scène</span>
+              </>
             )}
-          </div>
+          </button>
+        )}
+
+        {!readOnly && activeBatchJob && (
+          <JobProgressCard
+            job={activeBatchJob}
+            title="Synchronisation en cours…"
+            accent="violet"
+            onCancel={(jobId) => void cancelActiveJob(jobId)}
+          />
         )}
 
         {!readOnly && !activeBatchJob && pendingLipsyncCount > 0 && (

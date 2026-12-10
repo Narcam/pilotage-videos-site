@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -576,25 +576,13 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("toggles Écouter / Pause on multi-scene music segments in fixture and read-only mode without :5185 calls", async () => {
+  it("renders a single <audio> control without duplicate Écouter button on music segments in fixture and read-only mode", async () => {
     const { container } = renderMontageFixtureApp("/montage");
 
-    const listenBtn = screen.getByRole("button", { name: /Écouter Thème de la Brume/i });
-    expect(listenBtn).toHaveTextContent("Écouter");
-    expect(listenBtn).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: /Écouter Thème de la Brume/i })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Thème de la Brume — Prise 1/i).tagName).toBe("AUDIO");
 
-    fireEvent.click(listenBtn);
-    const pauseBtn = screen.getByRole("button", { name: /Mettre en pause Thème de la Brume/i });
-    expect(pauseBtn).toHaveTextContent("Pause");
-    expect(pauseBtn).toHaveAttribute("aria-pressed", "true");
-
-    fireEvent.click(pauseBtn);
-    expect(screen.getByRole("button", { name: /Écouter Thème de la Brume/i })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-
-    // Switch to consultation_drive: playback stays available while edit controls are hidden
+    // Switch to consultation_drive: audio playback stays available while edit controls are hidden
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
     fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
     fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
@@ -602,12 +590,8 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     await waitFor(() => {
       expect(screen.getByText(/Consultation en lecture seule/i)).toBeInTheDocument();
     });
-    const readOnlyListenBtn = screen.getByRole("button", { name: /Écouter Thème de la Brume/i });
-    fireEvent.click(readOnlyListenBtn);
-    expect(screen.getByRole("button", { name: /Mettre en pause Thème de la Brume/i })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.queryByRole("button", { name: /Écouter Thème de la Brume/i })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Thème de la Brume — Prise 1/i).tagName).toBe("AUDIO");
     expect(screen.queryByRole("button", { name: /Générer une nouvelle prise/i })).not.toBeInTheDocument();
 
     for (const el of container.querySelectorAll("img, video, audio")) {
@@ -821,6 +805,260 @@ describe("Atelier Montage J5b-fix2 (?fixture=1)", () => {
     await waitFor(() => {
       expect(screen.queryByText(/C004 — Erreur lecture/i)).not.toBeInTheDocument();
     });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("Atelier Montage J5.5b (?fixture=1)", () => {
+  let fetchSpy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/?fixture=1#/montage");
+    fetchSpy = vi.fn(() => Promise.reject(new Error("Network forbidden in fixture mode")));
+    vi.stubGlobal("fetch", fetchSpy);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("supports 1-click continuity keyframe (and 409 on first clip), surgical trim + validation + reset", async () => {
+    renderMontageFixtureApp("/montage");
+
+    // First clip C001 -> 409 French message
+    expect(screen.getByText(/SC01_PL01 \(C001\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Reprendre la dernière image du clip précédent/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /Aucun clip actif précédent dans la timeline avant C001/i,
+      );
+    });
+
+    // Second clip C002 -> extracts last frame from C001
+    fireEvent.click(screen.getAllByRole("button", { name: /C002/i })[0]!);
+    expect(screen.getByText(/SC01_PL02 \(C002\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Reprendre la dernière image du clip précédent/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Dernière image du clip C001 reprise \(Image 2 \/ 2\)/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
+    expect(screen.getByText("Image 2 / 2")).toBeInTheDocument();
+
+    // Surgical trim on C004 (with Avant/Après comparator)
+    fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
+    fireEvent.click(screen.getByRole("tab", { name: /Vidéo & Flow/i }));
+
+    // Invalid trim (< 0.5s) shows French validation message
+    fireEvent.change(screen.getByLabelText(/Début \(s\)/i), { target: { value: "2.0" } });
+    fireEvent.change(screen.getByLabelText(/Fin \(s\)/i), { target: { value: "2.2" } });
+    fireEvent.click(screen.getByRole("button", { name: /Rogner la vidéo/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/au moins 0,5 s/i);
+
+    // Valid trim (1.0s - 4.5s) -> Vidéo 3 / 3, switches comparator to Avant, updates duration
+    fireEvent.change(screen.getByLabelText(/Début \(s\)/i), { target: { value: "1.0" } });
+    fireEvent.change(screen.getByLabelText(/Fin \(s\)/i), { target: { value: "4.5" } });
+    fireEvent.click(screen.getByRole("button", { name: /Rogner la vidéo/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Vidéo 3 / 3")).toBeInTheDocument();
+      expect(screen.getByText(/Rush : 3\.50 s/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Avant \(vidéo brute\)/i })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    });
+
+    // Reset trim -> restores original duration (6.04 s)
+    fireEvent.click(screen.getByRole("button", { name: /Réinitialiser le rognage/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Rush : 6\.04 s/i)).toBeInTheDocument();
+      expect(screen.getByText(/Rognage réinitialisé/i)).toBeInTheDocument();
+    });
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("supports batch 3 keyframes, Mix & Match retouch, expressive voice cues, and episode character state variants", async () => {
+    renderMontageFixtureApp("/montage");
+
+    // Select C004 and open Image & Voix
+    fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
+    fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
+    expect(screen.getByText("Image 1 / 1")).toBeInTheDocument();
+
+    // Generate 3 proposals -> Image 4 / 4
+    fireEvent.click(screen.getByRole("button", { name: /Générer 3 propositions/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Image 4 / 4")).toBeInTheDocument();
+    });
+
+    // Create episode character state variant -> visible & Bible intact notice
+    expect(screen.getByText(/Propre à cet épisode — la Bible reste intacte/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Personnage$/i), { target: { value: "Marc" } });
+    fireEvent.change(screen.getByLabelText(/Nom de variante/i), {
+      target: { value: "manteau_mouille" },
+    });
+    fireEvent.change(screen.getByLabelText(/Apparence pour cet épisode/i), {
+      target: { value: "Manteau bleu pétrole trempé par la pluie" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Créer la variante d'état/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/REF_PERSO_Marc__manteau_mouille\.png/i)).toBeInTheDocument();
+    });
+
+    // Retouch keyframe with Mix & Match using the newly created variant
+    fireEvent.click(screen.getByRole("button", { name: /Retoucher l'image/i }));
+    fireEvent.change(screen.getByLabelText(/Consigne de retouche/i), {
+      target: { value: "Ajouter une lueur ambrée sur la manche et densifier la brume." },
+    });
+    const variantCheckbox = screen.getByLabelText(/Marc · manteau mouille/i);
+    fireEvent.click(variantCheckbox);
+    expect(screen.getByLabelText(/Préserver la composition/i)).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: /Appliquer la retouche/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Image 5 / 5")).toBeInTheDocument();
+    });
+
+    // Expressive voice cues & natural vocal style in Fiche & réglages
+    fireEvent.click(screen.getByRole("tab", { name: /Fiche & réglages/i }));
+    fireEvent.click(screen.getByRole("button", { name: "[soupir]" }));
+    const dialogueBox = screen.getByLabelText(/Réplique ou voix-off/i) as HTMLTextAreaElement;
+    expect(dialogueBox.value).toContain("[soupir]");
+
+    fireEvent.change(screen.getByLabelText(/Style vocal naturel/i), {
+      target: { value: "Intime et chuchotée" },
+    });
+    expect((screen.getByLabelText(/Émotion vocale/i) as HTMLInputElement).value).toBe(
+      "Intime et chuchotée",
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("chains 'Écouter la scène' across active speaking clips and works in consultation_drive", async () => {
+    const { container } = renderMontageFixtureApp("/montage");
+
+    // In SC01, speaking clips are C004, C005, C006
+    const listenSceneBtn = screen.getByRole("button", { name: /Écouter la scène/i });
+    fireEvent.click(listenSceneBtn);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Arrêter la scène/i })).toBeInTheDocument();
+      expect(screen.getByText(/En lecture · SC01 · C004 \(1 \/ 3\)/i)).toBeInTheDocument();
+    });
+
+    const sceneAudio = screen.getByTestId("scene-voice-audio") as HTMLAudioElement;
+    expect(sceneAudio.getAttribute("src") ?? "").toBeTruthy();
+    expect(sceneAudio.getAttribute("src") ?? "").not.toContain("127.0.0.1:5185");
+
+    // Advance on audio ended -> C005 -> C006 -> stops
+    fireEvent.ended(sceneAudio);
+    await waitFor(() => {
+      expect(screen.getByText(/En lecture · SC01 · C005 \(2 \/ 3\)/i)).toBeInTheDocument();
+    });
+
+    fireEvent.ended(sceneAudio);
+    await waitFor(() => {
+      expect(screen.getByText(/En lecture · SC01 · C006 \(3 \/ 3\)/i)).toBeInTheDocument();
+    });
+
+    fireEvent.ended(sceneAudio);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Écouter la scène/i })).toBeInTheDocument();
+    });
+
+    // Switch to consultation_drive: Écouter la scène stays usable while all Niveau 2 write controls are hidden
+    fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Consultation en lecture seule/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Écouter la scène/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Arrêter la scène/i })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Arrêter la scène/i }));
+    expect(screen.getByRole("button", { name: /Écouter la scène/i })).toBeInTheDocument();
+
+    // Strict hiding of Niveau 2 write controls & SFX variant arrows in consultation_drive
+    expect(
+      screen.queryByRole("button", { name: /Reprendre la dernière image du clip précédent/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Rogner la vidéo/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Générer 3 propositions/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Retoucher l'image/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Créer la variante d'état/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "[soupir]" })).not.toBeInTheDocument();
+
+    const sfxTab = screen.getByRole("tab", { name: /Bruitages/i });
+    fireEvent.mouseDown(sfxTab);
+    fireEvent.click(sfxTab);
+    expect(
+      screen.queryByRole("button", { name: /Variante suivante pour/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Variante précédente pour/i }),
+    ).not.toBeInTheDocument();
+
+    for (const el of container.querySelectorAll("img, video, audio")) {
+      expect(el.getAttribute("src") ?? "").not.toContain("127.0.0.1:5185");
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("ignores pre-existing FAILED jobs on initial load, shows live timer/progress on long jobs, and steps placed SFX within same family", async () => {
+    renderMontageFixtureApp("/montage");
+
+    // Pre-existing job_fixture_old_failed must NOT show an active error alert on load
+    expect(screen.queryByText(/Ancien échec d'une session précédente/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // Launch a long job (Ken Burns 2D on C014) -> shows elapsed mm:ss, progressbar, percentage, stage label
+    fireEvent.click(screen.getAllByRole("button", { name: /C014/i })[0]!);
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /Créer l'image animée 2D/i }));
+      });
+      const progressBar = screen.getByRole("progressbar");
+      expect(progressBar).toHaveAttribute("aria-valuenow", "45");
+      expect(screen.getByText("45 %")).toBeInTheDocument();
+      expect(screen.getByText("Rendu image animée 2D")).toBeInTheDocument();
+      expect(within(progressBar.parentElement!).getByText(/^\d{2}:\d{2}$/)).toBeInTheDocument();
+
+      await act(async () => {
+        vi.advanceTimersByTime(200);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    // Step placed SFX within same family while keeping clip/scene target and volume intact
+    const sfxTab = screen.getByRole("tab", { name: /Bruitages/i });
+    fireEvent.mouseDown(sfxTab);
+    fireEvent.click(sfxTab);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /Variante suivante pour Ressac sur galets/i }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Scènes SC01 → SC02/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Variante suivante pour Ressac sur galets/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /Variante suivante pour Clapotis contre la digue/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Variante 2 \/ 3/i)).toBeInTheDocument();
+    });
+    // Scope & volume stay untouched
+    expect(screen.getByText(/Scènes SC01 → SC02/i)).toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

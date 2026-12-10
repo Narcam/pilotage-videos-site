@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AsyncStateView } from "../components/AsyncStateView";
 import {
   MediaImagePreview,
@@ -13,6 +13,7 @@ import { TimelinePanel } from "../components/montage/TimelinePanel";
 import type { EpisodePlan } from "../contracts/companionSchemas";
 import { useStudioStore } from "../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../lib/companionClient";
+import { createFixtureAudioDataUrl } from "../lib/fixtureData";
 
 export function MontagePage() {
   const {
@@ -38,6 +39,11 @@ export function MontagePage() {
   const [monitorView, setMonitorView] = useState<VideoCompareMode>("after");
   const [previewedDiscarded, setPreviewedDiscarded] = useState<EpisodePlan | null>(null);
   const [audioTab, setAudioTab] = useState<"music" | "sfx">("music");
+  const [scenePlaylist, setScenePlaylist] = useState<
+    Array<{ planId: string; clipCode: string; sceneId: string; src: string }> | null
+  >(null);
+  const [scenePlaylistIdx, setScenePlaylistIdx] = useState(0);
+  const sceneAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     if (activePlans.length === 0) {
@@ -55,6 +61,125 @@ export function MontagePage() {
     previewedDiscarded ??
     (activeIndex >= 0 ? activePlans[activeIndex] : activePlans[0]) ??
     null;
+
+  const currentSceneId = currentPlan?.scene_id ?? activePlans[0]?.scene_id ?? "";
+  const canLoadCompanionMedia = !isFixture && connectionState === "connected_pc";
+
+  const currentSceneVoiceQueue = useMemo(() => {
+    if (!episodeDetail || !currentSceneId) {
+      return [];
+    }
+    const queue: Array<{ planId: string; clipCode: string; sceneId: string; src: string }> = [];
+    for (const plan of activePlans) {
+      if (plan.scene_id !== currentSceneId) {
+        continue;
+      }
+      const hasSpeech =
+        plan.dialogues.length > 0 ||
+        Boolean(plan.voix_off?.trim()) ||
+        Boolean(plan.dialogue?.trim()) ||
+        plan.audio_rel_paths.length > 0 ||
+        Boolean(plan.voice_url);
+      if (!hasSpeech) {
+        continue;
+      }
+      const voiceSlot = plan.versions?.voice;
+      const activeVoiceUrl =
+        plan.voice_url ??
+        voiceSlot?.versions[voiceSlot.active_index ?? 0]?.media_url ??
+        null;
+      let resolvedUrl: string | null = null;
+      if (isFixture) {
+        resolvedUrl = activeVoiceUrl ?? createFixtureAudioDataUrl();
+      } else if (canLoadCompanionMedia) {
+        resolvedUrl = resolveCompanionMediaUrl(
+          activeVoiceUrl ?? plan.audio_rel_paths[0] ?? null,
+          episodeDetail.project_id,
+          episodeDetail.episode_id,
+        );
+      } else if (
+        activeVoiceUrl &&
+        (activeVoiceUrl.startsWith("https://") ||
+          activeVoiceUrl.startsWith("data:") ||
+          activeVoiceUrl.startsWith("blob:"))
+      ) {
+        resolvedUrl = activeVoiceUrl;
+      }
+      if (resolvedUrl) {
+        queue.push({
+          planId: plan.plan_id,
+          clipCode: plan.clip_code,
+          sceneId: plan.scene_id,
+          src: resolvedUrl,
+        });
+      }
+    }
+    return queue;
+  }, [activePlans, canLoadCompanionMedia, currentSceneId, episodeDetail, isFixture]);
+
+  const currentSceneAudioItem =
+    scenePlaylist && scenePlaylist[scenePlaylistIdx] ? scenePlaylist[scenePlaylistIdx] : null;
+  const isScenePlaying = currentSceneAudioItem !== null;
+
+  const stopScenePlayback = useCallback(() => {
+    const audioEl = sceneAudioRef.current;
+    if (audioEl) {
+      try {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+    setScenePlaylist(null);
+    setScenePlaylistIdx(0);
+  }, []);
+
+  useEffect(() => {
+    stopScenePlayback();
+  }, [episodeDetail?.episode_id, stopScenePlayback]);
+
+  useEffect(() => () => stopScenePlayback(), [stopScenePlayback]);
+
+  useEffect(() => {
+    if (!currentSceneAudioItem) {
+      return;
+    }
+    setPreviewedDiscarded(null);
+    setSelectedPlanId(currentSceneAudioItem.planId);
+    const audioEl = sceneAudioRef.current;
+    if (audioEl) {
+      try {
+        audioEl.currentTime = 0;
+        audioEl.load();
+        void audioEl.play().catch(() => {});
+      } catch {
+        // Ignore playback errors in headless/test environments
+      }
+    }
+  }, [currentSceneAudioItem]);
+
+  const handleToggleScenePlayback = useCallback(() => {
+    if (isScenePlaying) {
+      stopScenePlayback();
+      return;
+    }
+    if (currentSceneVoiceQueue.length === 0) {
+      return;
+    }
+    setScenePlaylist(currentSceneVoiceQueue);
+    setScenePlaylistIdx(0);
+  }, [currentSceneVoiceQueue, isScenePlaying, stopScenePlayback]);
+
+  const handleSceneAudioEnded = useCallback(() => {
+    setScenePlaylistIdx((prevIdx) => {
+      if (!scenePlaylist || prevIdx + 1 >= scenePlaylist.length) {
+        setScenePlaylist(null);
+        return 0;
+      }
+      return prevIdx + 1;
+    });
+  }, [scenePlaylist]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -118,7 +243,6 @@ export function MontagePage() {
   const isLandscape = episodeDetail.ratio_image === "16:9";
   const aspectRatio = isLandscape ? "16 / 9" : "9 / 16";
 
-  const canLoadCompanionMedia = !isFixture && connectionState === "connected_pc";
   const keyframeSource = isFixture
     ? currentPlan?.keyframe_media_url
     : currentPlan?.keyframe_media_url ?? currentPlan?.keyframe_rel_path;
@@ -151,14 +275,42 @@ export function MontagePage() {
     monitorView === "before"
       ? flowRushSrc
       : lipsyncSrc ?? flowRushSrc;
+  const rushVerTag = currentPlan?.versions?.rush?.active_version ?? 0;
+  const rushShaTag = currentPlan?.versions?.rush?.sha256 ?? "";
+  const lsVerTag = currentPlan?.versions?.lipsync?.active_version ?? 0;
+  const lsShaTag = currentPlan?.versions?.lipsync?.sha256 ?? "";
+  const activeVideoKey =
+    monitorView === "before" || !lipsyncSrc
+      ? `${activeVideoSrc ?? ""}::rush-${rushVerTag}-${rushShaTag}`
+      : `${activeVideoSrc ?? ""}::ls-${lsVerTag}-${lsShaTag}`;
 
   return (
     <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip bg-[#0B0B0D] pb-16 md:pb-0">
+      <audio
+        ref={sceneAudioRef}
+        data-testid="scene-voice-audio"
+        src={currentSceneAudioItem?.src ?? undefined}
+        onEnded={handleSceneAudioEnded}
+        className="sr-only"
+      />
       <MontageHeader
         episodeDetail={episodeDetail}
         activeCount={activePlans.length}
         discardedPlans={discardedPlans}
         readOnly={readOnly}
+        canPlayScene={currentSceneVoiceQueue.length > 0}
+        isScenePlaying={isScenePlaying}
+        scenePlaybackStep={
+          currentSceneAudioItem && scenePlaylist
+            ? {
+                sceneId: currentSceneAudioItem.sceneId,
+                clipCode: currentSceneAudioItem.clipCode,
+                index: scenePlaylistIdx,
+                total: scenePlaylist.length,
+              }
+            : null
+        }
+        onToggleScenePlay={handleToggleScenePlayback}
         onPreviewDiscarded={(plan) => setPreviewedDiscarded(plan)}
         onRestoredClip={(planId) => {
           setPreviewedDiscarded(null);
@@ -230,6 +382,7 @@ export function MontagePage() {
             >
               {activeVideoSrc ? (
                 <MediaVideoPreview
+                  key={activeVideoKey}
                   src={activeVideoSrc}
                   poster={keyframeSrc}
                   label={`${currentPlan?.clip_code ?? ""} — Aperçu vidéo`}
@@ -290,6 +443,7 @@ export function MontagePage() {
         episodeDetail={episodeDetail}
         activePlans={activePlans}
         selectedPlanId={selectedPlanId}
+        playingPlanId={currentSceneAudioItem?.planId ?? null}
         previewedDiscarded={previewedDiscarded}
         readOnly={readOnly}
         onSelectPlan={(planId) => {

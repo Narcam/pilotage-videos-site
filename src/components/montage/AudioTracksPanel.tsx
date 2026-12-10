@@ -4,8 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Music,
-  Pause,
-  Play,
   Plus,
   RefreshCw,
   Trash2,
@@ -13,7 +11,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type {
   EpisodeDetailResponse,
   EpisodePlan,
@@ -118,31 +116,6 @@ export function AudioTracksPanel({
 
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
-  const [playingMusicId, setPlayingMusicId] = useState<string | null>(null);
-  const musicAudioRef = useRef<HTMLAudioElement | null>(null);
-
-  const stopMusicPlayback = useCallback(() => {
-    const audio = musicAudioRef.current;
-    if (audio) {
-      try {
-        audio.pause();
-        audio.currentTime = 0;
-        audio.src = "";
-      } catch {
-        // Ignore cleanup errors
-      }
-      musicAudioRef.current = null;
-    }
-    setPlayingMusicId(null);
-  }, []);
-
-  useEffect(() => () => stopMusicPlayback(), [stopMusicPlayback]);
-
-  useEffect(() => {
-    if (activeTab !== "music") {
-      stopMusicPlayback();
-    }
-  }, [activeTab, stopMusicPlayback]);
 
   useEffect(() => {
     if (families.length > 0 && !families.some((f) => f.id === newSfxFamily)) {
@@ -328,38 +301,6 @@ export function AudioTracksPanel({
                         ? activeTake.media_url
                         : null
                   : null;
-                const isPlaying = playingMusicId === seg.id;
-                const canPlayMusic = Boolean(activeTake) && (isFixture || Boolean(musicSrc));
-
-                const handleTogglePlay = () => {
-                  if (isPlaying) {
-                    stopMusicPlayback();
-                    return;
-                  }
-                  if (!canPlayMusic) {
-                    return;
-                  }
-                  if (isFixture) {
-                    setPlayingMusicId(seg.id);
-                    return;
-                  }
-                  if (!musicSrc) {
-                    return;
-                  }
-                  stopMusicPlayback();
-                  const audio = new Audio(musicSrc);
-                  audio.volume = Math.max(0, Math.min(1, seg.volume / 100));
-                  audio.onended = () => setPlayingMusicId((cur) => (cur === seg.id ? null : cur));
-                  audio.onerror = () => setPlayingMusicId((cur) => (cur === seg.id ? null : cur));
-                  musicAudioRef.current = audio;
-                  setPlayingMusicId(seg.id);
-                  void audio.play().catch(() => {
-                    if (musicAudioRef.current === audio) {
-                      musicAudioRef.current = null;
-                    }
-                    setPlayingMusicId((cur) => (cur === seg.id ? null : cur));
-                  });
-                };
 
                 return (
                   <article
@@ -376,49 +317,19 @@ export function AudioTracksPanel({
 
                       {takesCount > 0 && (
                         <div className="flex flex-wrap items-center gap-2">
-                          {(!readOnly || canPlayMusic) && (
-                            <button
-                              type="button"
-                              aria-pressed={isPlaying}
-                              aria-label={isPlaying ? `Mettre en pause ${seg.label}` : `Écouter ${seg.label}`}
-                              disabled={!canPlayMusic}
-                              onClick={handleTogglePlay}
-                              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-2.5 text-xs font-bold transition-colors disabled:opacity-40 md:h-8 md:min-h-0 ${
-                                isPlaying
-                                  ? "border-[#A78BFA] bg-[#A78BFA] text-[#121212]"
-                                  : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:border-[#A78BFA]"
-                              }`}
-                            >
-                              {isPlaying ? (
-                                <>
-                                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                                  <span>Pause</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                                  <span>Écouter</span>
-                                </>
-                              )}
-                            </button>
-                          )}
-
                           <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
                             <button
                               type="button"
                               aria-label={`Prise précédente pour ${seg.label}`}
                               disabled={readOnly || takesCount <= 1 || busyKey !== null}
-                              onClick={() => {
-                                if (isPlaying) {
-                                  stopMusicPlayback();
-                                }
+                              onClick={() =>
                                 void runBusy(`mus-step-${seg.id}`, () =>
                                   updateMusicSegmentAction(seg.id, {
                                     active_take_index:
                                       (seg.active_take_index - 1 + takesCount) % takesCount,
                                   }),
-                                );
-                              }}
+                                )
+                              }
                               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
                             >
                               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -430,16 +341,13 @@ export function AudioTracksPanel({
                               type="button"
                               aria-label={`Prise suivante pour ${seg.label}`}
                               disabled={readOnly || takesCount <= 1 || busyKey !== null}
-                              onClick={() => {
-                                if (isPlaying) {
-                                  stopMusicPlayback();
-                                }
+                              onClick={() =>
                                 void runBusy(`mus-step-${seg.id}`, () =>
                                   updateMusicSegmentAction(seg.id, {
                                     active_take_index: (seg.active_take_index + 1) % takesCount,
                                   }),
-                                );
-                              }}
+                                )
+                              }
                               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
                             >
                               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -685,9 +593,19 @@ export function AudioTracksPanel({
           ) : (
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {activeSfxItems.map((sfx) => {
-                const fam = families.find((f) => f.id === sfx.family);
+                const fam = families.find(
+                  (f) => f.id === sfx.family || f.name === sfx.family || f.family === sfx.family,
+                );
                 const variantsCount = fam?.items.length ?? 1;
-                const currentVariant = fam?.items[sfx.variant_index] ?? fam?.items[0];
+                const matchedIdx =
+                  fam && sfx.filename
+                    ? fam.items.findIndex((it) => it.filename === sfx.filename)
+                    : -1;
+                const currentVariantIdx =
+                  matchedIdx >= 0
+                    ? matchedIdx
+                    : Math.max(0, Math.min(sfx.variant_index, Math.max(0, variantsCount - 1)));
+                const currentVariant = fam?.items[currentVariantIdx] ?? fam?.items[0];
                 const sfxSrc = isFixture
                   ? currentVariant?.media_url ?? sfx.media_url
                   : canLoadCompanionMedia
@@ -713,40 +631,44 @@ export function AudioTracksPanel({
                       </div>
 
                       <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
-                        <button
-                          type="button"
-                          aria-label={`Variante précédente pour ${sfx.label}`}
-                          disabled={readOnly || variantsCount <= 1 || busyKey !== null}
-                          onClick={() =>
-                            void runBusy(`sfx-var-${sfx.id}`, () =>
-                              updateEpisodeSfxAction(sfx.id, {
-                                variant_index:
-                                  (sfx.variant_index - 1 + variantsCount) % variantsCount,
-                              }),
-                            )
-                          }
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                        >
-                          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            aria-label={`Variante précédente pour ${sfx.label}`}
+                            disabled={variantsCount <= 1 || busyKey !== null}
+                            onClick={() =>
+                              void runBusy(`sfx-var-${sfx.id}`, () =>
+                                updateEpisodeSfxAction(sfx.id, {
+                                  variant_index:
+                                    (currentVariantIdx - 1 + variantsCount) % variantsCount,
+                                }),
+                              )
+                            }
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                          >
+                            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
                         <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
-                          Variante {sfx.variant_index + 1} / {variantsCount}
+                          Variante {currentVariantIdx + 1} / {variantsCount}
                         </span>
-                        <button
-                          type="button"
-                          aria-label={`Variante suivante pour ${sfx.label}`}
-                          disabled={readOnly || variantsCount <= 1 || busyKey !== null}
-                          onClick={() =>
-                            void runBusy(`sfx-var-${sfx.id}`, () =>
-                              updateEpisodeSfxAction(sfx.id, {
-                                variant_index: (sfx.variant_index + 1) % variantsCount,
-                              }),
-                            )
-                          }
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                        >
-                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            aria-label={`Variante suivante pour ${sfx.label}`}
+                            disabled={variantsCount <= 1 || busyKey !== null}
+                            onClick={() =>
+                              void runBusy(`sfx-var-${sfx.id}`, () =>
+                                updateEpisodeSfxAction(sfx.id, {
+                                  variant_index: (currentVariantIdx + 1) % variantsCount,
+                                }),
+                              )
+                            }
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                          >
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                     </div>
 

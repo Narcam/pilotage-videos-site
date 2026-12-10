@@ -3,10 +3,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Clapperboard,
-  Loader2,
   Play,
   Sparkles,
-  X,
 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -16,6 +14,7 @@ import type {
   RenderFinal409Error,
 } from "../../contracts/companionSchemas";
 import { isRenderFinalBlockedError } from "../../lib/companionClient";
+import { JobProgressCard } from "../JobProgressCard";
 import { formatBlockingReasonFr } from "./filmFormatters";
 
 interface FilmAssemblySectionProps {
@@ -156,47 +155,21 @@ export function FilmAssemblySection({
       </div>
 
       {activePreviewJob && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#38BDF8] bg-[#121212] px-3 py-2 text-xs"
-        >
-          <span className="inline-flex items-center gap-2 font-semibold text-[#38BDF8]">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>Création de l&apos;aperçu rapide en cours…</span>
-          </span>
-          {activePreviewJob.cancellable && (
-            <button
-              type="button"
-              onClick={() => void onCancelJob(activePreviewJob.job_id)}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded border border-[#FB7185] px-2.5 text-xs font-bold text-[#FB7185] md:h-7 md:min-h-0 md:min-w-0"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Annuler</span>
-            </button>
-          )}
-        </div>
+        <JobProgressCard
+          job={activePreviewJob}
+          title="Création de l'aperçu rapide en cours…"
+          accent="sky"
+          onCancel={(jobId) => void onCancelJob(jobId)}
+        />
       )}
 
       {activeFinalJob && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F59E0B] bg-[#121212] px-3 py-2 text-xs"
-        >
-          <span className="inline-flex items-center gap-2 font-semibold text-[#F59E0B]">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>Assemblage du film final en cours…</span>
-          </span>
-          {activeFinalJob.cancellable && (
-            <button
-              type="button"
-              onClick={() => void onCancelJob(activeFinalJob.job_id)}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded border border-[#FB7185] px-2.5 text-xs font-bold text-[#FB7185] md:h-7 md:min-h-0 md:min-w-0"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Annuler</span>
-            </button>
-          )}
-        </div>
+        <JobProgressCard
+          job={activeFinalJob}
+          title="Assemblage du film final en cours…"
+          accent="amber"
+          onCancel={(jobId) => void onCancelJob(jobId)}
+        />
       )}
 
       {statusMessage && !isJobRunning && (

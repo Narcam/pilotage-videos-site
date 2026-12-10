@@ -301,6 +301,8 @@ export const EpisodePlanSchema = z.object({
   duree_estimee_sec: z.number().positive(),
   duree_cible_sec: z.number().positive().nullable().optional(),
   duree_rush_reelle_sec: z.number().nonnegative().nullable(),
+  trim_start_sec: z.number().nonnegative().nullable().optional(),
+  trim_end_sec: z.number().nonnegative().nullable().optional(),
   duree_audio_reelle_sec: z.number().nonnegative().nullable(),
   duree_audio_sec: z.number().nonnegative().nullable().optional(),
   palier_flow_sec: z.number().int().nullable(),
@@ -439,6 +441,13 @@ export const JobStatusSchema = z.enum([
   "INTERRUPTED",
 ]);
 
+export const JobMetadataSchema = z
+  .object({
+    progress_pct: z.number().min(0).max(100).nullable().optional(),
+    stage_label: z.string().nullable().optional(),
+  })
+  .loose();
+
 export const JobSchema = z.object({
   job_id: z.string().min(1),
   action: z.string().min(1),
@@ -454,7 +463,7 @@ export const JobSchema = z.object({
   next_line: z.number().int().nonnegative(),
   result: z.unknown().nullable(),
   error: z.string().nullable(),
-  metadata: z.record(z.string(), z.unknown()),
+  metadata: JobMetadataSchema,
 });
 
 export const JobsListResponseSchema = z.object({
@@ -497,6 +506,8 @@ export const ContractDumpSchema = z.object({
   closure_state: z.lazy(() => ClosureStateResponseSchema),
   closure_result: z.lazy(() => CloseWithBibleResponseSchema),
   cleanup_result: z.lazy(() => CleanupTempResponseSchema),
+  clip_video_trim: z.lazy(() => ClipVideoTrimResponseSchema),
+  image_retouch: z.lazy(() => ImageRetouchResponseSchema),
 });
 
 export const CallCountersSchema = z.object({
@@ -525,6 +536,8 @@ export const VideoSnapshotPlanSchema = z.object({
   palier_flow_sec: z.number().int().nullable(),
   duree_estimee_sec: z.number().positive(),
   duree_rush_reelle_sec: z.number().nonnegative().nullable(),
+  trim_start_sec: z.number().nonnegative().nullable().optional(),
+  trim_end_sec: z.number().nonnegative().nullable().optional(),
   duree_audio_reelle_sec: z.number().nonnegative().nullable(),
   description_visuelle: z.string(),
   voix_off: z.string().nullable(),
@@ -1007,6 +1020,8 @@ export const UpdateClipResponseSchema = z.object({
 
 export const RegenerateKeyframeResponseSchema = z.object({
   generated: z.boolean(),
+  count: z.number().int().min(1).max(3).optional(),
+  generated_versions: z.array(z.number().int().positive()).optional(),
   project_id: z.string().min(1),
   episode_id: z.string().min(1),
   plan_id: z.string().min(1),
@@ -1511,6 +1526,99 @@ export const ReopenEpisodeResponseSchema = z.object({
   lock: ProjectLockEntrySchema.nullable(),
 });
 
+// --- J5.5a: Niveau 2 (Raccord 1 clic, Rognage chirurgical, Retouche Mix & Match, Variantes d'état) ---
+
+export const ExtractKeyframeFromPreviousResponseSchema = z.object({
+  extracted: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  previous_plan_id: z.string().min(1),
+  previous_clip_code: z.string().min(1),
+  source_video_rel_path: z.string().min(1),
+  source_video_kind: z.string().nullable().optional(),
+  keyframe_rel_path: z.string().min(1),
+  keyframe_media_url: z.string(),
+  stale_rush: z.boolean(),
+  version: z.number().int().positive(),
+  sha256: z.string().min(1),
+  versions: ClipVersionSlotSchema,
+  clip: EpisodePlanSchema.nullable().optional(),
+});
+
+export const ClipVideoTrimResponseSchema = z.object({
+  trimmed: z.boolean(),
+  reset: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  trim_start_sec: z.number().nonnegative().nullable(),
+  trim_end_sec: z.number().nonnegative().nullable(),
+  raw_version: z.number().int().positive(),
+  source_duration_sec: z.number().nonnegative().nullable(),
+  duration_sec: z.number().nonnegative().nullable(),
+  fps: z.number().int().positive(),
+  codec: z.string().min(1).optional(),
+  rush_rel_path: z.string().min(1),
+  video_source_url: z.string().min(1),
+  stale_lipsync: z.boolean(),
+  version: z.number().int().positive(),
+  sha256: z.string().min(1),
+  versions: ClipVersionSlotSchema,
+  clip: EpisodePlanSchema.nullable(),
+});
+
+export const ImageRetouchResponseSchema = z.object({
+  retouched: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  model: z.string().min(1),
+  provider: z.string().min(1),
+  instruction_fr: z.string().min(1),
+  instruction_en: z.string(),
+  preserve_composition: z.boolean(),
+  reference_paths: z.array(z.string()),
+  keyframe_rel_path: z.string().min(1),
+  keyframe_media_url: z.string(),
+  stale_rush: z.boolean(),
+  version: z.number().int().positive(),
+  sha256: z.string().min(1),
+  versions: ClipVersionSlotSchema,
+});
+
+export const EpisodeReferenceVariantSchema = z.object({
+  ref_id: z.string().min(1),
+  base_ref_id: z.string().min(1),
+  character_name: z.string().min(1),
+  variant: z.string().min(1),
+  filename: z.string().min(1),
+  rel_path: z.string().min(1),
+  media_url: z.string(),
+  sha256: z.string().min(1),
+  active_version: z.number().int().positive(),
+  total_versions: z.number().int().positive(),
+  versions: z.array(VersionedAssetEntrySchema),
+});
+
+export const EpisodeReferenceVariantsListResponseSchema = z.object({
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  variants_dir_rel_path: z.string().min(1),
+  variants: z.array(EpisodeReferenceVariantSchema),
+});
+
+export const CreateEpisodeReferenceVariantResponseSchema = EpisodeReferenceVariantSchema.extend({
+  created: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  version_created: z.number().int().positive(),
+  variant_entry: EpisodeReferenceVariantSchema.optional(),
+});
+
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type MirrorSync = z.infer<typeof MirrorSyncSchema>;
 export type PreflightResponse = z.infer<typeof PreflightResponseSchema>;
@@ -1530,6 +1638,7 @@ export type EpisodeSfxItem = z.infer<typeof EpisodeSfxItemSchema>;
 export type EpisodePlan = z.infer<typeof EpisodePlanSchema>;
 export type EpisodeDetailResponse = z.infer<typeof EpisodeDetailResponseSchema>;
 export type BibleSummaryResponse = z.infer<typeof BibleSummaryResponseSchema>;
+export type JobMetadata = z.infer<typeof JobMetadataSchema>;
 export type Job = z.infer<typeof JobSchema>;
 export type JobsListResponse = z.infer<typeof JobsListResponseSchema>;
 export type ContractDump = z.infer<typeof ContractDumpSchema>;
@@ -1612,3 +1721,9 @@ export type DeleteClipRushVersionResponse = z.infer<typeof DeleteClipRushVersion
 export type LipsyncBatch409Error = z.infer<typeof LipsyncBatch409ErrorSchema>;
 export type CleanupTempResponse = z.infer<typeof CleanupTempResponseSchema>;
 export type ReopenEpisodeResponse = z.infer<typeof ReopenEpisodeResponseSchema>;
+export type ExtractKeyframeFromPreviousResponse = z.infer<typeof ExtractKeyframeFromPreviousResponseSchema>;
+export type ClipVideoTrimResponse = z.infer<typeof ClipVideoTrimResponseSchema>;
+export type ImageRetouchResponse = z.infer<typeof ImageRetouchResponseSchema>;
+export type EpisodeReferenceVariant = z.infer<typeof EpisodeReferenceVariantSchema>;
+export type EpisodeReferenceVariantsListResponse = z.infer<typeof EpisodeReferenceVariantsListResponseSchema>;
+export type CreateEpisodeReferenceVariantResponse = z.infer<typeof CreateEpisodeReferenceVariantResponseSchema>;

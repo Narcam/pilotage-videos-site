@@ -3,11 +3,13 @@ import {
   AtelierExportsListResponseSchema,
   BibleSummaryResponseSchema,
   CleanupTempResponseSchema,
+  ClipVideoTrimResponseSchema,
   CloseWithBibleResponseSchema,
   CloseWithoutBibleResponseSchema,
   ClosureStateResponseSchema,
   CompileFrToEnResponseSchema,
   CreateClipResponseSchema,
+  CreateEpisodeReferenceVariantResponseSchema,
   CreateEpisodeResponseSchema,
   CreateSceneResponseSchema,
   DeleteClipRushVersionResponseSchema,
@@ -18,17 +20,20 @@ import {
   DraftUniversesListResponseSchema,
   EpisodeDetailResponseSchema,
   EpisodeDuplicateResponseSchema,
+  EpisodeReferenceVariantsListResponseSchema,
   EpisodeReferencesListResponseSchema,
   EpisodeSfxCreateResponseSchema,
   EpisodeSfxDeleteResponseSchema,
   EpisodeSfxUpdateResponseSchema,
   EpisodeStoryResponseSchema,
   EpisodesResponseSchema,
+  ExtractKeyframeFromPreviousResponseSchema,
   FilmStateResponseSchema,
   FlowCardResponseSchema,
   FlowInboxResponseSchema,
   GenerateEpisodeReferenceResponseSchema,
   HealthResponseSchema,
+  ImageRetouchResponseSchema,
   ImportAtelierExportResponseSchema,
   ImportClipRushResponseSchema,
   JobSchema,
@@ -62,11 +67,13 @@ import {
   type AtelierExportsListResponse,
   type BibleSummaryResponse,
   type CleanupTempResponse,
+  type ClipVideoTrimResponse,
   type CloseWithBibleResponse,
   type CloseWithoutBibleResponse,
   type ClosureStateResponse,
   type CompileFrToEnResponse,
   type CreateClipResponse,
+  type CreateEpisodeReferenceVariantResponse,
   type CreateEpisodeResponse,
   type CreateSceneResponse,
   type DeleteClipRushVersionResponse,
@@ -77,17 +84,20 @@ import {
   type DraftUniversesListResponse,
   type EpisodeDetailResponse,
   type EpisodeDuplicateResponse,
+  type EpisodeReferenceVariantsListResponse,
   type EpisodeReferencesListResponse,
   type EpisodeSfxCreateResponse,
   type EpisodeSfxDeleteResponse,
   type EpisodeSfxUpdateResponse,
   type EpisodeStoryResponse,
   type EpisodesResponse,
+  type ExtractKeyframeFromPreviousResponse,
   type FilmStateResponse,
   type FlowCardResponse,
   type FlowInboxResponse,
   type GenerateEpisodeReferenceResponse,
   type HealthResponse,
+  type ImageRetouchResponse,
   type ImportAtelierExportResponse,
   type ImportClipRushResponse,
   type Job,
@@ -162,6 +172,19 @@ export class RenderFinalBlockedError extends CompanionHttpError {
 
 export function isRenderFinalBlockedError(err: unknown): err is RenderFinalBlockedError {
   return err instanceof RenderFinalBlockedError;
+}
+
+export class KeyframeContinuityConflictError extends CompanionHttpError {
+  constructor(message: string, code?: string, details?: unknown) {
+    super(409, message, code, details);
+    this.name = "KeyframeContinuityConflictError";
+  }
+}
+
+export function isKeyframeContinuityConflictError(
+  err: unknown,
+): err is KeyframeContinuityConflictError {
+  return err instanceof KeyframeContinuityConflictError;
 }
 
 export function buildCompanionMediaUrl(
@@ -1001,6 +1024,7 @@ export function regenerateKeyframe(
     description_fr?: string;
     prompt_image_en?: string;
     compile_fr_en?: boolean;
+    count?: 1 | 2 | 3;
     mock_ai?: boolean;
   } = {},
   customFetch?: typeof fetch,
@@ -1652,6 +1676,130 @@ export function reopenEpisode(
   return requestCompanionJson(
     `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure/reopen`,
     ReopenEpisodeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+// --- J5.5a: Niveau 2 (Raccord 1 clic, Rognage chirurgical, Retouche Mix & Match, Variantes d'état) ---
+
+export async function extractKeyframeFromPreviousClip(
+  projectId: string,
+  episodeId: string,
+  clipCode: string,
+  customFetch?: typeof fetch,
+): Promise<ExtractKeyframeFromPreviousResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipCode)}/keyframe/from-previous-clip`,
+      ExtractKeyframeFromPreviousResponseSchema,
+      {
+        method: "POST",
+        body: {},
+        customFetch,
+      },
+    );
+  } catch (err) {
+    if (err instanceof CompanionHttpError && err.status === 409) {
+      throw new KeyframeContinuityConflictError(err.message, err.code, err.details);
+    }
+    throw err;
+  }
+}
+
+export type TrimClipVideoPayload =
+  | {
+      trim_start_sec: number;
+      trim_end_sec: number;
+      mock_render?: boolean;
+    }
+  | {
+      reset: true;
+    };
+
+export function trimClipVideo(
+  projectId: string,
+  episodeId: string,
+  clipCode: string,
+  payload: TrimClipVideoPayload,
+  customFetch?: typeof fetch,
+): Promise<ClipVideoTrimResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipCode)}/video/trim`,
+    ClipVideoTrimResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface RetouchClipKeyframePayload {
+  instruction_fr: string;
+  instruction_en?: string;
+  reference_paths?: string[];
+  preserve_composition?: boolean;
+  model?: string;
+  mock_ai?: boolean;
+}
+
+export function retouchClipKeyframe(
+  projectId: string,
+  episodeId: string,
+  clipCode: string,
+  payload: RetouchClipKeyframePayload,
+  customFetch?: typeof fetch,
+): Promise<ImageRetouchResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipCode)}/keyframe/retouch`,
+    ImageRetouchResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function listEpisodeReferenceVariants(
+  projectId: string,
+  episodeId: string,
+  character?: string,
+  customFetch?: typeof fetch,
+): Promise<EpisodeReferenceVariantsListResponse> {
+  const qs =
+    character && character.trim()
+      ? `?character=${encodeURIComponent(character.trim())}`
+      : "";
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/variants${qs}`,
+    EpisodeReferenceVariantsListResponseSchema,
+    { customFetch },
+  );
+}
+
+export interface CreateEpisodeReferenceVariantPayload {
+  character: string;
+  variant: string;
+  description_fr?: string;
+  prompt_en?: string;
+  content_base64?: string;
+  mock_ai?: boolean;
+}
+
+export function createEpisodeReferenceVariant(
+  projectId: string,
+  episodeId: string,
+  payload: CreateEpisodeReferenceVariantPayload,
+  customFetch?: typeof fetch,
+): Promise<CreateEpisodeReferenceVariantResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/variants`,
+    CreateEpisodeReferenceVariantResponseSchema,
     {
       method: "POST",
       body: payload as unknown as Record<string, unknown>,

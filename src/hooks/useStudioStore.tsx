@@ -13,6 +13,7 @@ import type {
   AtelierExportsListResponse,
   BibleSummaryResponse,
   CleanupTempResponse,
+  ClipVideoTrimResponse,
   CloseWithBibleResponse,
   CloseWithoutBibleResponse,
   ClosureStateResponse,
@@ -24,15 +25,18 @@ import type {
   EpisodeDuplicateResponse,
   EpisodePlan,
   EpisodeReference,
+  EpisodeReferenceVariant,
   EpisodeScene,
   EpisodesResponse,
   EpisodeSfxItem,
   EpisodeStoryResponse,
   EpisodeStatus,
   EpisodeSummary,
+  ExtractKeyframeFromPreviousResponse,
   FilmStateResponse,
   FlowCardResponse,
   FlowInboxResponse,
+  ImageRetouchResponse,
   Job,
   JobsListResponse,
   MusicSegment,
@@ -57,6 +61,7 @@ import {
   createClip as apiCreateClip,
   createDraftUniverse as apiCreateDraftUniverse,
   createEpisode as apiCreateEpisode,
+  createEpisodeReferenceVariant as apiCreateEpisodeReferenceVariant,
   createEpisodeSfx as apiCreateEpisodeSfx,
   createMusicSegment as apiCreateMusicSegment,
   createScene as apiCreateScene,
@@ -67,6 +72,7 @@ import {
   discardClip as apiDiscardClip,
   duplicateEpisode as apiDuplicateEpisode,
   exportDriveSnapshot as apiExportDriveSnapshot,
+  extractKeyframeFromPreviousClip as apiExtractKeyframeFromPreviousClip,
   fetchBibleSummary,
   fetchEpisodeClosureState as apiFetchEpisodeClosureState,
   fetchEpisodeDetail,
@@ -87,7 +93,9 @@ import {
   getWaveform as apiGetWaveform,
   importAtelierExport as apiImportAtelierExport,
   importClipRush as apiImportClipRush,
+  KeyframeContinuityConflictError,
   listAtelierExports as apiListAtelierExports,
+  listEpisodeReferenceVariants as apiListEpisodeReferenceVariants,
   listEpisodeReferences as apiListEpisodeReferences,
   probeCompanionHealth,
   regenerateKeyframe as apiRegenerateKeyframe,
@@ -96,6 +104,7 @@ import {
   reopenEpisode as apiReopenEpisode,
   RenderFinalBlockedError,
   restoreClip as apiRestoreClip,
+  retouchClipKeyframe as apiRetouchClipKeyframe,
   runClipLipsync as apiRunClipLipsync,
   runEpisodeLipsyncBatch as apiRunEpisodeLipsyncBatch,
   saveEpisodeStory as apiSaveEpisodeStory,
@@ -108,6 +117,7 @@ import {
   startRenderFinal as apiStartRenderFinal,
   startRenderPreview as apiStartRenderPreview,
   syncBibleMirror as apiSyncBibleMirror,
+  trimClipVideo as apiTrimClipVideo,
   updateClip as apiUpdateClip,
   updateDraftUniverse as apiUpdateDraftUniverse,
   updateEpisodeReference as apiUpdateEpisodeReference,
@@ -123,6 +133,7 @@ import {
   type CreateClipPayload,
   type CreateDraftUniversePayload,
   type CreateEpisodePayload,
+  type CreateEpisodeReferenceVariantPayload,
   type CreateEpisodeSfxPayload,
   type CreateMusicSegmentPayload,
   type CreateScenePayload,
@@ -133,8 +144,10 @@ import {
   type RenderClipKenBurnsPayload,
   type RenderOptionsPayload,
   type ReopenEpisodePayload,
+  type RetouchClipKeyframePayload,
   type RunClipLipsyncPayload,
   type RunEpisodeLipsyncBatchPayload,
+  type TrimClipVideoPayload,
   type UpdateClipPayload,
   type UpdateDraftUniversePayload,
   type UpdateEpisodeSfxPayload,
@@ -179,6 +192,7 @@ import {
   FIXTURE_EPISODE_DETAILS,
   FIXTURE_EPISODE_REFERENCES,
   FIXTURE_EPISODE_STORIES,
+  FIXTURE_EPISODE_VARIANTS,
   FIXTURE_EPISODES_BY_PROJECT,
   FIXTURE_FILM_STATES,
   FIXTURE_FLOW_INBOX,
@@ -204,6 +218,33 @@ export interface FailedJobAlert {
   planId: string | null;
   clipCode: string | null;
   message: string;
+}
+
+export function shouldSurfaceFailedJob(
+  job: Job,
+  opts: {
+    prevStatus?: Job["status"];
+    wasTrackedInSession: boolean;
+    sessionOpenedAtMs: number;
+  },
+): boolean {
+  if (job.status !== "FAILED") {
+    return false;
+  }
+  if (opts.prevStatus === "RUNNING" || opts.prevStatus === "QUEUED") {
+    return true;
+  }
+  if (opts.wasTrackedInSession) {
+    return true;
+  }
+  const tsRaw = job.finished_at ?? job.created_at;
+  if (tsRaw) {
+    const parsedMs = Date.parse(tsRaw);
+    if (Number.isFinite(parsedMs) && parsedMs >= opts.sessionOpenedAtMs - 1000) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function defaultFailedJobMessageFr(action?: string): string {
@@ -265,6 +306,7 @@ export interface StudioStoreValue {
   atelierExports: AtelierExportsListResponse | null;
   episodeStory: EpisodeStoryResponse | null;
   episodeReferences: EpisodeReference[];
+  episodeReferenceVariants: EpisodeReferenceVariant[];
   lastVoiceTest: VoiceTestResponse | null;
   validatedDraftBanner: ValidateDraftUniverseResponse | null;
   dismissValidatedDraftBanner: () => void;
@@ -332,8 +374,33 @@ export interface StudioStoreValue {
   updateClipAction: (clipId: string, payload: UpdateClipPayload) => Promise<void>;
   discardClipAction: (clipId: string) => Promise<void>;
   restoreClipAction: (clipId: string) => Promise<void>;
-  regenerateKeyframeAction: (clipId: string, payload?: { description_fr?: string; prompt_image_en?: string; compile_fr_en?: boolean }) => Promise<void>;
+  regenerateKeyframeAction: (
+    clipId: string,
+    payload?: {
+      description_fr?: string;
+      prompt_image_en?: string;
+      compile_fr_en?: boolean;
+      count?: 1 | 2 | 3;
+    },
+  ) => Promise<void>;
   selectKeyframeVersionAction: (clipId: string, patch: { active_index?: number; active_version?: number }) => Promise<void>;
+  extractKeyframeFromPreviousClipAction: (
+    clipId: string,
+  ) => Promise<ExtractKeyframeFromPreviousResponse | null>;
+  trimClipVideoAction: (
+    clipId: string,
+    payload: TrimClipVideoPayload,
+  ) => Promise<ClipVideoTrimResponse | null>;
+  retouchClipKeyframeAction: (
+    clipId: string,
+    payload: RetouchClipKeyframePayload,
+  ) => Promise<ImageRetouchResponse | null>;
+  refreshEpisodeReferenceVariantsAction: (
+    character?: string,
+  ) => Promise<EpisodeReferenceVariant[]>;
+  createEpisodeReferenceVariantAction: (
+    payload: CreateEpisodeReferenceVariantPayload,
+  ) => Promise<EpisodeReferenceVariant | null>;
   regenerateVoiceAction: (clipId: string, payload?: { text_fr?: string; dialogue?: string; personnage?: string; emotion_vocale?: string }) => Promise<void>;
   selectVoiceVersionAction: (clipId: string, patch: { active_index?: number; active_version?: number }) => Promise<void>;
   duplicateEpisodeAction: (payload: { trial_label?: string; switchToTrial?: boolean }) => Promise<EpisodeDuplicateResponse | void>;
@@ -464,6 +531,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [episodeReferences, setEpisodeReferences] = useState<EpisodeReference[]>(
     isFixture ? FIXTURE_EPISODE_REFERENCES[EP01_ID] ?? [] : [],
   );
+  const [episodeReferenceVariants, setEpisodeReferenceVariants] = useState<
+    EpisodeReferenceVariant[]
+  >(isFixture ? FIXTURE_EPISODE_VARIANTS[EP01_ID] ?? [] : []);
   const [lastVoiceTest, setLastVoiceTest] = useState<VoiceTestResponse | null>(null);
   const [validatedDraftBanner, setValidatedDraftBanner] =
     useState<ValidateDraftUniverseResponse | null>(null);
@@ -493,6 +563,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [fixtureRefsMap, setFixtureRefsMap] = useState<Record<string, EpisodeReference[]>>(
     () => ({ ...FIXTURE_EPISODE_REFERENCES }),
   );
+  const [fixtureVariantsMap, setFixtureVariantsMap] = useState<
+    Record<string, EpisodeReferenceVariant[]>
+  >(() => ({ ...FIXTURE_EPISODE_VARIANTS }));
 
   const [preflight, setPreflight] = useState<PreflightResponse | null>(
     isFixture ? FIXTURE_PREFLIGHT : null,
@@ -501,6 +574,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     isFixture ? FIXTURE_JOBS : { jobs: [] },
   );
   const [lastFailedJobAlert, setLastFailedJobAlert] = useState<FailedJobAlert | null>(null);
+  const sessionOpenedAtMsRef = useRef<number>(Date.now());
+  const trackedSessionJobIdsRef = useRef<Set<string>>(
+    new Set(
+      (isFixture ? FIXTURE_JOBS.jobs : [])
+        .filter((j) => j.status === "RUNNING" || j.status === "QUEUED")
+        .map((j) => j.job_id),
+    ),
+  );
   const prevJobStatusesRef = useRef<Map<string, Job["status"]>>(
     new Map(
       (isFixture ? FIXTURE_JOBS.jobs : []).map((j) => [j.job_id, j.status]),
@@ -554,7 +635,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const loadEpisodeJ2BundleFromPc = useCallback(
     async (projectId: string, episodeId: string) => {
-      const [detail, story, refs, film, closure] = await Promise.all([
+      const [detail, story, refs, variantsRes, film, closure] = await Promise.all([
         fetchEpisodeDetail(projectId, episodeId),
         apiGetEpisodeStory(projectId, episodeId).catch(() => null),
         apiListEpisodeReferences(projectId, episodeId).catch(() => ({
@@ -562,12 +643,19 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           episode_id: episodeId,
           references: [],
         })),
+        apiListEpisodeReferenceVariants(projectId, episodeId).catch(() => ({
+          project_id: projectId,
+          episode_id: episodeId,
+          variants_dir_rel_path: "02_ASSETS_VISUELS/02a_REFERENCES",
+          variants: [],
+        })),
         apiFetchEpisodeFilmState(projectId, episodeId).catch(() => null),
         apiFetchEpisodeClosureState(projectId, episodeId).catch(() => null),
       ]);
       setEpisodeDetail(detail);
       setEpisodeStory(story);
       setEpisodeReferences(refs.references);
+      setEpisodeReferenceVariants(variantsRes.variants);
       setFilmState(film);
       setClosureState(closure);
       setLastBibleClosureResult(null);
@@ -603,6 +691,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodeDetail(null);
         setEpisodeStory(null);
         setEpisodeReferences([]);
+        setEpisodeReferenceVariants([]);
         setFilmState(null);
         setClosureState(null);
         setLastBibleClosureResult(null);
@@ -627,6 +716,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodeDetail(null);
         setEpisodeStory(null);
         setEpisodeReferences([]);
+        setEpisodeReferenceVariants([]);
         setFilmState(null);
         setClosureState(null);
         setLastBibleClosureResult(null);
@@ -668,6 +758,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setAtelierExports(null);
         setEpisodeStory(null);
         setEpisodeReferences([]);
+        setEpisodeReferenceVariants([]);
         setLastVoiceTest(null);
         if (!firstProj) {
           setEpisodesData(null);
@@ -727,6 +818,18 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         ]);
         setProjectsData(projRes);
         setPreflight(preflightRes);
+        sessionOpenedAtMsRef.current = Date.now();
+        prevJobStatusesRef.current = new Map(
+          jobsRes.jobs.map((j) => [j.job_id, j.status]),
+        );
+        for (const j of jobsRes.jobs) {
+          if (j.status === "FAILED") {
+            seenFailedJobIdsRef.current.add(j.job_id);
+          }
+          if (j.status === "RUNNING" || j.status === "QUEUED") {
+            trackedSessionJobIdsRef.current.add(j.job_id);
+          }
+        }
         setJobsData(jobsRes);
         if (sfxRes) {
           setSfxLibrary(sfxRes);
@@ -793,6 +896,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       exportsMap: Record<string, AtelierExportsListResponse>,
       storiesMap: Record<string, EpisodeStoryResponse>,
       refsMap: Record<string, EpisodeReference[]>,
+      variantsMap: Record<string, EpisodeReferenceVariant[]>,
       filmMap: Record<string, FilmStateResponse>,
       closureMap: Record<string, ClosureStateResponse>,
     ) => {
@@ -807,6 +911,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodeDetail(null);
         setEpisodeStory(null);
         setEpisodeReferences([]);
+        setEpisodeReferenceVariants([]);
         setFilmState(null);
         setClosureState(null);
         setLastBibleClosureResult(null);
@@ -824,6 +929,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setEpisodeDetail(firstEp ? detailsMap[firstEp] ?? null : null);
       setEpisodeStory(firstEp ? storiesMap[firstEp] ?? null : null);
       setEpisodeReferences(firstEp ? refsMap[firstEp] ?? [] : []);
+      setEpisodeReferenceVariants(firstEp ? variantsMap[firstEp] ?? [] : []);
       setFilmState(firstEp ? filmMap[firstEp] ?? null : null);
       setClosureState(firstEp ? closureMap[firstEp] ?? null : null);
       setLastBibleClosureResult(null);
@@ -849,6 +955,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           fixtureExportsMap,
           fixtureStoriesMap,
           fixtureRefsMap,
+          fixtureVariantsMap,
           fixtureFilmStatesMap,
           fixtureClosureStatesMap,
         );
@@ -873,6 +980,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setAtelierExports(null);
         setEpisodeStory(null);
         setEpisodeReferences([]);
+        setEpisodeReferenceVariants([]);
         setLastVoiceTest(null);
         const eps = snapshotToEpisodesResponse(driveSnapshot, projectId);
         setEpisodesData(eps);
@@ -903,6 +1011,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       fixtureFilmStatesMap,
       fixtureRefsMap,
       fixtureStoriesMap,
+      fixtureVariantsMap,
       isFixture,
       loadProjectBundleFromPc,
       projectsData?.projects,
@@ -920,6 +1029,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodeDetail(fixtureDetailsMap[episodeId] ?? null);
         setEpisodeStory(fixtureStoriesMap[episodeId] ?? null);
         setEpisodeReferences(fixtureRefsMap[episodeId] ?? []);
+        setEpisodeReferenceVariants(fixtureVariantsMap[episodeId] ?? []);
         setFilmState(fixtureFilmStatesMap[episodeId] ?? null);
         setClosureState(fixtureClosureStatesMap[episodeId] ?? null);
         return;
@@ -948,6 +1058,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setClosureState(null);
         setEpisodeStory(null);
         setEpisodeReferences([]);
+        setEpisodeReferenceVariants([]);
       }
     },
     [
@@ -958,6 +1069,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       fixtureFilmStatesMap,
       fixtureRefsMap,
       fixtureStoriesMap,
+      fixtureVariantsMap,
       isFixture,
       loadEpisodeJ2BundleFromPc,
       selectedProjectId,
@@ -1240,6 +1352,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           fixtureExportsMap,
           fixtureStoriesMap,
           fixtureRefsMap,
+          fixtureVariantsMap,
           fixtureFilmStatesMap,
           fixtureClosureStatesMap,
         );
@@ -1277,6 +1390,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       fixtureFilmStatesMap,
       fixtureRefsMap,
       fixtureStoriesMap,
+      fixtureVariantsMap,
       isFixture,
       loadProjectBundleFromPc,
       projectsData?.projects,
@@ -1362,6 +1476,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             fixtureExportsMap,
             fixtureStoriesMap,
             fixtureRefsMap,
+            fixtureVariantsMap,
             fixtureFilmStatesMap,
             fixtureClosureStatesMap,
           );
@@ -1604,6 +1719,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           fixtureExportsMap,
           fixtureStoriesMap,
           fixtureRefsMap,
+          fixtureVariantsMap,
           fixtureFilmStatesMap,
           fixtureClosureStatesMap,
         );
@@ -2334,10 +2450,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     if (!selectedProjectId || !selectedEpisodeId) {
       return;
     }
-    const [fresh, freshFilm, freshClosure] = await Promise.all([
+    const [fresh, freshFilm, freshClosure, freshVariants] = await Promise.all([
       fetchEpisodeDetail(selectedProjectId, selectedEpisodeId),
       apiFetchEpisodeFilmState(selectedProjectId, selectedEpisodeId).catch(() => null),
       apiFetchEpisodeClosureState(selectedProjectId, selectedEpisodeId).catch(() => null),
+      apiListEpisodeReferenceVariants(selectedProjectId, selectedEpisodeId).catch(() => null),
     ]);
     setEpisodeDetail(fresh);
     if (freshFilm) {
@@ -2345,6 +2462,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     }
     if (freshClosure) {
       setClosureState(freshClosure);
+    }
+    if (freshVariants) {
+      setEpisodeReferenceVariants(freshVariants.variants);
     }
   }, [selectedEpisodeId, selectedProjectId]);
 
@@ -2391,13 +2511,22 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const prevStatuses = prevJobStatusesRef.current;
     const seenFailed = seenFailedJobIdsRef.current;
+    const tracked = trackedSessionJobIdsRef.current;
     let newlyFailed: Job | null = null;
 
     for (const job of jobsData.jobs) {
+      if (job.status === "RUNNING" || job.status === "QUEUED") {
+        tracked.add(job.job_id);
+      }
       const prevStatus = prevStatuses.get(job.job_id);
       if (job.status === "FAILED" && prevStatus !== "FAILED" && !seenFailed.has(job.job_id)) {
         seenFailed.add(job.job_id);
-        if (!newlyFailed) {
+        const isCurrentSessionFailure = shouldSurfaceFailedJob(job, {
+          prevStatus,
+          wasTrackedInSession: tracked.has(job.job_id),
+          sessionOpenedAtMs: sessionOpenedAtMsRef.current,
+        });
+        if (isCurrentSessionFailure && !newlyFailed) {
           newlyFailed = job;
         }
       }
@@ -2437,6 +2566,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
       const now = new Date().toISOString();
       const jobId = `job_fixture_failed_${Date.now()}`;
+      trackedSessionJobIdsRef.current.add(jobId);
       const failedJob: Job = {
         job_id: jobId,
         action: input.action,
@@ -2959,11 +3089,20 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const regenerateKeyframeAction = useCallback(
     async (
       clipId: string,
-      payload: { description_fr?: string; prompt_image_en?: string; compile_fr_en?: boolean } = {},
+      payload: {
+        description_fr?: string;
+        prompt_image_en?: string;
+        compile_fr_en?: boolean;
+        count?: 1 | 2 | 3;
+      } = {},
     ): Promise<void> => {
       if (!selectedProjectId || !selectedEpisodeId) {
         return;
       }
+      const requestedCount =
+        typeof payload.count === "number" && payload.count >= 1 && payload.count <= 3
+          ? Math.round(payload.count)
+          : 1;
       if (isFixture) {
         const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
         if (!current) {
@@ -2979,36 +3118,42 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             total_versions: 0,
             versions: [],
           };
-          const nextVer = slot.total_versions + 1;
-          const svgUrl = createCinemaPlaceholderSvg(
-            `${p.clip_code} · Essai ${nextVer}`,
-            payload.description_fr ?? p.scene_id,
-            nextVer % 2 === 0 ? "#38BDF8" : "#F59E0B",
-          );
-          const newEntry = {
-            version: nextVer,
-            label: `Essai ${nextVer}`,
-            filename: `v00${nextVer}_${p.plan_id}.png`,
-            rel_path: `_versions/keyframes/${p.plan_id}/v00${nextVer}.png`,
-            sha256: `fixture-kf-${p.plan_id}-${nextVer}`,
-            size_bytes: 3600,
-            created_at: new Date().toISOString(),
-            metadata: { mock_ai: true },
-            media_url: svgUrl,
-          };
-          const nextVersions = [...slot.versions, newEntry];
+          const createdEntries = Array.from({ length: requestedCount }, (_, idx) => {
+            const nextVer = slot.total_versions + idx + 1;
+            const svgUrl = createCinemaPlaceholderSvg(
+              `${p.clip_code} · Essai ${nextVer}`,
+              payload.description_fr ?? p.scene_id,
+              nextVer % 2 === 0 ? "#38BDF8" : "#F59E0B",
+            );
+            return {
+              version: nextVer,
+              label: `Essai ${nextVer}`,
+              filename: `v00${nextVer}_${p.plan_id}.png`,
+              rel_path: `_versions/keyframes/${p.plan_id}/v00${nextVer}.png`,
+              sha256: `fixture-kf-${p.plan_id}-${nextVer}`,
+              size_bytes: 3600,
+              created_at: new Date().toISOString(),
+              metadata:
+                requestedCount > 1
+                  ? { mock_ai: true, batch_index: idx + 1, batch_count: requestedCount }
+                  : { mock_ai: true },
+              media_url: svgUrl,
+            };
+          });
+          const lastEntry = createdEntries[createdEntries.length - 1]!;
+          const nextVersions = [...slot.versions, ...createdEntries];
           return {
             ...p,
             has_keyframe: true,
-            keyframe_media_url: svgUrl,
+            keyframe_media_url: lastEntry.media_url,
             stale_rush: p.has_flow_rush ? true : p.stale_rush,
             versions: {
               ...p.versions,
               keyframe: {
-                active_version: nextVer,
+                active_version: lastEntry.version,
                 active_index: nextVersions.length - 1,
                 total_versions: nextVersions.length,
-                sha256: newEntry.sha256,
+                sha256: lastEntry.sha256,
                 versions: nextVersions,
               },
               voice: p.versions?.voice ?? {
@@ -3586,15 +3731,21 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           if (item.id !== sfxId) {
             return item;
           }
-          const famObj = sfxLibrary?.families.find((f) => f.id === item.family);
+          const famObj = sfxLibrary?.families.find(
+            (f) => f.id === item.family || f.name === item.family || f.family === item.family,
+          );
           let nextFilename = item.filename;
           let nextLabel = payload.label ?? item.label;
           let nextVariant = item.variant_index;
+          let nextMediaUrl = item.media_url;
+          let nextAudioRel = item.audio_rel_path;
           if (typeof payload.variant_index === "number" && famObj && famObj.items.length > 0) {
             nextVariant = Math.max(0, Math.min(payload.variant_index, famObj.items.length - 1));
             const chosen = famObj.items[nextVariant];
             if (chosen) {
               nextFilename = chosen.filename;
+              nextMediaUrl = chosen.media_url ?? item.media_url;
+              nextAudioRel = chosen.rel_path ?? item.audio_rel_path;
               if (!payload.label) {
                 nextLabel = chosen.title;
               }
@@ -3617,6 +3768,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             variant_index: nextVariant,
             filename: nextFilename,
             label: nextLabel,
+            audio_rel_path: nextAudioRel,
+            media_url: nextMediaUrl,
             removed: payload.removed ?? item.removed,
           };
         });
@@ -4121,6 +4274,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         }
         const motion = payload.motion ?? "zoom_in";
         const jobId = `job_fixture_kb_${Date.now()}`;
+        trackedSessionJobIdsRef.current.add(jobId);
         const now = new Date().toISOString();
         const runningJob: Job = {
           job_id: jobId,
@@ -4144,6 +4298,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             plan_id: plan.plan_id,
             clip_code: plan.clip_code,
             motion,
+            progress_pct: 45,
+            stage_label: "Rendu image animée 2D",
           },
         };
         setJobsData((prev) => ({ jobs: [runningJob, ...prev.jobs] }));
@@ -4247,6 +4403,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
 
       const job = await apiRenderClipKenBurns(selectedProjectId, selectedEpisodeId, clipId, payload);
+      trackedSessionJobIdsRef.current.add(job.job_id);
       setJobsData((prev) => ({ jobs: [job, ...prev.jobs.filter((j) => j.job_id !== job.job_id)] }));
       return job;
     },
@@ -4283,6 +4440,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
         const effectiveSide = payload.face_side ?? plan.face_side ?? "center";
         const jobId = `job_fixture_ls_${Date.now()}`;
+        trackedSessionJobIdsRef.current.add(jobId);
         const now = new Date().toISOString();
         const runningJob: Job = {
           job_id: jobId,
@@ -4306,6 +4464,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             episode_id: selectedEpisodeId,
             plan_id: plan.plan_id,
             clip_code: plan.clip_code,
+            progress_pct: 48,
+            stage_label: "Étape 12 / 25",
           },
         };
         setJobsData((prev) => ({ jobs: [runningJob, ...prev.jobs] }));
@@ -4437,6 +4597,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
 
       const job = await apiRunClipLipsync(selectedProjectId, selectedEpisodeId, clipId, payload);
+      trackedSessionJobIdsRef.current.add(job.job_id);
       setJobsData((prev) => ({ jobs: [job, ...prev.jobs.filter((j) => j.job_id !== job.job_id)] }));
       return job;
     },
@@ -4514,6 +4675,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         }
 
         const jobId = `job_fixture_ls_batch_${Date.now()}`;
+        trackedSessionJobIdsRef.current.add(jobId);
         const now = new Date().toISOString();
         const runningJob: Job = {
           job_id: jobId,
@@ -4538,6 +4700,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             target_count: targets.length,
             eligible_clip_codes: eligibleClipCodes,
             skipped_reasons: skippedReasons,
+            progress_pct: 40,
+            stage_label: `Synchronisation (1 / ${targets.length})`,
           },
         };
         setJobsData((prev) => ({ jobs: [runningJob, ...prev.jobs] }));
@@ -4669,6 +4833,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
 
       const job = await apiRunEpisodeLipsyncBatch(selectedProjectId, selectedEpisodeId, payload);
+      trackedSessionJobIdsRef.current.add(job.job_id);
       setJobsData((prev) => ({ jobs: [job, ...prev.jobs.filter((j) => j.job_id !== job.job_id)] }));
       return job;
     },
@@ -4820,6 +4985,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       if (isFixture) {
         const currentFilm = fixtureFilmStatesMap[selectedEpisodeId] ?? filmState;
         const jobId = `job_fixture_preview_${Date.now()}`;
+        trackedSessionJobIdsRef.current.add(jobId);
         const now = new Date().toISOString();
         const runningJob: Job = {
           job_id: jobId,
@@ -4836,7 +5002,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           next_line: 1,
           result: null,
           error: null,
-          metadata: { project_id: selectedProjectId, episode_id: selectedEpisodeId, apercu: true },
+          metadata: {
+            project_id: selectedProjectId,
+            episode_id: selectedEpisodeId,
+            apercu: true,
+            progress_pct: 55,
+            stage_label: "Assemblage des scènes",
+          },
         };
         setJobsData((prev) => ({ jobs: [runningJob, ...prev.jobs] }));
 
@@ -4888,6 +5060,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
 
       const job = await apiStartRenderPreview(selectedProjectId, selectedEpisodeId, payload);
+      trackedSessionJobIdsRef.current.add(job.job_id);
       setJobsData((prev) => ({ jobs: [job, ...prev.jobs.filter((j) => j.job_id !== job.job_id)] }));
       return job;
     },
@@ -4918,6 +5091,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         }
 
         const jobId = `job_fixture_final_${Date.now()}`;
+        trackedSessionJobIdsRef.current.add(jobId);
         const now = new Date().toISOString();
         const runningJob: Job = {
           job_id: jobId,
@@ -4934,7 +5108,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           next_line: 1,
           result: null,
           error: null,
-          metadata: { project_id: selectedProjectId, episode_id: selectedEpisodeId, apercu: false },
+          metadata: {
+            project_id: selectedProjectId,
+            episode_id: selectedEpisodeId,
+            apercu: false,
+            progress_pct: 62,
+            stage_label: "Mixage audio et encodage final",
+          },
         };
         setJobsData((prev) => ({ jobs: [runningJob, ...prev.jobs] }));
 
@@ -5014,6 +5194,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
       try {
         const job = await apiStartRenderFinal(selectedProjectId, selectedEpisodeId, payload);
+        trackedSessionJobIdsRef.current.add(job.job_id);
         setJobsData((prev) => ({ jobs: [job, ...prev.jobs.filter((j) => j.job_id !== job.job_id)] }));
         return job;
       } catch (err) {
@@ -5383,6 +5564,661 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     ],
   );
 
+  // --- J5.5b: Niveau 2 (Raccord 1 clic, Rognage chirurgical, Retouche Mix & Match, Variantes d'état) ---
+
+  const extractKeyframeFromPreviousClipAction = useCallback(
+    async (clipId: string): Promise<ExtractKeyframeFromPreviousResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const targetIdx = current.plans.findIndex(
+          (p) => p.plan_id === clipId || p.clip_code === clipId,
+        );
+        if (targetIdx < 0) {
+          return null;
+        }
+        const targetPlan = current.plans[targetIdx]!;
+        let prevPlan: EpisodePlan | null = null;
+        for (let i = targetIdx - 1; i >= 0; i -= 1) {
+          const cand = current.plans[i];
+          if (cand && !cand.is_cut) {
+            prevPlan = cand;
+            break;
+          }
+        }
+        if (!prevPlan) {
+          throw new KeyframeContinuityConflictError(
+            `Aucun clip actif précédent dans la timeline avant ${targetPlan.clip_code} : raccord 1 clic impossible.`,
+            "conflict",
+          );
+        }
+        if (!prevPlan.has_flow_rush && !prevPlan.has_lipsync) {
+          throw new KeyframeContinuityConflictError(
+            `Aucune vidéo active disponible sur le clip précédent ${prevPlan.clip_code} pour le raccord 1 clic.`,
+            "conflict",
+          );
+        }
+        const srcVideoRel =
+          (prevPlan.has_lipsync && !prevPlan.stale_lipsync && prevPlan.lipsync_rel_path) ||
+          prevPlan.flow_rush_rel_path ||
+          prevPlan.lipsync_rel_path ||
+          `05_VIDEOS_GENEREES/${prevPlan.clip_code}_${prevPlan.plan_id}_flow.mp4`;
+        const srcVideoKind =
+          prevPlan.has_lipsync && !prevPlan.stale_lipsync ? "lipsync" : "rush";
+
+        const slot = targetPlan.versions?.keyframe ?? {
+          active_version: 0,
+          active_index: 0,
+          total_versions: 0,
+          versions: [],
+        };
+        const nextVer = slot.total_versions + 1;
+        const svgUrl = createCinemaPlaceholderSvg(
+          `${targetPlan.clip_code} · Raccord ${prevPlan.clip_code}`,
+          `Dernière image de ${prevPlan.clip_code}`,
+          "#34D399",
+        );
+        const newEntry = {
+          version: nextVer,
+          label: `Raccord ${prevPlan.clip_code}`,
+          filename: `v00${nextVer}_${targetPlan.plan_id}_raccord.png`,
+          rel_path: `_versions/keyframes/${targetPlan.plan_id}/v00${nextVer}.png`,
+          sha256: `fixture-kf-raccord-${targetPlan.plan_id}-${nextVer}`,
+          size_bytes: 3900,
+          created_at: new Date().toISOString(),
+          metadata: {
+            source: "from_previous_clip",
+            previous_plan_id: prevPlan.plan_id,
+            previous_clip_code: prevPlan.clip_code,
+          },
+          media_url: svgUrl,
+        };
+        const nextVersions = [...slot.versions, newEntry];
+        const nextKfSlot = {
+          active_version: nextVer,
+          active_index: nextVersions.length - 1,
+          total_versions: nextVersions.length,
+          sha256: newEntry.sha256,
+          versions: nextVersions,
+        };
+        const nextKeyRel =
+          targetPlan.keyframe_rel_path ??
+          `02_ASSETS_VISUELS/02b_KEYFRAMES/${targetPlan.plan_id}_keyframe.png`;
+
+        let updatedClip: EpisodePlan | null = null;
+        let staleRushFlag = targetPlan.stale_rush;
+        const nextPlans = current.plans.map((p) => {
+          if (p.plan_id !== targetPlan.plan_id) {
+            return p;
+          }
+          staleRushFlag = p.has_flow_rush ? true : p.stale_rush;
+          const nextPlan: EpisodePlan = {
+            ...p,
+            has_keyframe: true,
+            keyframe_rel_path: nextKeyRel,
+            keyframe_media_url: svgUrl,
+            stale_rush: staleRushFlag,
+            versions: {
+              ...p.versions,
+              keyframe: nextKfSlot,
+              voice: p.versions?.voice ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+            },
+          };
+          updatedClip = nextPlan;
+          return nextPlan;
+        });
+        commitFixtureDetail(selectedEpisodeId, { ...current, plans: nextPlans });
+        return {
+          extracted: true,
+          project_id: selectedProjectId,
+          episode_id: selectedEpisodeId,
+          plan_id: targetPlan.plan_id,
+          clip_code: targetPlan.clip_code,
+          previous_plan_id: prevPlan.plan_id,
+          previous_clip_code: prevPlan.clip_code,
+          source_video_rel_path: srcVideoRel,
+          source_video_kind: srcVideoKind,
+          keyframe_rel_path: nextKeyRel,
+          keyframe_media_url: svgUrl,
+          stale_rush: staleRushFlag,
+          version: nextVer,
+          sha256: newEntry.sha256,
+          versions: nextKfSlot,
+          clip: updatedClip,
+        };
+      }
+
+      const res = await apiExtractKeyframeFromPreviousClip(
+        selectedProjectId,
+        selectedEpisodeId,
+        clipId,
+      );
+      await refreshDetailFromPc();
+      return res;
+    },
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
+  );
+
+  const trimClipVideoAction = useCallback(
+    async (
+      clipId: string,
+      payload: TrimClipVideoPayload,
+    ): Promise<ClipVideoTrimResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const targetPlan = current.plans.find(
+          (p) => p.plan_id === clipId || p.clip_code === clipId,
+        );
+        if (!targetPlan) {
+          return null;
+        }
+        if (!targetPlan.has_flow_rush || !targetPlan.flow_rush_rel_path) {
+          throw new CompanionHttpError(
+            409,
+            `Aucune vidéo brute disponible sur ${targetPlan.clip_code} pour le rognage.`,
+            "conflict",
+          );
+        }
+        const rushSlot = targetPlan.versions?.rush ?? {
+          active_version: 1,
+          active_index: 0,
+          total_versions: 1,
+          versions: [
+            {
+              version: 1,
+              label: `Google Flow · ${formatShortTimestampFr()}`,
+              filename: `v001_${targetPlan.plan_id}.mp4`,
+              rel_path: `_versions/rushes/${targetPlan.plan_id}/v001.mp4`,
+              sha256: `fixture-rush-${targetPlan.plan_id}-v1`,
+              size_bytes: 1840000,
+              created_at: new Date().toISOString(),
+              metadata: {
+                source: "inbox",
+                duration_sec:
+                  targetPlan.duree_rush_reelle_sec ??
+                  targetPlan.duree_cible_sec ??
+                  targetPlan.duree_estimee_sec,
+              },
+            },
+          ],
+        };
+        const rawEntry =
+          rushSlot.versions.find((v) => v.metadata?.source !== "video_trim") ??
+          rushSlot.versions[0]!;
+        const rawDurationMeta = rawEntry.metadata?.duration_sec;
+        const sourceDuration =
+          typeof rawDurationMeta === "number" && rawDurationMeta > 0
+            ? rawDurationMeta
+            : targetPlan.duree_rush_reelle_sec ??
+              targetPlan.duree_cible_sec ??
+              targetPlan.duree_estimee_sec;
+
+        const isReset = "reset" in payload && payload.reset === true;
+        let nextRushSlot = rushSlot;
+        let nextTrimStart: number | null = null;
+        let nextTrimEnd: number | null = null;
+        let nextDur = sourceDuration;
+        let activeVersionNum = rawEntry.version;
+        let activeSha = rawEntry.sha256;
+
+        if ("reset" in payload && payload.reset === true) {
+          const rawIdx = Math.max(
+            0,
+            rushSlot.versions.findIndex((v) => v.version === rawEntry.version),
+          );
+          nextRushSlot = {
+            ...rushSlot,
+            active_version: rawEntry.version,
+            active_index: rawIdx,
+            sha256: rawEntry.sha256,
+          };
+        } else {
+          const trimPayload = payload as { trim_start_sec: number; trim_end_sec: number };
+          const start = Number(trimPayload.trim_start_sec);
+          const end = Number(trimPayload.trim_end_sec);
+          if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= end) {
+            throw new CompanionHttpError(
+              400,
+              "Les bornes de rognage doivent respecter 0 ≤ Début < Fin.",
+              "validation_error",
+            );
+          }
+          if (end - start < 0.5 - 1e-6) {
+            throw new CompanionHttpError(
+              400,
+              "La durée résultante du rognage doit être d'au moins 0,5 s.",
+              "validation_error",
+            );
+          }
+          if (end > sourceDuration + 1e-6) {
+            throw new CompanionHttpError(
+              400,
+              `La borne de fin (${end.toFixed(1)} s) dépasse la durée de la prise (${sourceDuration.toFixed(1)} s).`,
+              "validation_error",
+            );
+          }
+          const startR = Number(start.toFixed(3));
+          const endR = Number(Math.min(end, sourceDuration).toFixed(3));
+          const trimmedDur = Number(Math.max(0.5, endR - startR).toFixed(3));
+          const nextVer = rushSlot.total_versions + 1;
+          const trimEntry = {
+            version: nextVer,
+            label: `Rogné (${startR.toFixed(1)}s–${endR.toFixed(1)}s)`,
+            filename: `v00${nextVer}_${targetPlan.plan_id}_trim.mp4`,
+            rel_path: `_versions/rushes/${targetPlan.plan_id}/v00${nextVer}.mp4`,
+            sha256: `fixture-trim-${targetPlan.plan_id}-${nextVer}`,
+            size_bytes: 1240000,
+            created_at: new Date().toISOString(),
+            metadata: {
+              source: "video_trim",
+              raw_version: rawEntry.version,
+              trim_start_sec: startR,
+              trim_end_sec: endR,
+              source_duration_sec: sourceDuration,
+              duration_sec: trimmedDur,
+            },
+          };
+          const nextVersions = [...rushSlot.versions, trimEntry];
+          nextRushSlot = {
+            active_version: nextVer,
+            active_index: nextVersions.length - 1,
+            total_versions: nextVersions.length,
+            sha256: trimEntry.sha256,
+            versions: nextVersions,
+          };
+          nextTrimStart = startR;
+          nextTrimEnd = endR;
+          nextDur = trimmedDur;
+          activeVersionNum = nextVer;
+          activeSha = trimEntry.sha256;
+        }
+
+        let updatedClip: EpisodePlan | null = null;
+        let staleLipsyncFlag = targetPlan.stale_lipsync;
+        const nextPlans = current.plans.map((p) => {
+          if (p.plan_id !== targetPlan.plan_id) {
+            return p;
+          }
+          const nextFit = computeFixtureVoiceFit({
+            niveau_fabrication: p.niveau_fabrication,
+            duree_rush_reelle_sec: nextDur,
+            duree_cible_sec: p.duree_cible_sec,
+            palier_flow_sec: p.palier_flow_sec,
+            duree_estimee_sec: p.duree_estimee_sec,
+            duree_audio_reelle_sec: p.duree_audio_reelle_sec,
+            dialogue: p.dialogue,
+            voix_off: p.voix_off,
+            dialogues: p.dialogues,
+          });
+          staleLipsyncFlag =
+            p.lipsync_required && p.has_lipsync ? true : p.stale_lipsync;
+          const nextPlan: EpisodePlan = {
+            ...p,
+            trim_start_sec: nextTrimStart,
+            trim_end_sec: nextTrimEnd,
+            duree_rush_reelle_sec: nextDur,
+            voice_fit: nextFit,
+            stale_rush: false,
+            stale_lipsync: staleLipsyncFlag,
+            versions: {
+              keyframe: p.versions?.keyframe ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+              voice: p.versions?.voice ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+              rush: nextRushSlot,
+              lipsync: p.versions?.lipsync ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+            },
+          };
+          updatedClip = nextPlan;
+          return nextPlan;
+        });
+        commitFixtureDetail(selectedEpisodeId, { ...current, plans: nextPlans });
+        return {
+          trimmed: !isReset,
+          reset: isReset,
+          project_id: selectedProjectId,
+          episode_id: selectedEpisodeId,
+          plan_id: targetPlan.plan_id,
+          clip_code: targetPlan.clip_code,
+          trim_start_sec: nextTrimStart,
+          trim_end_sec: nextTrimEnd,
+          raw_version: rawEntry.version,
+          source_duration_sec: sourceDuration,
+          duration_sec: nextDur,
+          fps: 25,
+          codec: "mock",
+          rush_rel_path: targetPlan.flow_rush_rel_path,
+          video_source_url: targetPlan.flow_rush_rel_path,
+          stale_lipsync: staleLipsyncFlag,
+          version: activeVersionNum,
+          sha256: activeSha,
+          versions: nextRushSlot,
+          clip: updatedClip,
+        };
+      }
+
+      const res = await apiTrimClipVideo(
+        selectedProjectId,
+        selectedEpisodeId,
+        clipId,
+        payload,
+      );
+      await refreshDetailFromPc();
+      return res;
+    },
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
+  );
+
+  const retouchClipKeyframeAction = useCallback(
+    async (
+      clipId: string,
+      payload: RetouchClipKeyframePayload,
+    ): Promise<ImageRetouchResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const instructionFr = payload.instruction_fr.trim();
+        if (!instructionFr) {
+          throw new CompanionHttpError(
+            400,
+            "Indiquez une consigne de retouche en français.",
+            "validation_error",
+          );
+        }
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const targetPlan = current.plans.find(
+          (p) => p.plan_id === clipId || p.clip_code === clipId,
+        );
+        if (!targetPlan) {
+          return null;
+        }
+        if (!targetPlan.has_keyframe) {
+          throw new CompanionHttpError(
+            409,
+            "Générez d'abord une image clé avant d'appliquer une retouche.",
+            "conflict",
+          );
+        }
+        const slot = targetPlan.versions?.keyframe ?? {
+          active_version: 0,
+          active_index: 0,
+          total_versions: 0,
+          versions: [],
+        };
+        const nextVer = slot.total_versions + 1;
+        const svgUrl = createCinemaPlaceholderSvg(
+          `${targetPlan.clip_code} · Retouche v${nextVer}`,
+          instructionFr.slice(0, 40),
+          "#A78BFA",
+        );
+        const refPaths = payload.reference_paths ?? [];
+        const preserveComposition = payload.preserve_composition ?? true;
+        const modelName = payload.model ?? "gemini-nano-banana-3";
+        const newEntry = {
+          version: nextVer,
+          label: `Retouche (${modelName})`,
+          filename: `v00${nextVer}_${targetPlan.plan_id}_retouch.png`,
+          rel_path: `_versions/keyframes/${targetPlan.plan_id}/v00${nextVer}.png`,
+          sha256: `fixture-kf-retouch-${targetPlan.plan_id}-${nextVer}`,
+          size_bytes: 4100,
+          created_at: new Date().toISOString(),
+          metadata: {
+            source: "image_retouch",
+            instruction_fr: instructionFr,
+            reference_paths: refPaths,
+            preserve_composition: preserveComposition,
+            model: modelName,
+          },
+          media_url: svgUrl,
+        };
+        const nextVersions = [...slot.versions, newEntry];
+        const nextKfSlot = {
+          active_version: nextVer,
+          active_index: nextVersions.length - 1,
+          total_versions: nextVersions.length,
+          sha256: newEntry.sha256,
+          versions: nextVersions,
+        };
+        const nextKeyRel =
+          targetPlan.keyframe_rel_path ??
+          `02_ASSETS_VISUELS/02b_KEYFRAMES/${targetPlan.plan_id}_keyframe.png`;
+
+        let staleRushResult = targetPlan.stale_rush;
+        const nextPlans = current.plans.map((p) => {
+          if (p.plan_id !== targetPlan.plan_id) {
+            return p;
+          }
+          staleRushResult = p.has_flow_rush ? true : p.stale_rush;
+          return {
+            ...p,
+            has_keyframe: true,
+            keyframe_rel_path: nextKeyRel,
+            keyframe_media_url: svgUrl,
+            stale_rush: staleRushResult,
+            versions: {
+              ...p.versions,
+              keyframe: nextKfSlot,
+              voice: p.versions?.voice ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+            },
+          };
+        });
+        commitFixtureDetail(selectedEpisodeId, { ...current, plans: nextPlans });
+        return {
+          retouched: true,
+          project_id: selectedProjectId,
+          episode_id: selectedEpisodeId,
+          plan_id: targetPlan.plan_id,
+          clip_code: targetPlan.clip_code,
+          model: modelName,
+          provider: "mock",
+          instruction_fr: instructionFr,
+          instruction_en:
+            payload.instruction_en?.trim() ||
+            compileFixtureFrToEn(instructionFr, "", "image").prompt_en,
+          preserve_composition: preserveComposition,
+          reference_paths: refPaths,
+          keyframe_rel_path: nextKeyRel,
+          keyframe_media_url: svgUrl,
+          stale_rush: staleRushResult,
+          version: nextVer,
+          sha256: newEntry.sha256,
+          versions: nextKfSlot,
+        };
+      }
+
+      const res = await apiRetouchClipKeyframe(
+        selectedProjectId,
+        selectedEpisodeId,
+        clipId,
+        payload,
+      );
+      await refreshDetailFromPc();
+      return res;
+    },
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
+  );
+
+  const refreshEpisodeReferenceVariantsAction = useCallback(
+    async (character?: string): Promise<EpisodeReferenceVariant[]> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return [];
+      }
+      if (isFixture) {
+        const existing = fixtureVariantsMap[selectedEpisodeId] ?? [];
+        const filtered = character?.trim()
+          ? existing.filter(
+              (v) => v.character_name.toLowerCase() === character.trim().toLowerCase(),
+            )
+          : existing;
+        setEpisodeReferenceVariants(existing);
+        return filtered;
+      }
+      const res = await apiListEpisodeReferenceVariants(
+        selectedProjectId,
+        selectedEpisodeId,
+        character,
+      );
+      if (!character?.trim()) {
+        setEpisodeReferenceVariants(res.variants);
+      }
+      return res.variants;
+    },
+    [fixtureVariantsMap, isFixture, selectedEpisodeId, selectedProjectId],
+  );
+
+  const createEpisodeReferenceVariantAction = useCallback(
+    async (
+      payload: CreateEpisodeReferenceVariantPayload,
+    ): Promise<EpisodeReferenceVariant | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const normalizeSlug = (raw: string): string =>
+          raw
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/^REF_PERSO_/i, "")
+            .trim()
+            .replace(/[^A-Za-z0-9_]+/g, "_")
+            .replace(/_{2,}/g, "_")
+            .replace(/^_+|_+$/g, "");
+        const charName = normalizeSlug(payload.character);
+        const varSlug = normalizeSlug(payload.variant);
+        if (!charName || !varSlug) {
+          throw new CompanionHttpError(
+            400,
+            "Indiquez un personnage et un nom de variante valides.",
+            "validation_error",
+          );
+        }
+        const refId = `REF_PERSO_${charName}__${varSlug}`;
+        const filename = `${refId}.png`;
+        const relPath = `02_ASSETS_VISUELS/02a_REFERENCES/${filename}`;
+        const existingList = fixtureVariantsMap[selectedEpisodeId] ?? [];
+        const prevItem = existingList.find((v) => v.ref_id === refId);
+        const nextVer = (prevItem?.total_versions ?? 0) + 1;
+        const svgUrl = createCinemaPlaceholderSvg(
+          `${charName} · ${varSlug}`,
+          payload.description_fr?.trim() || "Variante propre à cet épisode",
+          "#A78BFA",
+        );
+        const verEntry = {
+          version: nextVer,
+          label: `Variante ${varSlug}`,
+          filename: `v00${nextVer}_${refId}.png`,
+          rel_path: `_versions/references/${refId}/v00${nextVer}.png`,
+          sha256: `fixture-variant-${refId}-v${nextVer}`,
+          size_bytes: 14800,
+          created_at: new Date().toISOString(),
+          metadata: {
+            character_name: charName,
+            variant: varSlug,
+            description_fr: payload.description_fr ?? "",
+            mock_ai: true,
+          },
+          media_url: svgUrl,
+        };
+        const nextVariant: EpisodeReferenceVariant = {
+          ref_id: refId,
+          base_ref_id: `REF_PERSO_${charName}`,
+          character_name: charName,
+          variant: varSlug,
+          filename,
+          rel_path: relPath,
+          media_url: svgUrl,
+          sha256: verEntry.sha256,
+          active_version: nextVer,
+          total_versions: nextVer,
+          versions: [...(prevItem?.versions ?? []), verEntry],
+        };
+        const nextList = prevItem
+          ? existingList.map((v) => (v.ref_id === refId ? nextVariant : v))
+          : [...existingList, nextVariant];
+        setFixtureVariantsMap((prev) => ({ ...prev, [selectedEpisodeId]: nextList }));
+        setEpisodeReferenceVariants(nextList);
+        return nextVariant;
+      }
+
+      const created = await apiCreateEpisodeReferenceVariant(
+        selectedProjectId,
+        selectedEpisodeId,
+        payload,
+      );
+      await refreshEpisodeReferenceVariantsAction();
+      return created.variant_entry ?? created;
+    },
+    [
+      fixtureVariantsMap,
+      isFixture,
+      refreshEpisodeReferenceVariantsAction,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
+  );
+
   const projects = projectsData?.projects ?? [];
   const selectedProject =
     projects.find((p) => p.project_id === selectedProjectId) ?? null;
@@ -5408,6 +6244,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     atelierExports,
     episodeStory,
     episodeReferences,
+    episodeReferenceVariants,
     lastVoiceTest,
     validatedDraftBanner,
     dismissValidatedDraftBanner,
@@ -5459,6 +6296,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     restoreClipAction,
     regenerateKeyframeAction,
     selectKeyframeVersionAction,
+    extractKeyframeFromPreviousClipAction,
+    trimClipVideoAction,
+    retouchClipKeyframeAction,
+    refreshEpisodeReferenceVariantsAction,
+    createEpisodeReferenceVariantAction,
     regenerateVoiceAction,
     selectVoiceVersionAction,
     duplicateEpisodeAction,

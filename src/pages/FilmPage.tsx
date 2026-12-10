@@ -1,4 +1,4 @@
-import { Eye } from "lucide-react";
+import { Eye, X } from "lucide-react";
 import { AsyncStateView } from "../components/AsyncStateView";
 import { FilmAssemblySection } from "../components/film/FilmAssemblySection";
 import { FilmClosureSection } from "../components/film/FilmClosureSection";
@@ -14,6 +14,8 @@ export function FilmPage() {
     closureState,
     lastBibleClosureResult,
     lastRenderBlockedError,
+    lastFailedJobAlert,
+    dismissFailedJobAlert,
     jobs,
     setSettingsOpen,
     startRenderPreviewAction,
@@ -77,6 +79,26 @@ export function FilmPage() {
             </article>
           ) : (
             <>
+              {lastFailedJobAlert && (
+                <div
+                  role="alert"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#FB7185] bg-[#261318] px-4 py-2.5 text-xs text-[#FB7185]"
+                >
+                  <p className="font-semibold">
+                    {lastFailedJobAlert.clipCode ? `${lastFailedJobAlert.clipCode} — ` : ""}
+                    {lastFailedJobAlert.message}
+                  </p>
+                  <button
+                    type="button"
+                    aria-label="Fermer l'alerte d'erreur"
+                    onClick={dismissFailedJobAlert}
+                    className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded border border-[#FB7185]/60 px-2.5 font-bold text-[#FB7185] hover:bg-[#3A1B22] md:h-7 md:min-h-0 md:min-w-0"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Fermer</span>
+                  </button>
+                </div>
+              )}
               <FilmAssemblySection
                 filmState={filmState}
                 jobs={jobs}

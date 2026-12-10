@@ -39,10 +39,12 @@ const EXPECTED_CONTRACT_KEYS = [
   "closure_state",
   "closure_result",
   "cleanup_result",
+  "clip_video_trim",
+  "image_retouch",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 30 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 32 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -143,6 +145,21 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsed.cleanup_result.remaining_temp_inventory.file_count).toBeLessThan(
       parsed.closure_state.temp_inventory.file_count,
     );
+
+    // J5.5a contract invariants
+    expect(parsed.clip_video_trim.trimmed).toBe(true);
+    expect(parsed.clip_video_trim.reset).toBe(false);
+    expect(parsed.clip_video_trim.trim_start_sec).toBe(1);
+    expect(parsed.clip_video_trim.trim_end_sec).toBe(4.5);
+    expect(parsed.clip_video_trim.duration_sec).toBe(3.5);
+    expect(parsed.clip_video_trim.clip?.trim_start_sec).toBe(1);
+    expect(parsed.clip_video_trim.clip?.trim_end_sec).toBe(4.5);
+    expect(parsed.clip_video_trim.versions.total_versions).toBe(2);
+
+    expect(parsed.image_retouch.retouched).toBe(true);
+    expect(parsed.image_retouch.preserve_composition).toBe(true);
+    expect(parsed.image_retouch.reference_paths.length).toBeGreaterThanOrEqual(1);
+    expect(parsed.image_retouch.versions.total_versions).toBe(2);
   });
 
   it("executes live python -m companion.contract_dump when Hub companion is present locally", () => {
