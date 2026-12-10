@@ -8,6 +8,116 @@ interface VoiceTestPanelProps {
   readOnly: boolean;
 }
 
+export interface DraftSpeechVoiceLike {
+  name: string;
+  lang: string;
+}
+
+export interface DraftSpeechProfile<T extends DraftSpeechVoiceLike = DraftSpeechVoiceLike> {
+  voice: T | null;
+  pitch: number;
+  rate: number;
+}
+
+const FEMALE_VOICE_HINTS = [
+  "hortense",
+  "julie",
+  "denise",
+  "celine",
+  "céline",
+  "amelie",
+  "amélie",
+  "audrey",
+  "aurelie",
+  "aurélie",
+  "virginie",
+  "marie",
+  "claire",
+  "elise",
+  "élise",
+  "vivienne",
+  "sylvie",
+  "brigitte",
+  "female",
+  "femme",
+];
+
+const MALE_VOICE_HINTS = [
+  "paul",
+  "henri",
+  "claude",
+  "thomas",
+  "nicolas",
+  "daniel",
+  "alain",
+  "antoine",
+  "remy",
+  "rémy",
+  "jerome",
+  "jérôme",
+  "mathieu",
+  "male",
+  "homme",
+];
+
+function cleanVoiceName(raw: unknown): string {
+  if (typeof raw !== "string") {
+    return "Charon";
+  }
+  const stripped = raw.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+  return stripped || "Charon";
+}
+
+function stableHash(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+export function selectDraftSpeechProfile<T extends DraftSpeechVoiceLike>(
+  speaker: string,
+  gender: string | null | undefined,
+  speakerIndex: number,
+  availableVoices: readonly T[],
+): DraftSpeechProfile<T> {
+  const frVoices = availableVoices.filter((v) =>
+    v.lang.toLowerCase().startsWith("fr"),
+  );
+  const pool = frVoices.length > 0 ? frVoices : availableVoices;
+  const g = (gender ?? "").toLowerCase();
+  const isFemale = g.includes("femme") || g.includes("female") || g === "f";
+  const isMale = g.includes("homme") || g.includes("male") || g === "m";
+
+  let chosenVoice: T | null = null;
+  if (pool.length > 0) {
+    const gendered = isFemale
+      ? pool.filter((v) =>
+          FEMALE_VOICE_HINTS.some((hint) => v.name.toLowerCase().includes(hint)),
+        )
+      : isMale
+        ? pool.filter((v) =>
+            MALE_VOICE_HINTS.some((hint) => v.name.toLowerCase().includes(hint)),
+          )
+        : [];
+    const candidatePool = gendered.length > 0 ? gendered : pool;
+    const idx = Math.abs(speakerIndex) % candidatePool.length;
+    chosenVoice = candidatePool[idx] ?? pool[0] ?? null;
+  }
+
+  const hash = stableHash(speaker);
+  const pitchSteps = [-0.04, 0, 0.04, 0.08];
+  const rateSteps = [0.95, 0.99, 1.02, 1.05];
+  const pitchOffset = pitchSteps[hash % pitchSteps.length] ?? 0;
+  const basePitch = isFemale ? 1.08 : isMale ? 0.90 : 0.96;
+  const pitch = Number(Math.max(0.75, Math.min(1.35, basePitch + pitchOffset)).toFixed(2));
+  const rate = rateSteps[(hash >>> 3) % rateSteps.length] ?? 1.0;
+
+  return { voice: chosenVoice, pitch, rate };
+}
+
 export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
   const {
     selectedProject,
@@ -22,12 +132,14 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
     const mapped = entries.map(([key, val]) => {
       const info =
         typeof val === "object" && val !== null ? (val as Record<string, unknown>) : {};
-      const cleanName = key.replace(/^REF_PERSO_/, "");
-      const voiceName = String(info.nom_voix ?? info.voice_id ?? "Charon");
+      const cleanName = key.replace(/^REF_PERSO_/, "").replace(/_/g, " ");
+      const voiceName = cleanVoiceName(info.nom_voix ?? info.voice_id ?? val);
+      const gender = typeof info.genre === "string" ? info.genre : null;
       return {
         speaker: key,
         label: `${cleanName} (${voiceName})`,
         voice: voiceName,
+        gender,
       };
     });
     if (!mapped.some((m) => m.speaker === "NARRATEUR")) {
@@ -35,6 +147,7 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
         speaker: "NARRATEUR",
         label: "Narrateur (Charon)",
         voice: "Charon",
+        gender: "homme",
       });
     }
     return mapped;
@@ -46,6 +159,12 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
   const [sampleText, setSampleText] = useState(
     "La brume s'étend sur les galets noirs, immobile et froide.",
   );
+  const [browserVoices, setBrowserVoices] = useState<SpeechSynthesisVoice[]>(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      return window.speechSynthesis.getVoices();
+    }
+    return [];
+  });
   const [isSpeakingBrowser, setSpeakingBrowser] = useState(false);
   const [browserSpeechNote, setBrowserSpeechNote] = useState<string | null>(null);
   const [isGeneratingGemini, setGeneratingGemini] = useState(false);
@@ -58,10 +177,25 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
   }, [selectedSpeaker, speakerOptions]);
 
   useEffect(() => {
-    return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+    const synth = window.speechSynthesis;
+    const syncVoices = () => {
+      const list = synth.getVoices();
+      if (list.length > 0) {
+        setBrowserVoices(list);
       }
+    };
+    syncVoices();
+    if (typeof synth.addEventListener === "function") {
+      synth.addEventListener("voiceschanged", syncVoices);
+    }
+    return () => {
+      if (typeof synth.removeEventListener === "function") {
+        synth.removeEventListener("voiceschanged", syncVoices);
+      }
+      synth.cancel();
     };
   }, []);
 
@@ -69,8 +203,11 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
     return null;
   }
 
-  const chosenOption =
-    speakerOptions.find((o) => o.speaker === selectedSpeaker) ?? speakerOptions[0];
+  const chosenIndex = Math.max(
+    0,
+    speakerOptions.findIndex((o) => o.speaker === selectedSpeaker),
+  );
+  const chosenOption = speakerOptions[chosenIndex] ?? speakerOptions[0];
 
   const handleBrowserDraftListen = () => {
     setBrowserSpeechNote(null);
@@ -92,10 +229,23 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
     }
 
     window.speechSynthesis.cancel();
+    const availableVoices =
+      browserVoices.length > 0 ? browserVoices : window.speechSynthesis.getVoices();
+    const profile = selectDraftSpeechProfile(
+      selectedSpeaker,
+      chosenOption?.gender,
+      chosenIndex,
+      availableVoices,
+    );
     const utterance = new window.SpeechSynthesisUtterance(
       sampleText.trim() || "Test de lecture vocale en français.",
     );
     utterance.lang = "fr-FR";
+    if (profile.voice) {
+      utterance.voice = profile.voice;
+    }
+    utterance.pitch = profile.pitch;
+    utterance.rate = profile.rate;
     utterance.onend = () => setSpeakingBrowser(false);
     utterance.onerror = () => {
       setSpeakingBrowser(false);
@@ -216,6 +366,11 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
         )}
       </div>
 
+      <p className="mt-2 text-[11px] text-[#949494]">
+        « Écoute brouillon » utilise la voix synthétique du navigateur pour tester le rythme ; «
+        Générer un essai voix finale (Gemini) » produit la vraie voix du casting.
+      </p>
+
       {browserSpeechNote && (
         <p role="status" className="mt-2.5 text-xs text-[#A3A3AD]">
           {browserSpeechNote}
@@ -231,8 +386,9 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
       {lastVoiceTest && (
         <div className="mt-4">
           <MediaAudioPreview
+            key={resolvedAudioUrl ?? lastVoiceTest.sha256}
             src={resolvedAudioUrl}
-            label={`Essai voix finale · ${lastVoiceTest.speaker} (${lastVoiceTest.voice})`}
+            label={`Essai voix finale · ${lastVoiceTest.speaker} (${lastVoiceTest.voice_label ?? lastVoiceTest.voice})`}
           />
         </div>
       )}

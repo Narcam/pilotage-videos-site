@@ -263,16 +263,27 @@ function defaultFailedJobMessageFr(action?: string): string {
 }
 
 const SHELL_TOKEN_REGEX = /\bpower[s]hell\b/gi;
+const ANSI_CSI_REGEX = /\u001b\[[0-?]*[ -/]*[@-~]/g;
+const ANSI_OSC_REGEX = /\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g;
+const ANSI_ESC_REGEX = /\u001b[@-_]/g;
 
-export function sanitizeJobErrorForDisplay(
-  rawError: string | null | undefined,
-  action?: string,
-): string {
-  const fallback = defaultFailedJobMessageFr(action);
-  if (!rawError || !rawError.trim()) {
-    return fallback;
+export function sanitizeJobTextForDisplay(
+  rawText: string | null | undefined,
+): string | null {
+  if (!rawText) {
+    return null;
   }
-  const cleaned = rawError
+  const normalizedCr = rawText.includes("\r")
+    ? (rawText
+        .split(/\r\n|\n|\r/)
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .pop() ?? "")
+    : rawText;
+  const cleaned = normalizedCr
+    .replace(ANSI_OSC_REGEX, "")
+    .replace(ANSI_CSI_REGEX, "")
+    .replace(ANSI_ESC_REGEX, "")
     .replace(/["'][A-Za-z]:[\\/][^"'\r\n]+["']/g, "fichier local")
     .replace(/[A-Za-z]:[\\/][^\s"'<>|)\],;]+/g, "fichier local")
     .replace(/[A-Za-z]:[\\/]/g, "")
@@ -280,10 +291,15 @@ export function sanitizeJobErrorForDisplay(
     .replace(/[\u20AC\u0024]/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  if (!cleaned) {
-    return fallback;
-  }
-  return cleaned;
+  return cleaned || null;
+}
+
+export function sanitizeJobErrorForDisplay(
+  rawError: string | null | undefined,
+  action?: string,
+): string {
+  const fallback = defaultFailedJobMessageFr(action);
+  return sanitizeJobTextForDisplay(rawError) ?? fallback;
 }
 
 export interface StudioStoreValue {
@@ -2147,6 +2163,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               ref_type: input.ref_type,
               rel_path: `00_BRIEF_ET_LORE/references/${refId}.png`,
               media_url: imgUrl,
+              source: "episode",
               validated: false,
               active_version: 1,
               active_index: 0,
@@ -3731,35 +3748,71 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           if (item.id !== sfxId) {
             return item;
           }
+          const targetFamily = payload.family ?? item.family;
           const famObj = sfxLibrary?.families.find(
-            (f) => f.id === item.family || f.name === item.family || f.family === item.family,
+            (f) => f.id === targetFamily || f.name === targetFamily || f.family === targetFamily,
           );
-          let nextFilename = item.filename;
+          let nextFilename = payload.filename !== undefined ? payload.filename : item.filename;
           let nextLabel = payload.label ?? item.label;
-          let nextVariant = item.variant_index;
-          let nextMediaUrl = item.media_url;
-          let nextAudioRel = item.audio_rel_path;
-          if (typeof payload.variant_index === "number" && famObj && famObj.items.length > 0) {
-            nextVariant = Math.max(0, Math.min(payload.variant_index, famObj.items.length - 1));
-            const chosen = famObj.items[nextVariant];
-            if (chosen) {
+          let nextVariant = payload.variant_index ?? item.variant_index;
+          let nextMediaUrl = item.media_url ?? item.url ?? null;
+          let nextUrl = item.url ?? item.media_url ?? null;
+          let nextAudioRel =
+            payload.library_rel_path ?? payload.source_rel_path ?? item.audio_rel_path;
+          let nextDuration = item.duration_sec ?? null;
+
+          if (famObj && famObj.items.length > 0) {
+            let chosen =
+              payload.filename && payload.variant_index === undefined
+                ? famObj.items.find((it) => it.filename === payload.filename)
+                : undefined;
+            if (!chosen) {
+              const targetIdx =
+                typeof payload.variant_index === "number"
+                  ? payload.variant_index
+                  : payload.family !== undefined && payload.family !== item.family
+                    ? 0
+                    : item.variant_index;
+              nextVariant = Math.max(0, Math.min(targetIdx, famObj.items.length - 1));
+              chosen = famObj.items[nextVariant];
+            } else {
+              nextVariant = Math.max(0, famObj.items.indexOf(chosen));
+            }
+            if (chosen && (payload.family !== undefined || payload.variant_index !== undefined || payload.filename !== undefined)) {
               nextFilename = chosen.filename;
-              nextMediaUrl = chosen.media_url ?? item.media_url;
-              nextAudioRel = chosen.rel_path ?? item.audio_rel_path;
+              nextMediaUrl = chosen.media_url ?? chosen.url ?? nextMediaUrl;
+              nextUrl = chosen.url ?? chosen.media_url ?? nextUrl;
+              nextAudioRel = chosen.rel_path ?? nextAudioRel;
+              nextDuration = chosen.duration_sec ?? nextDuration;
               if (!payload.label) {
                 nextLabel = chosen.title;
               }
             }
           }
-          const nextStart = payload.start_scene_id ?? item.start_scene_id;
-          const nextEnd = payload.end_scene_id ?? item.end_scene_id;
+
+          const nextScope = payload.scope ?? item.scope;
+          const nextStart = payload.scene_start ?? payload.start_scene_id ?? payload.scene_id ?? item.start_scene_id;
+          const nextEnd =
+            nextScope === "multi_scenes"
+              ? (payload.scene_end ?? payload.end_scene_id ?? item.end_scene_id)
+              : nextStart;
+          const resolvedClipId =
+            nextScope === "clip"
+              ? payload.clip_id !== undefined
+                ? payload.clip_id
+                : payload.target_clip_id !== undefined
+                  ? payload.target_clip_id
+                  : payload.clip_code !== undefined
+                    ? payload.clip_code
+                    : item.clip_id
+              : null;
           return {
             ...item,
-            scope: payload.scope ?? item.scope,
+            family: famObj?.id ?? targetFamily,
+            scope: nextScope,
             volume: payload.volume ?? item.volume,
-            clip_id: payload.clip_id !== undefined ? payload.clip_id : item.clip_id,
-            target_clip_id:
-              payload.target_clip_id !== undefined ? payload.target_clip_id : item.target_clip_id,
+            clip_id: resolvedClipId,
+            target_clip_id: resolvedClipId,
             start_scene_id: nextStart,
             end_scene_id: nextEnd,
             scene_ids:
@@ -3769,7 +3822,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             filename: nextFilename,
             label: nextLabel,
             audio_rel_path: nextAudioRel,
+            rel_path: nextAudioRel,
             media_url: nextMediaUrl,
+            url: nextUrl,
+            duration_sec: nextDuration,
             removed: payload.removed ?? item.removed,
           };
         });
@@ -4465,7 +4521,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             plan_id: plan.plan_id,
             clip_code: plan.clip_code,
             progress_pct: 48,
-            stage_label: "Étape 12 / 25",
+            stage_label: `Clip 1/1 (${plan.clip_code}) · Segment 4/13`,
+            sub_progress_pct: 56,
+            sub_stage_label: "Inférence segment 4/13 : étape 14/25",
           },
         };
         setJobsData((prev) => ({ jobs: [runningJob, ...prev.jobs] }));
@@ -4701,7 +4759,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             eligible_clip_codes: eligibleClipCodes,
             skipped_reasons: skippedReasons,
             progress_pct: 40,
-            stage_label: `Synchronisation (1 / ${targets.length})`,
+            stage_label: `Clip 1/${targets.length} (${eligibleClipCodes[0] ?? ""}) · Segment 4/13`,
+            sub_progress_pct: 56,
+            sub_stage_label: "Inférence segment 4/13 : étape 14/25",
           },
         };
         setJobsData((prev) => ({ jobs: [runningJob, ...prev.jobs] }));

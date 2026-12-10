@@ -203,15 +203,25 @@ export function EpisodeReferencesPanel({ readOnly }: EpisodeReferencesPanelProps
       ) : (
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {episodeReferences.map((ref) => {
-            const total = ref.total_versions || ref.versions.length;
-            const activeIdx = Math.max(0, Math.min(ref.active_index, Math.max(0, total - 1)));
-            const activeVer = ref.versions[activeIdx];
-            const rawUrl = activeVer?.media_url ?? ref.media_url;
+            const activeVer =
+              ref.versions[
+                Math.max(0, Math.min(ref.active_index, Math.max(0, ref.versions.length - 1)))
+              ];
+            const rawUrl = activeVer?.media_url ?? ref.media_url ?? ref.rel_path;
             const resolvedUrl = resolveCompanionMediaUrl(
               rawUrl,
               selectedProject?.project_id ?? episodeDetail.project_id,
               episodeDetail.episode_id,
             );
+            const hasImage = Boolean(
+              resolvedUrl || ref.media_url || ref.rel_path || ref.versions.length > 0,
+            );
+            const rawTotal = Math.max(ref.total_versions, ref.versions.length);
+            const total = rawTotal > 0 ? rawTotal : hasImage ? 1 : 0;
+            const activeIdx =
+              total > 0 ? Math.max(0, Math.min(ref.active_index, total - 1)) : 0;
+            const isBibleRef = ref.source === "bible";
+            const isValidatedBible = Boolean(ref.validated || isBibleRef);
             const displayLabel = ref.ref_id
               .replace(/^REF_PERSO_/, "")
               .replace(/^REF_DECOR_/, "")
@@ -222,19 +232,21 @@ export function EpisodeReferencesPanel({ readOnly }: EpisodeReferencesPanelProps
                 key={ref.ref_id}
                 className="flex flex-col gap-3 rounded-lg border border-[#2C2C34] bg-[#121212] p-3.5"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
                       {ref.ref_type === "PERSO" ? "Personnage" : "Décor"}
                     </span>
                     <h3 className="text-sm font-bold text-[#F2F2F2]">{displayLabel}</h3>
-                    <p className="text-[11px] text-[#949494]">{ref.ref_id}</p>
+                    <p className="truncate text-[11px] text-[#949494]">{ref.ref_id}</p>
                   </div>
 
-                  {ref.validated && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#34D399] px-2.5 py-0.5 text-[11px] font-bold text-[#121212]">
+                  {isValidatedBible && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#34D399] px-2.5 py-0.5 text-[11px] font-bold text-[#121212]">
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Validée</span>
+                      <span>
+                        {isBibleRef ? "Validée dans la Bible" : "Validée"}
+                      </span>
                     </span>
                   )}
                 </div>
@@ -285,10 +297,10 @@ export function EpisodeReferencesPanel({ readOnly }: EpisodeReferencesPanelProps
                   )}
                 </div>
 
-                {!readOnly && (
+                {!readOnly && !isBibleRef && (
                   <button
                     type="button"
-                    disabled={busyRefId === ref.ref_id}
+                    disabled={busyRefId === ref.ref_id || !hasImage}
                     onClick={() => void handleToggleValidate(ref.ref_id, ref.validated)}
                     className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md px-3 text-xs font-bold disabled:opacity-50 md:h-8 md:min-h-0 md:min-w-0 ${
                       ref.validated

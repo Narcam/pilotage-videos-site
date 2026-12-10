@@ -219,7 +219,7 @@ export function resolveCompanionMediaUrl(
   ) {
     return mediaUrlOrRel;
   }
-  if (mediaUrlOrRel.startsWith("/api/media/")) {
+  if (mediaUrlOrRel.startsWith("/api/")) {
     return `${baseUrl}${mediaUrlOrRel}`;
   }
   return buildCompanionMediaUrl(projectId, episodeId, mediaUrlOrRel, baseUrl);
@@ -261,7 +261,7 @@ export function resolveSfxMediaUrl(
     ) {
       return mediaUrlOrRel;
     }
-    if (mediaUrlOrRel.startsWith("/api/sfx/media/")) {
+    if (mediaUrlOrRel.startsWith("/api/")) {
       return `${baseUrl}${mediaUrlOrRel}`;
     }
   }
@@ -1203,12 +1203,20 @@ export function createEpisodeSfx(
 
 export interface UpdateEpisodeSfxPayload {
   scope?: SfxScope;
-  volume?: number;
-  target_clip_id?: string | null;
-  clip_id?: string | null;
-  scene_ids?: string[];
+  scene_id?: string | null;
+  scene_start?: string | null;
+  scene_end?: string | null;
   start_scene_id?: string;
   end_scene_id?: string;
+  scene_ids?: string[];
+  clip_id?: string | null;
+  target_clip_id?: string | null;
+  clip_code?: string | null;
+  volume?: number;
+  family?: string;
+  filename?: string | null;
+  library_rel_path?: string | null;
+  source_rel_path?: string | null;
   variant_index?: number;
   label?: string;
   removed?: boolean;

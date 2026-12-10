@@ -1,7 +1,7 @@
 import { Loader2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Job } from "../contracts/companionSchemas";
-import { sanitizeJobErrorForDisplay } from "../hooks/useStudioStore";
+import { sanitizeJobTextForDisplay } from "../hooks/useStudioStore";
 
 interface JobProgressCardProps {
   job: Job;
@@ -20,6 +20,13 @@ function formatElapsedMmSs(startIso: string | null | undefined, nowMs: number): 
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+function clampPct(raw: unknown): number | null {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) {
+    return null;
+  }
+  return Math.max(0, Math.min(100, Math.round(raw)));
+}
+
 export function JobProgressCard({
   job,
   title,
@@ -27,6 +34,10 @@ export function JobProgressCard({
   onCancel,
 }: JobProgressCardProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const monotonicRef = useRef<{ jobId: string; maxPct: number }>({
+    jobId: job.job_id,
+    maxPct: 0,
+  });
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -36,19 +47,27 @@ export function JobProgressCard({
   }, [job.job_id]);
 
   const elapsed = formatElapsedMmSs(job.started_at ?? job.created_at, nowMs);
-  const rawPct = job.metadata?.progress_pct;
+  const rawPct = clampPct(job.metadata?.progress_pct);
+  if (monotonicRef.current.jobId !== job.job_id) {
+    monotonicRef.current = { jobId: job.job_id, maxPct: rawPct ?? 0 };
+  } else if (rawPct !== null && rawPct > monotonicRef.current.maxPct) {
+    monotonicRef.current.maxPct = rawPct;
+  }
   const progressPct =
-    typeof rawPct === "number" && Number.isFinite(rawPct)
-      ? Math.max(0, Math.min(100, Math.round(rawPct)))
-      : null;
+    rawPct !== null ? Math.max(rawPct, monotonicRef.current.maxPct) : null;
+
   const rawStage = job.metadata?.stage_label;
   const stageLabel =
-    typeof rawStage === "string" && rawStage.trim() ? rawStage.trim() : null;
+    typeof rawStage === "string" ? sanitizeJobTextForDisplay(rawStage) : null;
+
+  const subProgressPct = clampPct(job.metadata?.sub_progress_pct);
+  const rawSubStage = job.metadata?.sub_stage_label;
+  const subStageLabel =
+    typeof rawSubStage === "string" ? sanitizeJobTextForDisplay(rawSubStage) : null;
+  const hasSubProgress = subProgressPct !== null || Boolean(subStageLabel);
+
   const lastLineRaw = job.lines[job.lines.length - 1];
-  const lastLine =
-    lastLineRaw && lastLineRaw.trim()
-      ? sanitizeJobErrorForDisplay(lastLineRaw, job.action)
-      : null;
+  const lastLine = lastLineRaw ? sanitizeJobTextForDisplay(lastLineRaw) : null;
 
   const palette =
     accent === "violet"
@@ -56,17 +75,20 @@ export function JobProgressCard({
           border: "border-[#A78BFA]",
           text: "text-[#A78BFA]",
           bar: "bg-[#A78BFA]",
+          subBar: "bg-[#A78BFA]/75",
         }
       : accent === "amber"
         ? {
             border: "border-[#F59E0B]",
             text: "text-[#F59E0B]",
             bar: "bg-[#F59E0B]",
+            subBar: "bg-[#F59E0B]/75",
           }
         : {
             border: "border-[#38BDF8]",
             text: "text-[#38BDF8]",
             bar: "bg-[#38BDF8]",
+            subBar: "bg-[#38BDF8]/75",
           };
 
   return (
@@ -119,6 +141,36 @@ export function JobProgressCard({
         <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#A3A3AD]">
           {stageLabel && <span className="font-semibold text-[#F2F2F2]">{stageLabel}</span>}
           {lastLine && <span className="truncate">{lastLine}</span>}
+        </div>
+      )}
+
+      {hasSubProgress && (
+        <div className="flex min-w-0 flex-col gap-1 border-t border-[#2C2C34]/70 pt-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A3A3AD]">
+            <span className="min-w-0 truncate">
+              {subStageLabel ?? "Sous-traitement en cours"}
+            </span>
+            {subProgressPct !== null && (
+              <span className="shrink-0 font-semibold tabular-nums text-[#F2F2F2]">
+                {subProgressPct} %
+              </span>
+            )}
+          </div>
+          {subProgressPct !== null && (
+            <div
+              role="progressbar"
+              aria-label={subStageLabel ?? "Avancement de la sous-étape"}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={subProgressPct}
+              className="h-1 w-full overflow-hidden rounded-full bg-[#24242A]"
+            >
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${palette.subBar}`}
+                style={{ width: `${subProgressPct}%` }}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

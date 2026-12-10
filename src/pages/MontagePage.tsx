@@ -34,6 +34,15 @@ export function MontagePage() {
     () => allPlans.filter((plan) => plan.is_cut),
     [allPlans],
   );
+  const pendingLipsyncPlans = useMemo(
+    () =>
+      activePlans.filter(
+        (plan) =>
+          (plan.lipsync_required || plan.niveau_fabrication === "LIPSYNC_LOCAL") &&
+          (!plan.has_lipsync || plan.stale_lipsync),
+      ),
+    [activePlans],
+  );
 
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
   const [monitorView, setMonitorView] = useState<VideoCompareMode>("after");
@@ -170,6 +179,18 @@ export function MontagePage() {
     setScenePlaylist(currentSceneVoiceQueue);
     setScenePlaylistIdx(0);
   }, [currentSceneVoiceQueue, isScenePlaying, stopScenePlayback]);
+
+  const handleSelectNextPendingLipsync = useCallback(() => {
+    if (pendingLipsyncPlans.length === 0) {
+      return;
+    }
+    const currentIdx = pendingLipsyncPlans.findIndex((p) => p.plan_id === selectedPlanId);
+    const nextPlan = pendingLipsyncPlans[(currentIdx + 1) % pendingLipsyncPlans.length];
+    if (nextPlan) {
+      setPreviewedDiscarded(null);
+      setSelectedPlanId(nextPlan.plan_id);
+    }
+  }, [pendingLipsyncPlans, selectedPlanId]);
 
   const handleSceneAudioEnded = useCallback(() => {
     setScenePlaylistIdx((prevIdx) => {
@@ -311,6 +332,7 @@ export function MontagePage() {
             : null
         }
         onToggleScenePlay={handleToggleScenePlayback}
+        onSelectNextPendingLipsync={handleSelectNextPendingLipsync}
         onPreviewDiscarded={(plan) => setPreviewedDiscarded(plan)}
         onRestoredClip={(planId) => {
           setPreviewedDiscarded(null);

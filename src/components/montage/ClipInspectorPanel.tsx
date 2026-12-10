@@ -294,17 +294,17 @@ export function ClipInspectorPanel({
   return (
     <aside
       aria-label="Inspecteur du clip"
-      className="flex h-auto min-w-0 flex-col bg-[#121212] p-4 lg:h-full lg:min-h-0 lg:overflow-hidden"
+      className="flex h-auto min-w-0 max-w-full flex-col bg-[#121212] p-4 lg:h-full lg:min-h-0 lg:overflow-hidden"
     >
-      <div className="shrink-0 border-b border-[#2C2C34] pb-3">
+      <div className="min-w-0 max-w-full shrink-0 border-b border-[#2C2C34] pb-3">
         <p className="text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
           Inspecteur du clip
         </p>
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-[#F2F2F2]">
+        <div className="mt-1 flex min-w-0 max-w-full flex-wrap items-start justify-between gap-x-2 gap-y-1.5">
+          <h2 className="min-w-0 break-words text-base font-bold text-[#F2F2F2]">
             {plan.plan_id} ({plan.clip_code})
           </h2>
-          <span className="rounded bg-[#24242A] px-2 py-0.5 text-[11px] font-semibold text-[#A3A3AD]">
+          <span className="max-w-full whitespace-normal break-words rounded bg-[#24242A] px-2 py-0.5 text-[11px] font-semibold leading-snug text-[#A3A3AD]">
             {fabricationDisplayLabel(niveau)}
           </span>
         </div>

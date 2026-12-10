@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -61,12 +61,27 @@ describe("Studio Vidéo — Mode Fixture (?fixture=1)", () => {
     expect(screen.getByText(/SC02_PL05b/)).toBeInTheDocument();
   });
 
-  it("opens global SettingsDrawer and supports Drive ID validation", () => {
+  it("opens global SettingsDrawer, formats French job queue (10/20 cap + timestamps), and supports Drive ID validation", () => {
     renderFixtureApp("/montage");
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
     expect(screen.getByText("Paramètres du studio")).toBeInTheDocument();
     expect(screen.getByText(/File des tâches en cours/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Annuler la tâche en cours/i })).toBeInTheDocument();
+
+    const jobsList = screen.getByRole("list", { name: /Liste des tâches récentes/i });
+    const initialItems = within(jobsList).getAllByRole("listitem");
+    expect(initialItems).toHaveLength(10);
+    expect(within(jobsList).getByText("Contrôle matériel")).toBeInTheDocument();
+    expect(within(jobsList).getAllByText("Synchronisation labiale").length).toBeGreaterThan(0);
+    expect(jobsList.textContent).not.toContain("lipsync_local");
+    expect(jobsList.textContent).not.toContain("preflight");
+    expect(within(initialItems[0]!).getByText(/^\d{2}\/\d{2} \d{2}:\d{2}$/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Voir jusqu'à 20 tâches/i }));
+    expect(within(jobsList).getAllByRole("listitem")).toHaveLength(20);
+
+    fireEvent.click(screen.getByRole("button", { name: /Réduire à 10/i }));
+    expect(within(jobsList).getAllByRole("listitem")).toHaveLength(10);
 
     const input = screen.getByLabelText(/Identifiant ou lien du dossier Données/i);
     fireEvent.change(input, { target: { value: "test@example.com" } });

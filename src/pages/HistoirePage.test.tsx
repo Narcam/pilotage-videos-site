@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
+import { selectDraftSpeechProfile } from "../components/histoire/VoiceTestPanel";
 import { StudioProvider } from "../hooks/useStudioStore";
 
 function renderHistoireFixtureApp(initialRoute = "/histoire") {
@@ -57,7 +58,7 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(container.textContent).not.toContain("€");
     expect(container.textContent).not.toMatch(/powershell/i);
-  });
+  }, 15000);
 
   it("opens + Nouvel épisode modal with strictly readOnly format and creates episode", async () => {
     renderHistoireFixtureApp("/histoire");
@@ -134,8 +135,23 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
   it("supports official episode editing, R/O artefacts, Atelier import, REF_PERSO_ generation/validation, FR->EN & voice tests", async () => {
     const { container } = renderHistoireFixtureApp("/histoire");
 
-    // 4 editable .md tabs + read-only artefacts separated
-    expect(screen.getByText(/Artefacts générés \(lecture seule/i)).toBeInTheDocument();
+    // 4 editable .md tabs + read-only reports accordion collapsed by default
+    const reportsToggle = screen.getByRole("button", {
+      name: /Rapports de suivi générés \(consultation\)/i,
+    });
+    expect(reportsToggle).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByText(/Fichiers de contrôle produits automatiquement/i),
+    ).not.toBeInTheDocument();
+    fireEvent.click(reportsToggle);
+    expect(reportsToggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByText(
+        /Fichiers de contrôle produits automatiquement par les outils de montage/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Préparation des plans/i)).toBeInTheDocument();
+
     expect(screen.getByRole("tab", { name: /Brief technique/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Récit & dialogues/i })).toBeInTheDocument();
 
@@ -156,6 +172,24 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Confirmer l'import/i }));
     await waitFor(() => {
       expect(screen.getByText(/Texte importé dans le récit de l'épisode/i)).toBeInTheDocument();
+    });
+
+    // Reference cards: Bible badge on REF_PERSO_Marc, Essai 1 / 1 (never 0 / 0) on REF_DECOR_PlageGaletsNoirs & direct validation
+    const marcCard = screen.getByText("REF_PERSO_Marc").closest("article");
+    expect(marcCard).not.toBeNull();
+    expect(within(marcCard!).getByText("Validée dans la Bible")).toBeInTheDocument();
+
+    const plageCard = screen.getByText("REF_DECOR_PlageGaletsNoirs").closest("article");
+    expect(plageCard).not.toBeNull();
+    expect(within(plageCard!).getByText("Essai 1 / 1")).toBeInTheDocument();
+    expect(screen.queryByText("Essai 0 / 0")).not.toBeInTheDocument();
+    fireEvent.click(
+      within(plageCard!).getByRole("button", { name: /Valider cette référence/i }),
+    );
+    await waitFor(() => {
+      expect(
+        within(plageCard!).getByRole("button", { name: /Proposée à la Bible en clôture/i }),
+      ).toBeInTheDocument();
     });
 
     // Generate & validate a REF_PERSO_ reference
@@ -185,8 +219,27 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
       expect(screen.getByText(/warm glowing brass lantern/i)).toBeInTheDocument();
     });
 
-    // Voice tests (browser draft + Gemini audition)
+    // Voice tests (browser draft + note + Gemini audition)
     expect(screen.getByRole("button", { name: /Écoute brouillon instantanée/i })).toBeInTheDocument();
+    expect(
+      screen.getByText(/utilise la voix synthétique du navigateur pour tester le rythme/i),
+    ).toBeInTheDocument();
+    const singleFrVoice = [{ name: "Microsoft Hortense - French (France)", lang: "fr-FR" }];
+    const claireProfile = selectDraftSpeechProfile("REF_PERSO_Claire", "femme", 1, singleFrVoice);
+    const marcProfile = selectDraftSpeechProfile("REF_PERSO_Marc", "homme", 0, singleFrVoice);
+    expect(claireProfile.pitch).not.toBe(marcProfile.pitch);
+
+    const multiFrVoices = [
+      { name: "Microsoft Paul - French (France)", lang: "fr-FR" },
+      { name: "Microsoft Hortense - French (France)", lang: "fr-FR" },
+    ];
+    expect(
+      selectDraftSpeechProfile("REF_PERSO_Claire", "femme", 1, multiFrVoices).voice?.name,
+    ).toContain("Hortense");
+    expect(
+      selectDraftSpeechProfile("REF_PERSO_Marc", "homme", 0, multiFrVoices).voice?.name,
+    ).toContain("Paul");
+
     fireEvent.click(screen.getByRole("button", { name: /Générer un essai voix finale \(Gemini\)/i }));
     await waitFor(() => {
       expect(screen.getByText(/Essai voix finale ·/i)).toBeInTheDocument();

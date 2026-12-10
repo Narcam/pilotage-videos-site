@@ -7,6 +7,7 @@ import {
   COMPANION_BASE_URL,
   exportDriveSnapshot,
   resolveCompanionMediaUrl,
+  resolveSfxMediaUrl,
 } from "./companionClient";
 
 function renderAppAt(route: string) {
@@ -53,6 +54,18 @@ describe("resolveCompanionMediaUrl & zero :5185 media in ?fixture=1", () => {
     expect(
       resolveCompanionMediaUrl("02_ASSETS/key.png", "proj", "ep"),
     ).toBe(`${COMPANION_BASE_URL}/api/media/proj/ep/02_ASSETS/key.png`);
+
+    expect(
+      resolveCompanionMediaUrl("/api/sfx/media/Rivage/vague.wav", "proj", "ep"),
+    ).toBe(`${COMPANION_BASE_URL}/api/sfx/media/Rivage/vague.wav`);
+
+    expect(
+      resolveSfxMediaUrl(
+        "/api/media/proj/ep/03_ASSETS_AUDIO/03b_SFX_BRUITAGES/sfx.mp3",
+        "Historique",
+        "sfx.mp3",
+      ),
+    ).toBe(`${COMPANION_BASE_URL}/api/media/proj/ep/03_ASSETS_AUDIO/03b_SFX_BRUITAGES/sfx.mp3`);
   });
 
   it("mounts zero img/video/audio pointing to 127.0.0.1:5185 in ?fixture=1 on Montage and Film final", () => {

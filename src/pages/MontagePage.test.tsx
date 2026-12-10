@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
+import { JobProgressCard } from "../components/JobProgressCard";
+import type { Job } from "../contracts/companionSchemas";
 import { StudioProvider, useStudioStore } from "../hooks/useStudioStore";
 
 function renderMontageFixtureApp(initialRoute = "/montage") {
@@ -368,12 +370,12 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
 
     // 3. Batch Lip-Sync from header clears C012 stale lipsync
     const batchBtn = screen.getByRole("button", {
-      name: /Synchroniser les visages à mettre à jour/i,
+      name: /Synchroniser 1 visage à faire/i,
     });
     fireEvent.click(batchBtn);
     await waitFor(() => {
       expect(
-        screen.queryByRole("button", { name: /Synchroniser les visages à mettre à jour/i }),
+        screen.queryByRole("button", { name: /Synchroniser .*visage.* à faire/i }),
       ).not.toBeInTheDocument();
     });
 
@@ -452,7 +454,7 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
     expect(screen.queryByRole("button", { name: /Importer depuis un autre dossier/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Créer l'image animée 2D/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Synchroniser le visage sur ce clip/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Synchroniser les visages à mettre à jour/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Synchroniser .*visage.* à faire/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Prise vidéo précédente/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Prise synchro précédente/i })).not.toBeInTheDocument();
   });
@@ -631,7 +633,7 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Synchroniser les visages à mettre à jour/i }),
+      screen.getByRole("button", { name: /Synchroniser 1 visage à faire/i }),
     );
     await waitFor(() => {
       expect(
@@ -642,7 +644,7 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     // Wait for fixture batch job completion
     await waitFor(() => {
       expect(
-        screen.queryByRole("button", { name: /Synchroniser les visages à mettre à jour/i }),
+        screen.queryByRole("button", { name: /Synchroniser .*visage.* à faire/i }),
       ).not.toBeInTheDocument();
     });
 
@@ -659,11 +661,11 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: /Synchroniser les visages à mettre à jour/i }),
+        screen.getByRole("button", { name: /Synchroniser 1 visage à faire/i }),
       ).toBeInTheDocument();
     });
     fireEvent.click(
-      screen.getByRole("button", { name: /Synchroniser les visages à mettre à jour/i }),
+      screen.getByRole("button", { name: /Synchroniser 1 visage à faire/i }),
     );
 
     await waitFor(() => {
@@ -1059,6 +1061,188 @@ describe("Atelier Montage J5.5b (?fixture=1)", () => {
     });
     // Scope & volume stay untouched
     expect(screen.getByText(/Scènes SC01 → SC02/i)).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("Atelier Montage J5.5b-fix (?fixture=1)", () => {
+  let fetchSpy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/?fixture=1#/montage");
+    fetchSpy = vi.fn(() => Promise.reject(new Error("Network forbidden in fixture mode")));
+    vi.stubGlobal("fetch", fetchSpy);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("renders monotonic dual progress bars in JobProgressCard and strips ANSI/disk paths", () => {
+    const baseJob: Job = {
+      job_id: "job_dual_1",
+      action: "lipsync_local",
+      kind: "lipsync_local",
+      status: "RUNNING",
+      resumable: false,
+      cancellable: true,
+      exit_code: null,
+      created_at: new Date().toISOString(),
+      started_at: new Date().toISOString(),
+      finished_at: null,
+      lines: [
+        "\u001b[32mInférence C008\u001b[0m sur D:\\Antigravity_Work\\Videos\\C008.mp4",
+      ],
+      next_line: 1,
+      result: null,
+      error: null,
+      metadata: {
+        progress_pct: 62,
+        stage_label: "Clip 1/2 (C008) · Segment 4/13",
+        sub_progress_pct: 56,
+        sub_stage_label: "\u001b[36mInférence segment 4/13 : étape 14/25\u001b[0m",
+      },
+    };
+
+    const { rerender, container } = render(
+      <JobProgressCard job={baseJob} title="Synchronisation en cours…" accent="violet" />,
+    );
+
+    const bars = screen.getAllByRole("progressbar");
+    expect(bars).toHaveLength(2);
+    expect(bars[0]).toHaveAttribute("aria-valuenow", "62");
+    expect(bars[1]).toHaveAttribute("aria-valuenow", "56");
+    expect(screen.getByText("62 %")).toBeInTheDocument();
+    expect(screen.getByText("56 %")).toBeInTheDocument();
+    expect(screen.getByText("Clip 1/2 (C008) · Segment 4/13")).toBeInTheDocument();
+    expect(screen.getByText("Inférence segment 4/13 : étape 14/25")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("D:\\");
+    expect(container.textContent).not.toContain("\u001b");
+
+    // Regression in backend percentage must stay monotonic (still >= 62 %)
+    rerender(
+      <JobProgressCard
+        job={{
+          ...baseJob,
+          metadata: {
+            ...baseJob.metadata,
+            progress_pct: 48,
+            sub_progress_pct: 72,
+          },
+        }}
+        title="Synchronisation en cours…"
+        accent="violet"
+      />,
+    );
+    expect(screen.getAllByRole("progressbar")[0]).toHaveAttribute("aria-valuenow", "62");
+    expect(screen.getByText("62 %")).toBeInTheDocument();
+    expect(screen.getAllByRole("progressbar")[1]).toHaveAttribute("aria-valuenow", "72");
+  });
+
+  it("displays lipsync status pills on timeline cards, cycles via clickable header pill, and uses explicit batch label", async () => {
+    renderMontageFixtureApp("/montage");
+
+    // C004 -> Synchro OK, C012 -> À resynchroniser
+    const c004Btn = screen.getAllByRole("button", { name: /C004/i })[0]!;
+    const c012Btn = screen.getAllByRole("button", { name: /C012/i })[0]!;
+    expect(within(c004Btn).getByText("Synchro OK")).toBeInTheDocument();
+    expect(within(c012Btn).getByText("À resynchroniser")).toBeInTheDocument();
+
+    // Header pill is a clickable <button> that selects C012 directly
+    const headerPill = screen.getByRole("button", { name: /1 synchro visage à faire/i });
+    fireEvent.click(headerPill);
+    expect(screen.getByText(/SC02_PL05b \(C012\)/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Synchroniser 1 visage à faire/i }),
+    ).toBeInTheDocument();
+
+    // Add a new LIPSYNC_LOCAL clip -> badge "Synchro à faire" and cycling between C012 & C012A
+    fireEvent.click(screen.getByRole("button", { name: /\+ Clip/i }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/Description visuelle du clip/i), {
+      target: { value: "Nouveau plan parlant test" },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Mode de fabrication/i), {
+      target: { value: "LIPSYNC_LOCAL" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Créer ce clip/i }));
+
+    await waitFor(() => {
+      const newClipBtn = screen.getAllByRole("button", { name: /C012A/i })[0]!;
+      expect(within(newClipBtn).getByText("Synchro à faire")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /2 synchros visage à faire/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Synchroniser les 2 visages à faire/i }),
+      ).toBeInTheDocument();
+    });
+
+    // Clicking the pill cycles to C012 then back to C012A
+    fireEvent.click(screen.getByRole("button", { name: /2 synchros visage à faire/i }));
+    expect(screen.getByText(/SC02_PL05b \(C012\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /2 synchros visage à faire/i }));
+    expect(
+      within(screen.getByRole("complementary", { name: /Inspecteur du clip/i })).getByRole(
+        "heading",
+        { name: /\(C012A\)/i },
+      ),
+    ).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("supports CC0 family switching on placed SFX with <audio> reload, scope switching, and hides controls in consultation_drive", async () => {
+    renderMontageFixtureApp("/montage");
+
+    const sfxTab = screen.getByRole("tab", { name: /Bruitages/i });
+    fireEvent.mouseDown(sfxTab);
+    fireEvent.click(sfxTab);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Famille pour Ressac sur galets/i)).toBeInTheDocument();
+    });
+
+    const audioBefore = screen.getByLabelText("Ressac sur galets") as HTMLAudioElement;
+    const srcBefore = audioBefore.getAttribute("src") ?? "";
+    expect(srcBefore).toBeTruthy();
+
+    // Switch placed SFX family from Eau_et_Mer to Vent_et_Meteo while keeping scope
+    const placedFamilySelect = screen.getByLabelText(
+      /Famille pour Ressac sur galets/i,
+    ) as HTMLSelectElement;
+    expect(placedFamilySelect.options).toHaveLength(8);
+    fireEvent.change(placedFamilySelect, { target: { value: "Vent_et_Meteo" } });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Famille : Vent et météo · Scènes SC01 → SC02/i)).toBeInTheDocument();
+    });
+
+    const audioAfter = screen.getByLabelText("Brise froide continue") as HTMLAudioElement;
+    const srcAfter = audioAfter.getAttribute("src") ?? "";
+    expect(srcAfter).toBeTruthy();
+    expect(srcAfter).not.toBe(srcBefore);
+    expect(srcAfter).not.toContain("127.0.0.1:5185");
+
+    // Switch scope to "Ce clip"
+    const sfxCard = screen.getByLabelText(/Portée de Brise froide continue/i);
+    fireEvent.click(within(sfxCard).getByRole("button", { name: "Ce clip" }));
+    await waitFor(() => {
+      expect(
+        within(sfxCard).getByRole("button", { name: "Ce clip" }),
+      ).toHaveAttribute("aria-pressed", "true");
+    });
+
+    // Switch to consultation_drive -> family selector and scope buttons are hidden
+    fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Consultation en lecture seule/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByLabelText(/Famille pour Brise froide continue/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Portée de Brise froide continue/i)).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

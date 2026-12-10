@@ -281,7 +281,12 @@ export const EpisodeSfxItemSchema = z.object({
   volume: z.number().min(0).max(100),
   removed: z.boolean(),
   audio_rel_path: z.string().nullable(),
-  media_url: z.string().nullable(),
+  rel_path: z.string().nullable().optional(),
+  file_rel_path: z.string().nullable().optional(),
+  media_url: z.string().nullable().optional(),
+  url: z.string().nullable().optional(),
+  source: z.string().nullable().optional(),
+  duration_sec: z.number().nonnegative().nullable().optional(),
 });
 
 export const EpisodePlanSchema = z.object({
@@ -445,6 +450,8 @@ export const JobMetadataSchema = z
   .object({
     progress_pct: z.number().min(0).max(100).nullable().optional(),
     stage_label: z.string().nullable().optional(),
+    sub_progress_pct: z.number().min(0).max(100).nullable().optional(),
+    sub_stage_label: z.string().nullable().optional(),
   })
   .loose();
 
@@ -458,6 +465,7 @@ export const JobSchema = z.object({
   exit_code: z.number().int().nullable(),
   created_at: z.string().nullable(),
   started_at: z.string().nullable(),
+  updated_at: z.string().nullable().optional(),
   finished_at: z.string().nullable(),
   lines: z.array(z.string()),
   next_line: z.number().int().nonnegative(),
@@ -782,7 +790,8 @@ export const EpisodeReferenceSchema = z.object({
   ref_type: z.enum(["PERSO", "DECOR"]),
   rel_path: z.string().nullable(),
   media_url: z.string().nullable(),
-  validated: z.boolean(),
+  source: z.union([z.literal("bible"), z.literal("episode"), z.string()]).optional(),
+  validated: z.boolean().default(false),
   active_version: z.number().int().nonnegative(),
   active_index: z.number().int().nonnegative(),
   total_versions: z.number().int().nonnegative(),
@@ -820,6 +829,7 @@ export const VoiceTestResponseSchema = z.object({
   episode_id: z.string().min(1),
   speaker: z.string().min(1),
   voice: z.string().min(1),
+  voice_label: z.string().nullable().optional(),
   model: z.string().min(1),
   sample_rate_hz: z.number().int().positive(),
   duration_sec: z.number().nonnegative(),

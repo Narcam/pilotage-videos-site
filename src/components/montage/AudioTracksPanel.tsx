@@ -606,11 +606,97 @@ export function AudioTracksPanel({
                     ? matchedIdx
                     : Math.max(0, Math.min(sfx.variant_index, Math.max(0, variantsCount - 1)));
                 const currentVariant = fam?.items[currentVariantIdx] ?? fam?.items[0];
+                const rawSfxUrl = sfx.media_url ?? sfx.url ?? null;
                 const sfxSrc = isFixture
-                  ? currentVariant?.media_url ?? sfx.media_url
+                  ? rawSfxUrl ?? currentVariant?.media_url ?? currentVariant?.url ?? null
                   : canLoadCompanionMedia
-                    ? resolveSfxMediaUrl(sfx.media_url, sfx.family, sfx.filename)
+                    ? rawSfxUrl
+                      ? resolveCompanionMediaUrl(
+                          rawSfxUrl,
+                          episodeDetail.project_id,
+                          episodeDetail.episode_id,
+                        )
+                      : resolveSfxMediaUrl(
+                          sfx.audio_rel_path ?? sfx.rel_path ?? sfx.file_rel_path,
+                          sfx.family,
+                          sfx.filename,
+                        )
                     : null;
+
+                const stepSfxVariant = (nextIdx: number) => {
+                  const nextItem = fam?.items[nextIdx];
+                  return updateEpisodeSfxAction(sfx.id, {
+                    family: fam?.id ?? sfx.family,
+                    variant_index: nextIdx,
+                    ...(nextItem
+                      ? {
+                          filename: nextItem.filename,
+                          library_rel_path: nextItem.rel_path,
+                          source_rel_path: nextItem.rel_path,
+                          label: nextItem.title,
+                        }
+                      : {}),
+                  });
+                };
+
+                const switchSfxScope = (nextScope: SfxScope) => {
+                  const targetClipId =
+                    sfx.clip_id ??
+                    sfx.target_clip_id ??
+                    (selectedPlanId || activePlans[0]?.plan_id || null);
+                  const targetPlan = activePlans.find(
+                    (p) => p.plan_id === targetClipId || p.clip_code === targetClipId,
+                  );
+                  const targetStartScene =
+                    targetPlan?.scene_id ?? sfx.start_scene_id ?? firstSceneId;
+                  const targetEndScene =
+                    sfx.end_scene_id && sfx.end_scene_id !== targetStartScene
+                      ? sfx.end_scene_id
+                      : lastSceneId;
+                  if (nextScope === "clip") {
+                    return updateEpisodeSfxAction(sfx.id, {
+                      scope: "clip",
+                      clip_id: targetClipId,
+                      target_clip_id: targetClipId,
+                      clip_code: targetPlan?.clip_code ?? null,
+                      scene_id: targetStartScene,
+                      start_scene_id: targetStartScene,
+                      end_scene_id: targetStartScene,
+                      scene_start: targetStartScene,
+                      scene_end: targetStartScene,
+                      scene_ids: [targetStartScene],
+                    });
+                  }
+                  if (nextScope === "scene") {
+                    return updateEpisodeSfxAction(sfx.id, {
+                      scope: "scene",
+                      clip_id: null,
+                      target_clip_id: null,
+                      clip_code: null,
+                      scene_id: targetStartScene,
+                      start_scene_id: targetStartScene,
+                      end_scene_id: targetStartScene,
+                      scene_start: targetStartScene,
+                      scene_end: targetStartScene,
+                      scene_ids: [targetStartScene],
+                    });
+                  }
+                  return updateEpisodeSfxAction(sfx.id, {
+                    scope: "multi_scenes",
+                    clip_id: null,
+                    target_clip_id: null,
+                    clip_code: null,
+                    scene_id: targetStartScene,
+                    start_scene_id: targetStartScene,
+                    end_scene_id: targetEndScene,
+                    scene_start: targetStartScene,
+                    scene_end: targetEndScene,
+                    scene_ids:
+                      targetEndScene !== targetStartScene
+                        ? [targetStartScene, targetEndScene]
+                        : [targetStartScene],
+                  });
+                };
 
                 return (
                   <article
@@ -638,10 +724,9 @@ export function AudioTracksPanel({
                             disabled={variantsCount <= 1 || busyKey !== null}
                             onClick={() =>
                               void runBusy(`sfx-var-${sfx.id}`, () =>
-                                updateEpisodeSfxAction(sfx.id, {
-                                  variant_index:
-                                    (currentVariantIdx - 1 + variantsCount) % variantsCount,
-                                }),
+                                stepSfxVariant(
+                                  (currentVariantIdx - 1 + variantsCount) % variantsCount,
+                                ),
                               )
                             }
                             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
@@ -659,9 +744,7 @@ export function AudioTracksPanel({
                             disabled={variantsCount <= 1 || busyKey !== null}
                             onClick={() =>
                               void runBusy(`sfx-var-${sfx.id}`, () =>
-                                updateEpisodeSfxAction(sfx.id, {
-                                  variant_index: (currentVariantIdx + 1) % variantsCount,
-                                }),
+                                stepSfxVariant((currentVariantIdx + 1) % variantsCount),
                               )
                             }
                             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
@@ -675,16 +758,22 @@ export function AudioTracksPanel({
                     <WaveformTrack
                       label={`Forme d'onde bruitage ${sfx.label}`}
                       waveformQuery={
-                        sfx.family && sfx.filename
+                        fam && sfx.filename
                           ? {
                               source: "sfx",
                               family: sfx.family,
                               filename: sfx.filename,
                               buckets: 40,
                             }
-                          : undefined
+                          : sfx.audio_rel_path
+                            ? {
+                                source: "episode",
+                                rel_path: sfx.audio_rel_path,
+                                buckets: 40,
+                              }
+                            : undefined
                       }
-                      seed={`panel-sfx-${sfx.id}-${sfx.variant_index}`}
+                      seed={`panel-sfx-${sfx.id}-${sfx.family}-${sfx.variant_index}`}
                       color="#38BDF8"
                       height={26}
                       buckets={40}
@@ -700,6 +789,50 @@ export function AudioTracksPanel({
 
                     {!readOnly && (
                       <>
+                        {families.length > 0 && (
+                          <div className="flex flex-col gap-1">
+                            <label
+                              htmlFor={`sfx-family-${sfx.id}`}
+                              className="text-[11px] font-semibold text-[#A3A3AD]"
+                            >
+                              Famille
+                            </label>
+                            <select
+                              id={`sfx-family-${sfx.id}`}
+                              aria-label={`Famille pour ${sfx.label}`}
+                              value={fam?.id ?? sfx.family}
+                              disabled={busyKey !== null}
+                              onChange={(e) => {
+                                const nextFamId = e.target.value;
+                                const chosenFam = families.find((f) => f.id === nextFamId);
+                                const firstItem = chosenFam?.items[0];
+                                void runBusy(`sfx-fam-${sfx.id}`, () =>
+                                  updateEpisodeSfxAction(sfx.id, {
+                                    family: chosenFam?.id ?? nextFamId,
+                                    variant_index: 0,
+                                    filename: firstItem?.filename ?? null,
+                                    library_rel_path: firstItem?.rel_path ?? null,
+                                    source_rel_path: firstItem?.rel_path ?? null,
+                                    label: firstItem?.title ?? chosenFam?.label ?? nextFamId,
+                                  }),
+                                );
+                              }}
+                              className="min-h-[44px] w-full rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-1 text-xs text-[#F2F2F2] md:h-8 md:min-h-0"
+                            >
+                              {!fam && (
+                                <option value={sfx.family}>
+                                  {sfx.family} (actuelle)
+                                </option>
+                              )}
+                              {families.map((f) => (
+                                <option key={f.id} value={f.id}>
+                                  {f.label} ({f.count})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+
                         <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`Portée de ${sfx.label}`}>
                           {(
                             [
@@ -712,12 +845,11 @@ export function AudioTracksPanel({
                               key={scKey}
                               type="button"
                               aria-pressed={sfx.scope === scKey}
+                              disabled={busyKey !== null}
                               onClick={() =>
-                                void runBusy(`sfx-scope-${sfx.id}`, () =>
-                                  updateEpisodeSfxAction(sfx.id, { scope: scKey }),
-                                )
+                                void runBusy(`sfx-scope-${sfx.id}`, () => switchSfxScope(scKey))
                               }
-                              className={`min-h-[44px] rounded-md border px-2 text-[11px] font-semibold md:h-8 md:min-h-0 ${
+                              className={`min-h-[44px] rounded-md border px-2 text-[11px] font-semibold disabled:opacity-50 md:h-8 md:min-h-0 ${
                                 sfx.scope === scKey
                                   ? "border-[#38BDF8] bg-[#38BDF8] font-bold text-[#121212]"
                                   : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2]"

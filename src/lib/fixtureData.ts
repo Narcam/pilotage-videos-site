@@ -957,7 +957,9 @@ const FIXTURE_EP01_SFX_ITEMS: EpisodeSfxItem[] = [
     volume: 65,
     removed: false,
     audio_rel_path: "Eau_et_Mer/ressac_galets_01.wav",
-    media_url: createFixtureAudioDataUrl(),
+    media_url: `${createFixtureAudioDataUrl()}#sfx=Eau_et_Mer-ressac_galets_01.wav`,
+    url: `${createFixtureAudioDataUrl()}#sfx=Eau_et_Mer-ressac_galets_01.wav`,
+    duration_sec: 2.4,
   },
   {
     id: "sfx_02",
@@ -974,7 +976,9 @@ const FIXTURE_EP01_SFX_ITEMS: EpisodeSfxItem[] = [
     volume: 70,
     removed: false,
     audio_rel_path: "Pas/pas_galets_01.wav",
-    media_url: createFixtureAudioDataUrl(),
+    media_url: `${createFixtureAudioDataUrl()}#sfx=Pas-pas_galets_01.wav`,
+    url: `${createFixtureAudioDataUrl()}#sfx=Pas-pas_galets_01.wav`,
+    duration_sec: 2.4,
   },
 ];
 
@@ -983,24 +987,27 @@ function makeSfxFamily(
   label: string,
   filenames: Array<[string, string]>,
 ): SfxLibraryFamily {
-  const items = filenames.map(([filename, title], idx) => ({
-    id: `${id.toLowerCase()}_${idx + 1}`,
-    family: id,
-    rel_path: `${id}/${filename}`,
-    filename,
-    title,
-    ext: ".wav",
-    duration_sec: 2.4 + idx * 0.6,
-    sample_rate: 48000,
-    channels: 2,
-    size_bytes: 120000 + idx * 14000,
-    tags: [label.toLowerCase()],
-    source_pack: "Bibliothèque locale CC0",
-    license: "CC0-1.0",
-    attribution_required: false,
-    url: createFixtureAudioDataUrl(),
-    media_url: createFixtureAudioDataUrl(),
-  }));
+  const items = filenames.map(([filename, title], idx) => {
+    const itemAudioUrl = `${createFixtureAudioDataUrl()}#sfx=${encodeURIComponent(id)}-${encodeURIComponent(filename)}`;
+    return {
+      id: `${id.toLowerCase()}_${idx + 1}`,
+      family: id,
+      rel_path: `${id}/${filename}`,
+      filename,
+      title,
+      ext: ".wav",
+      duration_sec: 2.4 + idx * 0.6,
+      sample_rate: 48000,
+      channels: 2,
+      size_bytes: 120000 + idx * 14000,
+      tags: [label.toLowerCase()],
+      source_pack: "Bibliothèque locale CC0",
+      license: "CC0-1.0",
+      attribution_required: false,
+      url: itemAudioUrl,
+      media_url: itemAudioUrl,
+    };
+  });
   return {
     id,
     name: id,
@@ -1509,6 +1516,34 @@ export const FIXTURE_JOBS: JobsListResponse = {
         clip_code: "C004",
       },
     },
+    ...Array.from({ length: 19 }, (_, idx) => {
+      const actions = [
+        "lipsync_local",
+        "ken_burns_2d",
+        "render_preview",
+        "render_final",
+        "sync_mirror",
+      ] as const;
+      const action = actions[idx % actions.length]!;
+      const ts = new Date(Date.UTC(2026, 11, 7, 23, 50 - idx, 0)).toISOString();
+      return {
+        job_id: `job_fixture_history_${String(idx + 1).padStart(2, "0")}`,
+        action,
+        kind: action,
+        status: "SUCCEEDED" as const,
+        resumable: false,
+        cancellable: false,
+        exit_code: 0,
+        created_at: ts,
+        started_at: ts,
+        finished_at: ts,
+        lines: [`Opération terminée (#${idx + 1}).`],
+        next_line: 1,
+        result: null,
+        error: null,
+        metadata: {},
+      };
+    }),
   ],
 };
 
@@ -1735,6 +1770,7 @@ export const FIXTURE_EPISODE_REFERENCES: Record<string, EpisodeReference[]> = {
       ref_type: "PERSO",
       rel_path: "00_BRIEF_ET_LORE/references/REF_PERSO_Marc.png",
       media_url: createCinemaPlaceholderSvg("Marc · Référence", "Veste bleu pétrole usée", "#34D399"),
+      source: "bible",
       validated: true,
       active_version: 2,
       active_index: 1,
@@ -1780,6 +1816,7 @@ export const FIXTURE_EPISODE_REFERENCES: Record<string, EpisodeReference[]> = {
         "Basalte sombre et brume immobile",
         "#38BDF8",
       ),
+      source: "episode",
       validated: false,
       active_version: 1,
       active_index: 0,

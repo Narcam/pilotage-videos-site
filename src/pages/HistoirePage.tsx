@@ -4,7 +4,10 @@ import { useState } from "react";
 import { AsyncStateView } from "../components/AsyncStateView";
 import { DraftUniverseWorkspace } from "../components/histoire/DraftUniverseWorkspace";
 import { EpisodeReferencesPanel } from "../components/histoire/EpisodeReferencesPanel";
-import { StoryDocumentsPanel } from "../components/histoire/StoryDocumentsPanel";
+import {
+  GeneratedReportsAccordion,
+  StoryDocumentsPanel,
+} from "../components/histoire/StoryDocumentsPanel";
 import { VoiceTestPanel } from "../components/histoire/VoiceTestPanel";
 import { useStudioStore } from "../hooks/useStudioStore";
 
@@ -344,6 +347,7 @@ export function HistoirePage() {
           <StoryDocumentsPanel readOnly={isReadOnly} />
           <EpisodeReferencesPanel readOnly={isReadOnly} />
           <VoiceTestPanel readOnly={isReadOnly} />
+          <GeneratedReportsAccordion />
         </>
       )}
     </div>

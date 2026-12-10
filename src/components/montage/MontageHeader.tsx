@@ -26,6 +26,7 @@ interface MontageHeaderProps {
   isScenePlaying?: boolean;
   scenePlaybackStep?: ScenePlaybackStep | null;
   onToggleScenePlay?: () => void;
+  onSelectNextPendingLipsync?: () => void;
   onPreviewDiscarded: (plan: EpisodePlan) => void;
   onRestoredClip: (planId: string) => void;
 }
@@ -39,6 +40,7 @@ export function MontageHeader({
   isScenePlaying = false,
   scenePlaybackStep = null,
   onToggleScenePlay,
+  onSelectNextPendingLipsync,
   onPreviewDiscarded,
   onRestoredClip,
 }: MontageHeaderProps) {
@@ -178,7 +180,7 @@ export function MontageHeader({
             </span>
           )}
         </div>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#A3A3AD]">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#A3A3AD]">
           <span>{sceneCount} scène{sceneCount > 1 ? "s" : ""}</span>
           <span aria-hidden="true"> · </span>
           <span className="font-semibold text-[#F2F2F2]">{activeCount} clips actifs</span>
@@ -204,13 +206,18 @@ export function MontageHeader({
                 </span>
               )}
               {pendingLipsyncCount > 0 && (
-                <span className="rounded-full bg-[#A78BFA]/20 px-2 py-0.5 text-[11px] font-bold text-[#A78BFA]">
+                <button
+                  type="button"
+                  onClick={onSelectNextPendingLipsync}
+                  title="Sélectionner le prochain clip à synchroniser"
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-[#A78BFA]/40 bg-[#A78BFA]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#C4B5FD] hover:bg-[#A78BFA]/30 md:min-h-0"
+                >
                   {pendingLipsyncCount} synchro{pendingLipsyncCount > 1 ? "s" : ""} visage à faire
-                </span>
+                </button>
               )}
             </>
           )}
-        </p>
+        </div>
         {feedback && !discardedOpen && !duplicateOpen && (
           <p
             className="mt-1.5 inline-flex items-center gap-1.5 rounded border border-[#34D399] bg-[#1B1B20] px-2.5 py-1 text-xs font-semibold text-[#34D399]"
@@ -312,7 +319,11 @@ export function MontageHeader({
             className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Synchroniser les visages à mettre à jour</span>
+            <span>
+              {pendingLipsyncCount === 1
+                ? "Synchroniser 1 visage à faire"
+                : `Synchroniser les ${pendingLipsyncCount} visages à faire`}
+            </span>
           </button>
         )}
 

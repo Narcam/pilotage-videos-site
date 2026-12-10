@@ -902,38 +902,41 @@
     "generated": {
       "generated": true,
       "version_created": 1,
-      "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
+      "sha256": "f074d376cd56c828e63e8ebf13e67291a32e9290b72863d77e76f6f531b09c51",
+      "prompt_en": "Gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., visual style: Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
       "reference": {
         "ref_id": "REF_PERSO_Gardien",
         "ref_type": "PERSO",
         "rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
-        "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+        "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png?v=1-f074d376",
+        "source": "episode",
         "validated": false,
         "active_version": 1,
         "active_index": 0,
         "total_versions": 1,
-        "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
+        "sha256": "f074d376cd56c828e63e8ebf13e67291a32e9290b72863d77e76f6f531b09c51",
         "versions": [
           {
             "version": 1,
             "label": "Essai 1",
-            "filename": "v001_7bcc9abe.png",
-            "rel_path": "_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png",
-            "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
-            "size_bytes": 12466,
+            "filename": "v001_f074d376.png",
+            "rel_path": "_versions/references/REF_PERSO_Gardien/v001_f074d376.png",
+            "sha256": "f074d376cd56c828e63e8ebf13e67291a32e9290b72863d77e76f6f531b09c51",
+            "size_bytes": 6077,
             "created_at": "2026-12-08T10:00:00+00:00",
             "metadata": {
               "ref_id": "REF_PERSO_Gardien",
               "description_fr": "Gardien de phare en ciré sombre tenant une lanterne.",
+              "prompt_en": "Gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., visual style: Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+              "style_context": "Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic.",
               "provider": "mock",
               "model": "mock-imagen",
               "aspect_ratio": "9:16",
               "width": 64,
               "height": 114,
-              "prompt_en": "Gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
               "mock_ai": true
             },
-            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png"
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_f074d376.png"
           }
         ]
       }
@@ -944,33 +947,35 @@
         "ref_id": "REF_PERSO_Gardien",
         "ref_type": "PERSO",
         "rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
-        "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+        "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png?v=1-f074d376",
+        "source": "episode",
         "validated": true,
         "active_version": 1,
         "active_index": 0,
         "total_versions": 1,
-        "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
+        "sha256": "f074d376cd56c828e63e8ebf13e67291a32e9290b72863d77e76f6f531b09c51",
         "versions": [
           {
             "version": 1,
             "label": "Essai 1",
-            "filename": "v001_7bcc9abe.png",
-            "rel_path": "_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png",
-            "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
-            "size_bytes": 12466,
+            "filename": "v001_f074d376.png",
+            "rel_path": "_versions/references/REF_PERSO_Gardien/v001_f074d376.png",
+            "sha256": "f074d376cd56c828e63e8ebf13e67291a32e9290b72863d77e76f6f531b09c51",
+            "size_bytes": 6077,
             "created_at": "2026-12-08T10:00:00+00:00",
             "metadata": {
               "ref_id": "REF_PERSO_Gardien",
               "description_fr": "Gardien de phare en ciré sombre tenant une lanterne.",
+              "prompt_en": "Gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., visual style: Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+              "style_context": "Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic.",
               "provider": "mock",
               "model": "mock-imagen",
               "aspect_ratio": "9:16",
               "width": 64,
               "height": 114,
-              "prompt_en": "Gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
               "mock_ai": true
             },
-            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png"
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_f074d376.png"
           }
         ]
       }
@@ -983,33 +988,35 @@
           "ref_id": "REF_PERSO_Gardien",
           "ref_type": "PERSO",
           "rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
-          "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+          "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png?v=1-f074d376",
+          "source": "episode",
           "validated": true,
           "active_version": 1,
           "active_index": 0,
           "total_versions": 1,
-          "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
+          "sha256": "f074d376cd56c828e63e8ebf13e67291a32e9290b72863d77e76f6f531b09c51",
           "versions": [
             {
               "version": 1,
               "label": "Essai 1",
-              "filename": "v001_7bcc9abe.png",
-              "rel_path": "_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png",
-              "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
-              "size_bytes": 12466,
+              "filename": "v001_f074d376.png",
+              "rel_path": "_versions/references/REF_PERSO_Gardien/v001_f074d376.png",
+              "sha256": "f074d376cd56c828e63e8ebf13e67291a32e9290b72863d77e76f6f531b09c51",
+              "size_bytes": 6077,
               "created_at": "2026-12-08T10:00:00+00:00",
               "metadata": {
                 "ref_id": "REF_PERSO_Gardien",
                 "description_fr": "Gardien de phare en ciré sombre tenant une lanterne.",
+                "prompt_en": "Gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., visual style: Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                "style_context": "Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic.",
                 "provider": "mock",
                 "model": "mock-imagen",
                 "aspect_ratio": "9:16",
                 "width": 64,
                 "height": 114,
-                "prompt_en": "Gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
                 "mock_ai": true
               },
-              "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png"
+              "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_f074d376.png"
             }
           ]
         }
@@ -1022,6 +1029,7 @@
     "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
     "speaker": "REF_PERSO_Claire",
     "voice": "Aoede",
+    "voice_label": "Aoede",
     "model": "gemini-3.8-flash-tts",
     "sample_rate_hz": 48000,
     "duration_sec": 0.4,
@@ -1824,8 +1832,11 @@
         "variant_index": 0,
         "volume": 70,
         "removed": false,
+        "rel_path": "Rivage/vague_galets.wav",
+        "file_rel_path": "Rivage/vague_galets.wav",
         "audio_rel_path": "Rivage/vague_galets.wav",
-        "media_url": "/api/sfx/media/Rivage/vague_galets.wav"
+        "media_url": "/api/sfx/media/Rivage/vague_galets.wav",
+        "url": "/api/sfx/media/Rivage/vague_galets.wav"
       }
     },
     "updated": {
@@ -1849,8 +1860,13 @@
         "variant_index": 0,
         "volume": 60,
         "removed": false,
+        "rel_path": "Rivage/vague_galets.wav",
+        "file_rel_path": "Rivage/vague_galets.wav",
         "audio_rel_path": "Rivage/vague_galets.wav",
-        "media_url": "/api/sfx/media/Rivage/vague_galets.wav"
+        "media_url": "/api/sfx/media/Rivage/vague_galets.wav",
+        "url": "/api/sfx/media/Rivage/vague_galets.wav",
+        "source": "sfx_library",
+        "duration_sec": 0.25
       }
     },
     "deleted": {
@@ -1875,8 +1891,13 @@
         "variant_index": 0,
         "volume": 60,
         "removed": true,
+        "rel_path": "Rivage/vague_galets.wav",
+        "file_rel_path": "Rivage/vague_galets.wav",
         "audio_rel_path": "Rivage/vague_galets.wav",
-        "media_url": "/api/sfx/media/Rivage/vague_galets.wav"
+        "media_url": "/api/sfx/media/Rivage/vague_galets.wav",
+        "url": "/api/sfx/media/Rivage/vague_galets.wav",
+        "source": "sfx_library",
+        "duration_sec": 0.25
       }
     }
   },
@@ -2547,7 +2568,7 @@
           "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
           "validated": true,
           "default_selected": true,
-          "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce"
+          "sha256": "f074d376cd56c828e63e8ebf13e67291a32e9290b72863d77e76f6f531b09c51"
         }
       ],
       "locations": [],
@@ -2573,7 +2594,7 @@
     "reopen_mode_candidate": null,
     "temp_inventory": {
       "file_count": 17,
-      "total_bytes": 50786,
+      "total_bytes": 51354,
       "categories": {
         "scenes_cache": {
           "file_count": 1,
@@ -2581,7 +2602,7 @@
         },
         "inactive_versions": {
           "file_count": 16,
-          "total_bytes": 50703
+          "total_bytes": 51271
         }
       },
       "files": [
@@ -2656,19 +2677,19 @@
           "size_bytes": 4334
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v013_d8c12965.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v013_dfeeaf99.json",
           "category": "inactive_versions",
-          "size_bytes": 4873
+          "size_bytes": 5023
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v014_3ad40cda.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v014_034007a6.json",
           "category": "inactive_versions",
-          "size_bytes": 4873
+          "size_bytes": 5082
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v015_c7480c02.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v015_2e82605f.json",
           "category": "inactive_versions",
-          "size_bytes": 4872
+          "size_bytes": 5081
         }
       ]
     },
@@ -2722,11 +2743,11 @@
     },
     "remaining_temp_inventory": {
       "file_count": 16,
-      "total_bytes": 50703,
+      "total_bytes": 51271,
       "categories": {
         "inactive_versions": {
           "file_count": 16,
-          "total_bytes": 50703
+          "total_bytes": 51271
         }
       },
       "files": [
@@ -2796,19 +2817,19 @@
           "size_bytes": 4334
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v013_d8c12965.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v013_dfeeaf99.json",
           "category": "inactive_versions",
-          "size_bytes": 4873
+          "size_bytes": 5023
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v014_3ad40cda.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v014_034007a6.json",
           "category": "inactive_versions",
-          "size_bytes": 4873
+          "size_bytes": 5082
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v015_c7480c02.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v015_2e82605f.json",
           "category": "inactive_versions",
-          "size_bytes": 4872
+          "size_bytes": 5081
         }
       ]
     }
@@ -3111,15 +3132,15 @@
       "00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png"
     ],
     "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01A_keyframe.png",
-    "keyframe_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/02_KEYFRAMES/SC01_PL01A_keyframe.png?v=2-a6c23281",
+    "keyframe_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/02_KEYFRAMES/SC01_PL01A_keyframe.png?v=2-3c1027ac",
     "stale_rush": true,
     "version": 2,
-    "sha256": "a6c232812ab504d3f17a4e5ced8cf787610c56f4ed9ee601a7d6cc618c68c61e",
+    "sha256": "3c1027ac09cc9c9201fdaaf6a64375bc4cff6c53ef53254508f7fd7ccda560b5",
     "versions": {
       "active_version": 2,
       "active_index": 1,
       "total_versions": 2,
-      "sha256": "a6c232812ab504d3f17a4e5ced8cf787610c56f4ed9ee601a7d6cc618c68c61e",
+      "sha256": "3c1027ac09cc9c9201fdaaf6a64375bc4cff6c53ef53254508f7fd7ccda560b5",
       "versions": [
         {
           "version": 1,
@@ -3145,10 +3166,10 @@
         {
           "version": 2,
           "label": "Retouche (gemini-nano-banana-3)",
-          "filename": "v002_a6c23281.png",
-          "rel_path": "_versions/keyframes/SC01_PL01A/v002_a6c23281.png",
-          "sha256": "a6c232812ab504d3f17a4e5ced8cf787610c56f4ed9ee601a7d6cc618c68c61e",
-          "size_bytes": 5133,
+          "filename": "v002_3c1027ac.png",
+          "rel_path": "_versions/keyframes/SC01_PL01A/v002_3c1027ac.png",
+          "sha256": "3c1027ac09cc9c9201fdaaf6a64375bc4cff6c53ef53254508f7fd7ccda560b5",
+          "size_bytes": 15219,
           "created_at": "2026-12-08T10:00:00+00:00",
           "metadata": {
             "plan_id": "SC01_PL01A",
@@ -3169,7 +3190,7 @@
             "reference_count": 1,
             "mock_ai": true
           },
-          "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/keyframes/SC01_PL01A/v002_a6c23281.png"
+          "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/keyframes/SC01_PL01A/v002_3c1027ac.png"
         }
       ]
     }

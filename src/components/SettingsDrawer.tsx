@@ -10,7 +10,11 @@ import {
   XCircle,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useStudioStore, type AsyncViewState } from "../hooks/useStudioStore";
+import {
+  sanitizeJobTextForDisplay,
+  useStudioStore,
+  type AsyncViewState,
+} from "../hooks/useStudioStore";
 import type { ConnectionState } from "../lib/companionClient";
 import { parseDriveFolderInput } from "../lib/driveFolder";
 
@@ -37,6 +41,59 @@ function formatTimeHms(iso: string): string {
     minute: "2-digit",
     second: "2-digit",
   }).format(date);
+}
+
+function formatLocalDdMmHhMm(iso: string | null | undefined): string | null {
+  if (!iso) {
+    return null;
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const hh = String(date.getHours()).padStart(2, "0");
+  const min = String(date.getMinutes()).padStart(2, "0");
+  return `${dd}/${mm} ${hh}:${min}`;
+}
+
+function formatJobActionFr(action: string): string {
+  switch (action) {
+    case "lipsync_local":
+    case "lipsync":
+      return "Synchronisation labiale";
+    case "ken_burns_2d":
+      return "Image animée 2D";
+    case "render_preview":
+      return "Aperçu rapide";
+    case "render_final":
+      return "Assemblage final";
+    case "preflight":
+      return "Contrôle matériel";
+    case "sync_mirror":
+    case "sync_bible_mirror":
+      return "Synchronisation du miroir Drive";
+    case "export_snapshot":
+    case "drive_snapshot":
+      return "Export copie Mobile";
+    default:
+      return action.replace(/_/g, " ");
+  }
+}
+
+function jobTimestampMs(job: {
+  started_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  finished_at?: string | null;
+}): number {
+  const raw = job.started_at ?? job.created_at ?? job.updated_at ?? job.finished_at;
+  if (!raw) {
+    return 0;
+  }
+  const parsed = Date.parse(raw);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function statusLabel(status: string): string {
@@ -101,6 +158,7 @@ export function SettingsDrawer() {
   const [isSyncingMirror, setSyncingMirror] = useState(false);
   const [isExportingSnapshot, setExportingSnapshot] = useState(false);
   const [isTogglingArchive, setTogglingArchive] = useState(false);
+  const [showAllJobs, setShowAllJobs] = useState(false);
 
   useEffect(() => {
     setFolderInput(driveFolderId);
@@ -504,50 +562,94 @@ export function SettingsDrawer() {
             <h2 className="text-sm font-bold text-[#F2F2F2]">
               File des tâches en cours
             </h2>
-            {jobs.length === 0 ? (
-              <p className="text-xs text-[#949494]">
-                Aucune tâche en cours ou interrompue.
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {jobs.map((job) => (
-                  <li
-                    key={job.job_id}
-                    className="flex flex-col gap-1.5 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3 text-xs"
+            {(() => {
+              const sortedJobs = [...jobs].sort(
+                (a, b) => jobTimestampMs(b) - jobTimestampMs(a),
+              );
+              const cappedJobs = sortedJobs.slice(0, 20);
+              const visibleJobs = showAllJobs ? cappedJobs : cappedJobs.slice(0, 10);
+
+              if (cappedJobs.length === 0) {
+                return (
+                  <p className="text-xs text-[#949494]">
+                    Aucune tâche en cours ou interrompue.
+                  </p>
+                );
+              }
+
+              return (
+                <>
+                  <ul
+                    aria-label="Liste des tâches récentes"
+                    className="flex flex-col gap-2"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#F2F2F2]">{job.action}</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                          job.status === "RUNNING" || job.status === "QUEUED"
-                            ? "bg-[#F59E0B] text-[#121212]"
-                            : job.status === "INTERRUPTED"
-                              ? "bg-[#FB7185] text-[#121212]"
-                              : "bg-[#24242A] text-[#A3A3AD]"
-                        }`}
-                      >
-                        {statusLabel(job.status)}
-                      </span>
-                    </div>
-                    {job.lines.length > 0 && (
-                      <p className="text-[#A3A3AD]">
-                        {job.lines[job.lines.length - 1]}
-                      </p>
-                    )}
-                    {(job.status === "RUNNING" || job.status === "QUEUED") && (
-                      <button
-                        type="button"
-                        onClick={() => void cancelActiveJob(job.job_id)}
-                        className="mt-1 inline-flex min-h-[44px] min-w-[44px] w-fit items-center gap-1.5 rounded-md border border-[#FB7185] bg-[#24242A] px-2.5 text-xs font-semibold text-[#FB7185] hover:bg-[#2C2C34] md:h-8 md:min-h-0 md:min-w-0"
-                      >
-                        <Square className="h-3 w-3" aria-hidden="true" />
-                        <span>Annuler la tâche en cours</span>
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
+                    {visibleJobs.map((job) => {
+                      const tsLabel = formatLocalDdMmHhMm(
+                        job.started_at ??
+                          job.created_at ??
+                          job.updated_at ??
+                          job.finished_at,
+                      );
+                      const rawLastLine =
+                        job.lines.length > 0 ? job.lines[job.lines.length - 1] : null;
+                      const cleanLastLine = sanitizeJobTextForDisplay(rawLastLine);
+                      return (
+                        <li
+                          key={job.job_id}
+                          className="flex flex-col gap-1.5 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                              <span className="font-bold text-[#F2F2F2]">
+                                {formatJobActionFr(job.action)}
+                              </span>
+                              {tsLabel && (
+                                <span className="text-[11px] tabular-nums text-[#A3A3AD]">
+                                  {tsLabel}
+                                </span>
+                              )}
+                            </div>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                job.status === "RUNNING" || job.status === "QUEUED"
+                                  ? "bg-[#F59E0B] text-[#121212]"
+                                  : job.status === "INTERRUPTED"
+                                    ? "bg-[#FB7185] text-[#121212]"
+                                    : "bg-[#24242A] text-[#A3A3AD]"
+                              }`}
+                            >
+                              {statusLabel(job.status)}
+                            </span>
+                          </div>
+                          {cleanLastLine && (
+                            <p className="text-[#A3A3AD]">{cleanLastLine}</p>
+                          )}
+                          {(job.status === "RUNNING" || job.status === "QUEUED") && (
+                            <button
+                              type="button"
+                              onClick={() => void cancelActiveJob(job.job_id)}
+                              className="mt-1 inline-flex min-h-[44px] min-w-[44px] w-fit items-center gap-1.5 rounded-md border border-[#FB7185] bg-[#24242A] px-2.5 text-xs font-semibold text-[#FB7185] hover:bg-[#2C2C34] md:h-8 md:min-h-0 md:min-w-0"
+                            >
+                              <Square className="h-3 w-3" aria-hidden="true" />
+                              <span>Annuler la tâche en cours</span>
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {cappedJobs.length > 10 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllJobs((prev) => !prev)}
+                      className="inline-flex min-h-[44px] w-fit items-center rounded-md border border-[#2C2C34] bg-[#1B1B20] px-3 text-xs font-semibold text-[#A3A3AD] hover:border-[#7A7A7A] hover:text-[#F2F2F2] md:h-8 md:min-h-0"
+                    >
+                      {showAllJobs ? "Réduire à 10" : "Voir jusqu'à 20 tâches"}
+                    </button>
+                  )}
+                </>
+              );
+            })()}
           </section>
 
           {isFixture && (

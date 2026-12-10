@@ -381,6 +381,29 @@ export function TimelinePanel({
                         >
                           {fabricationDisplayLabel(plan.niveau_fabrication)}
                         </span>
+                        {(plan.lipsync_required || plan.niveau_fabrication === "LIPSYNC_LOCAL") && (
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              !plan.has_lipsync
+                                ? isSelected && !isPlayingClip
+                                  ? "bg-[#121212] text-[#C4B5FD]"
+                                  : "bg-[#A78BFA]/20 text-[#C4B5FD]"
+                                : plan.stale_lipsync
+                                  ? isSelected && !isPlayingClip
+                                    ? "bg-[#121212] text-[#FDA4AF]"
+                                    : "bg-[#FB7185]/20 text-[#FDA4AF]"
+                                  : isSelected && !isPlayingClip
+                                    ? "bg-[#121212] text-[#6EE7B7]"
+                                    : "bg-[#34D399]/20 text-[#6EE7B7]"
+                            }`}
+                          >
+                            {!plan.has_lipsync
+                              ? "Synchro à faire"
+                              : plan.stale_lipsync
+                                ? "À resynchroniser"
+                                : "Synchro OK"}
+                          </span>
+                        )}
                         {plan.stale_rush && (
                           <span className="inline-flex items-center gap-0.5 rounded bg-[#FB7185] px-1.5 py-0.5 text-[10px] font-bold text-[#121212]">
                             <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
@@ -388,7 +411,13 @@ export function TimelinePanel({
                           </span>
                         )}
                         {voiceIssue && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-[#F59E0B]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FB7185]">
+                          <span
+                            className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              isSelected && !isPlayingClip
+                                ? "bg-[#121212] text-[#FDA4AF]"
+                                : "bg-[#2A1419] text-[#FDA4AF]"
+                            }`}
+                          >
                             <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
                             <span>
                               {plan.voice_fit?.status === "overflow"
