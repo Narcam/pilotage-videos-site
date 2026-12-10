@@ -4,6 +4,9 @@ import type {
   EpisodePlan,
   EpisodeScene,
   EpisodesResponse,
+  FilmChapter,
+  FilmRenderItem,
+  FilmStateResponse,
   ProjectsResponse,
   VideoReadiness,
   VideoSnapshot,
@@ -303,5 +306,104 @@ export function snapshotToBibleSummary(
       titre: ep.title,
       statut: ep.episode_status,
     })),
+  };
+}
+
+export function snapshotToFilmStateResponse(
+  snapshot: VideoSnapshot,
+  projectId: string,
+  episodeId: string,
+): FilmStateResponse | null {
+  const proj = snapshot.projects.find((item) => item.project_id === projectId);
+  const ep = proj?.episodes.find((item) => item.episode_id === episodeId);
+  if (!proj || !ep) {
+    return null;
+  }
+
+  const renders: FilmRenderItem[] = ep.final_video_versions.map((ver, idx) => {
+    const filename = ver.filename ?? ver.rel_path.split("/").pop() ?? `${episodeId}_FINAL.mp4`;
+    return {
+      version_label: ver.version_label,
+      version_number: ver.version_number ?? Math.max(1, ep.final_video_versions.length - idx),
+      filename,
+      rel_path: ver.rel_path,
+      media_url: ver.media_url ?? "",
+      size_bytes: 0,
+      is_latest: ver.is_latest,
+      drive_web_view_link: ver.drive_web_view_link ?? null,
+    };
+  });
+
+  const previewRel = ep.preview_video_rel_path;
+  const preview = previewRel
+    ? {
+        filename: previewRel.split("/").pop() ?? `${episodeId}_APERCU.mp4`,
+        rel_path: previewRel,
+        media_url: "",
+        size_bytes: 0,
+      }
+    : null;
+
+  const chapterMap = new Map<string, FilmChapter>();
+  let cursor = 0;
+  for (const plan of ep.plans) {
+    if (plan.is_cut || plan.statut_sync === "COUPE") {
+      continue;
+    }
+    const dur = plan.duree_rush_reelle_sec ?? plan.duree_estimee_sec ?? 4;
+    const existing = chapterMap.get(plan.scene_id);
+    if (!existing) {
+      chapterMap.set(plan.scene_id, {
+        scene_id: plan.scene_id,
+        titre: `Scène ${plan.acte}`,
+        start_sec: Number(cursor.toFixed(3)),
+        duration_sec: Number(dur.toFixed(3)),
+        active_clip_count: 1,
+      });
+    } else {
+      existing.duration_sec = Number((existing.duration_sec + dur).toFixed(3));
+      existing.active_clip_count += 1;
+    }
+    cursor += dur;
+  }
+
+  const latestRel =
+    renders.find((r) => r.is_latest)?.rel_path ??
+    renders[0]?.rel_path ??
+    ep.final_video_rel_path ??
+    null;
+
+  return {
+    project_id: proj.project_id,
+    episode_id: ep.episode_id,
+    ratio_image: ep.ratio_image,
+    fps: 25,
+    audio_sample_rate_hz: 48000,
+    latest_final_rel_path: latestRel,
+    latest_final_media_url: null,
+    renders,
+    preview,
+    blocking_lipsync_clips: [],
+    can_render_final: false,
+    can_render_preview: false,
+    qc_diagnostic: {
+      is_blocking: false,
+      present: false,
+      rel_path: null,
+      item_count: 0,
+      warning_count: 0,
+      items: [],
+      note_fr: "Diagnostic informatif uniquement : ne bloque jamais la création du film final.",
+    },
+    scenes_cache: {
+      cache_dir_rel: "04_RUSHS_PRETS_FLOW/scenes_cache",
+      exists: false,
+      cached_scene_count: 0,
+      total_bytes: 0,
+      cached_scenes: [],
+    },
+    chapters: Array.from(chapterMap.values()),
+    lock_status: proj.lock?.status ?? "IDLE",
+    lock: proj.lock,
   };
 }

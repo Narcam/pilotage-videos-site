@@ -3,7 +3,7 @@ import { AsyncStateView } from "./components/AsyncStateView";
 import { SettingsDrawer } from "./components/SettingsDrawer";
 import { Topbar } from "./components/Topbar";
 import { useStudioStore } from "./hooks/useStudioStore";
-import { FilmFinalPage } from "./pages/FilmFinalPage";
+import { FilmPage } from "./pages/FilmPage";
 import { HistoirePage } from "./pages/HistoirePage";
 import { MontagePage } from "./pages/MontagePage";
 
@@ -44,7 +44,7 @@ export function App() {
             <Route path="/" element={<Navigate to="/montage" replace />} />
             <Route path="/histoire" element={<HistoirePage />} />
             <Route path="/montage" element={<MontagePage />} />
-            <Route path="/film" element={<FilmFinalPage />} />
+            <Route path="/film" element={<FilmPage />} />
             <Route path="*" element={<Navigate to="/montage" replace />} />
           </Routes>
         )}

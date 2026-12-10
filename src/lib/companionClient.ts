@@ -2,10 +2,15 @@ import {
   AddSfxToLibraryResponseSchema,
   AtelierExportsListResponseSchema,
   BibleSummaryResponseSchema,
+  CleanupTempResponseSchema,
+  CloseWithBibleResponseSchema,
+  CloseWithoutBibleResponseSchema,
+  ClosureStateResponseSchema,
   CompileFrToEnResponseSchema,
   CreateClipResponseSchema,
   CreateEpisodeResponseSchema,
   CreateSceneResponseSchema,
+  DeleteClipRushVersionResponseSchema,
   DeleteDraftUniverseResponseSchema,
   DiscardClipResponseSchema,
   DraftMoodboardGenerateResponseSchema,
@@ -19,6 +24,7 @@ import {
   EpisodeSfxUpdateResponseSchema,
   EpisodeStoryResponseSchema,
   EpisodesResponseSchema,
+  FilmStateResponseSchema,
   FlowCardResponseSchema,
   FlowInboxResponseSchema,
   GenerateEpisodeReferenceResponseSchema,
@@ -37,6 +43,8 @@ import {
   ProjectsResponseSchema,
   RegenerateKeyframeResponseSchema,
   RegenerateVoiceResponseSchema,
+  RenderFinal409ErrorSchema,
+  ReopenEpisodeResponseSchema,
   RestoreClipResponseSchema,
   SaveEpisodeStoryResponseSchema,
   SelectClipLipsyncVersionResponseSchema,
@@ -53,10 +61,15 @@ import {
   type AddSfxToLibraryResponse,
   type AtelierExportsListResponse,
   type BibleSummaryResponse,
+  type CleanupTempResponse,
+  type CloseWithBibleResponse,
+  type CloseWithoutBibleResponse,
+  type ClosureStateResponse,
   type CompileFrToEnResponse,
   type CreateClipResponse,
   type CreateEpisodeResponse,
   type CreateSceneResponse,
+  type DeleteClipRushVersionResponse,
   type DeleteDraftUniverseResponse,
   type DiscardClipResponse,
   type DraftMoodboardGenerateResponse,
@@ -70,6 +83,7 @@ import {
   type EpisodeSfxUpdateResponse,
   type EpisodeStoryResponse,
   type EpisodesResponse,
+  type FilmStateResponse,
   type FlowCardResponse,
   type FlowInboxResponse,
   type GenerateEpisodeReferenceResponse,
@@ -88,6 +102,8 @@ import {
   type ProjectsResponse,
   type RegenerateKeyframeResponse,
   type RegenerateVoiceResponse,
+  type RenderFinal409Error,
+  type ReopenEpisodeResponse,
   type RestoreClipResponse,
   type SaveEpisodeStoryResponse,
   type SelectClipLipsyncVersionResponse,
@@ -123,13 +139,29 @@ export interface ProbeCompanionResult {
 export class CompanionHttpError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly details?: unknown;
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, details?: unknown) {
     super(message);
     this.name = "CompanionHttpError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
+}
+
+export class RenderFinalBlockedError extends CompanionHttpError {
+  readonly payload: RenderFinal409Error;
+
+  constructor(payload: RenderFinal409Error) {
+    super(409, payload.message, payload.error, payload);
+    this.name = "RenderFinalBlockedError";
+    this.payload = payload;
+  }
+}
+
+export function isRenderFinalBlockedError(err: unknown): err is RenderFinalBlockedError {
+  return err instanceof RenderFinalBlockedError;
 }
 
 export function buildCompanionMediaUrl(
@@ -389,8 +421,11 @@ async function requestCompanionJson<T>(
   if (!response.ok) {
     let errorMessage = `Requête locale refusée (${response.status}) sur ${path}.`;
     let errorCode: string | undefined;
+    let errorDetails: unknown;
     try {
-      const errBody = (await response.json()) as { error?: unknown; message?: unknown };
+      const rawErrBody: unknown = await response.json();
+      errorDetails = rawErrBody;
+      const errBody = rawErrBody as { error?: unknown; message?: unknown };
       if (typeof errBody.message === "string" && errBody.message.trim()) {
         errorMessage = errBody.message;
       }
@@ -400,7 +435,7 @@ async function requestCompanionJson<T>(
     } catch {
       // Keep default status message
     }
-    throw new CompanionHttpError(response.status, errorMessage, errorCode);
+    throw new CompanionHttpError(response.status, errorMessage, errorCode, errorDetails);
   }
   const data: unknown = await response.json();
   return schema.parse(data);
@@ -1346,6 +1381,23 @@ export function selectClipRushVersion(
   );
 }
 
+export function deleteClipRushVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  versionId: string | number,
+  customFetch?: typeof fetch,
+): Promise<DeleteClipRushVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/rush-version/${encodeURIComponent(String(versionId))}`,
+    DeleteClipRushVersionResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
+}
+
 export type KenBurnsMotion = "zoom_in" | "zoom_out" | "pan_left" | "pan_right";
 
 export interface RenderClipKenBurnsPayload {
@@ -1432,6 +1484,177 @@ export function selectClipLipsyncVersion(
     {
       method: "PATCH",
       body: normalizeVersionSelectionPayload(versionId) as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+// --- J5a/J5b: Film final, garde-fou 409, clôture 3 issues, Corbeille Windows & réouverture Option A ---
+
+export interface RenderOptionsPayload {
+  etalonnage?: "neutre" | "froid" | "chaud" | "retropunk" | "noir_et_blanc" | "aucun";
+  grain?: number;
+  plans?: string;
+  no_finish?: boolean;
+  no_habillage?: boolean;
+  no_loudnorm?: boolean;
+  no_contact_sheet?: boolean;
+  no_scene_cache?: boolean;
+  cpu_only?: boolean;
+  mock_render?: boolean;
+}
+
+export function fetchEpisodeFilmState(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<FilmStateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/film`,
+    FilmStateResponseSchema,
+    { customFetch },
+  );
+}
+
+export function startRenderPreview(
+  projectId: string,
+  episodeId: string,
+  payload: RenderOptionsPayload = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/render/preview`,
+    JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export async function startRenderFinal(
+  projectId: string,
+  episodeId: string,
+  payload: RenderOptionsPayload = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/render/final`,
+      JobSchema,
+      {
+        method: "POST",
+        body: payload as unknown as Record<string, unknown>,
+        customFetch,
+      },
+    );
+  } catch (err) {
+    if (err instanceof CompanionHttpError && err.status === 409 && err.details) {
+      const parsed = RenderFinal409ErrorSchema.safeParse(err.details);
+      if (parsed.success) {
+        throw new RenderFinalBlockedError(parsed.data);
+      }
+    }
+    throw err;
+  }
+}
+
+export function fetchEpisodeClosureState(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<ClosureStateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure`,
+    ClosureStateResponseSchema,
+    { customFetch },
+  );
+}
+
+export interface CloseWithBiblePayload {
+  selected_ids?: string[];
+  notes?: string;
+}
+
+export function closeEpisodeWithBible(
+  projectId: string,
+  episodeId: string,
+  payload: CloseWithBiblePayload = {},
+  customFetch?: typeof fetch,
+): Promise<CloseWithBibleResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure/with-bible`,
+    CloseWithBibleResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface CloseWithoutBiblePayload {
+  archive_trial?: boolean;
+  reason?: string;
+}
+
+export function closeEpisodeWithoutBible(
+  projectId: string,
+  episodeId: string,
+  payload: CloseWithoutBiblePayload = {},
+  customFetch?: typeof fetch,
+): Promise<CloseWithoutBibleResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure/without-bible`,
+    CloseWithoutBibleResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface CleanupTempPayload {
+  categories?: string[];
+  rel_paths?: string[];
+}
+
+export function cleanupEpisodeTempFiles(
+  projectId: string,
+  episodeId: string,
+  payload: CleanupTempPayload = {},
+  customFetch?: typeof fetch,
+): Promise<CleanupTempResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure/cleanup-temp`,
+    CleanupTempResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface ReopenEpisodePayload {
+  phase?: string;
+  reason?: string;
+}
+
+export function reopenEpisode(
+  projectId: string,
+  episodeId: string,
+  payload: ReopenEpisodePayload = {},
+  customFetch?: typeof fetch,
+): Promise<ReopenEpisodeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure/reopen`,
+    ReopenEpisodeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
       customFetch,
     },
   );

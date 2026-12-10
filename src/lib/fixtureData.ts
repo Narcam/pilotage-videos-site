@@ -1,6 +1,7 @@
 import type {
   AtelierExportsListResponse,
   BibleSummaryResponse,
+  ClosureStateResponse,
   CompileFrToEnResponse,
   DraftUniverse,
   EpisodeDetailResponse,
@@ -10,6 +11,7 @@ import type {
   EpisodesResponse,
   EpisodeSfxItem,
   EpisodeStoryResponse,
+  FilmStateResponse,
   FlowCardResponse,
   FlowInboxResponse,
   JobsListResponse,
@@ -659,6 +661,10 @@ function buildFixturePlans(): EpisodePlan[] {
       dialogues,
     });
 
+    const initialVoiceUrl = voiceRel
+      ? `${createFixtureAudioDataUrl()}#v=1-fixture-voice-${raw.planId}`
+      : null;
+
     return {
       index_1based: raw.index,
       index_c: clipCode,
@@ -709,6 +715,7 @@ function buildFixturePlans(): EpisodePlan[] {
       lipsync_qc_png_rel_path: null,
       lipsync_qc_verdict: raw.qcVerdict ?? null,
       audio_rel_paths: voiceRel ? [voiceRel] : [],
+      voice_url: initialVoiceUrl,
       sfx_rel_path: raw.index === 3 ? "03_ASSETS_AUDIO/03b_SFX_BRUITAGES/SC01_PL03_sfx.mp3" : null,
       versions: {
         keyframe: kfUrl
@@ -748,7 +755,7 @@ function buildFixturePlans(): EpisodePlan[] {
                   size_bytes: 24000,
                   created_at: "2026-11-25T12:05:00+00:00",
                   metadata: { duration_sec: raw.audioDur ?? 2.5, mock_ai: true },
-                  media_url: createFixtureAudioDataUrl(),
+                  media_url: initialVoiceUrl ?? createFixtureAudioDataUrl(),
                 },
               ],
             }
@@ -763,7 +770,7 @@ function buildFixturePlans(): EpisodePlan[] {
                 ? [
                     {
                       version: 1,
-                      label: "Essai 1",
+                      label: `${raw.niveau === "KEN_BURNS_2D" ? "Image animée 2D" : "Google Flow"} · 25/11 13:00`,
                       filename: `v001_${raw.planId}_flow.mp4`,
                       rel_path: `_versions/rushes/${raw.planId}/v001.mp4`,
                       sha256: `fixture-rush-${raw.planId}-v1`,
@@ -777,7 +784,7 @@ function buildFixturePlans(): EpisodePlan[] {
                     },
                     {
                       version: 2,
-                      label: "Essai 2",
+                      label: `${raw.niveau === "KEN_BURNS_2D" ? "Image animée 2D" : "Google Flow"} · 25/11 13:15`,
                       filename: `v002_${raw.planId}_flow.mp4`,
                       rel_path: `_versions/rushes/${raw.planId}/v002.mp4`,
                       sha256: `fixture-rush-${raw.planId}-v2`,
@@ -793,7 +800,7 @@ function buildFixturePlans(): EpisodePlan[] {
                 : [
                     {
                       version: 1,
-                      label: "Essai 1",
+                      label: `${raw.niveau === "KEN_BURNS_2D" ? "Image animée 2D" : "Google Flow"} · 25/11 13:00`,
                       filename: `v001_${raw.planId}_flow.mp4`,
                       rel_path: `_versions/rushes/${raw.planId}/v001.mp4`,
                       sha256: `fixture-rush-${raw.planId}-v1`,
@@ -818,7 +825,7 @@ function buildFixturePlans(): EpisodePlan[] {
                 ? [
                     {
                       version: 1,
-                      label: "Essai 1",
+                      label: "Synchro labiale · 25/11 14:00",
                       filename: `v001_${raw.planId}_lipsync.mp4`,
                       rel_path: `_versions/lipsync/${raw.planId}/v001.mp4`,
                       sha256: `fixture-lipsync-${raw.planId}-v1`,
@@ -828,7 +835,7 @@ function buildFixturePlans(): EpisodePlan[] {
                     },
                     {
                       version: 2,
-                      label: "Essai 2",
+                      label: "Synchro labiale · 25/11 14:20",
                       filename: `v002_${raw.planId}_lipsync.mp4`,
                       rel_path: `_versions/lipsync/${raw.planId}/v002.mp4`,
                       sha256: `fixture-lipsync-${raw.planId}-v2`,
@@ -840,7 +847,7 @@ function buildFixturePlans(): EpisodePlan[] {
                 : [
                     {
                       version: 1,
-                      label: "Essai 1",
+                      label: "Synchro labiale · 25/11 14:00",
                       filename: `v001_${raw.planId}_lipsync.mp4`,
                       rel_path: `_versions/lipsync/${raw.planId}/v001.mp4`,
                       sha256: `fixture-lipsync-${raw.planId}-v1`,
@@ -914,7 +921,7 @@ const FIXTURE_EP01_MUSIC_SEGMENTS: MusicSegment[] = [
         mood: "Piano feutré et cordes graves suspendues",
         sha256: "fixture-mus-01-v1",
         audio_rel_path: "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001.wav",
-        media_url: createFixtureAudioDataUrl(),
+        media_url: `${createFixtureAudioDataUrl()}#v=1-fixture-mus-01-v1`,
         duration_sec: 42.0,
         created_at: "2026-11-25T15:00:00+00:00",
       },
@@ -925,7 +932,7 @@ const FIXTURE_EP01_MUSIC_SEGMENTS: MusicSegment[] = [
         mood: "Nappe grave plus retenue et violoncelle",
         sha256: "fixture-mus-01-v2",
         audio_rel_path: "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v002.wav",
-        media_url: createFixtureAudioDataUrl(),
+        media_url: `${createFixtureAudioDataUrl()}#v=2-fixture-mus-01-v2`,
         duration_sec: 42.0,
         created_at: "2026-11-25T15:10:00+00:00",
       },
@@ -1813,6 +1820,8 @@ export function compileFixtureFrToEn(
     provider: "fixture",
     model: "fixture-deterministic",
     mock_ai: true,
+    used_fallback: true,
+    warning: "Traduction IA indisponible — texte de secours utilisé",
   };
 }
 
@@ -1896,3 +1905,264 @@ export function buildFixtureFlowCard(
     niveau_fabrication: plan.niveau_fabrication,
   };
 }
+
+export const FIXTURE_FILM_STATES: Record<string, FilmStateResponse> = {
+  [EP01_ID]: {
+    project_id: "chasse-brume",
+    episode_id: EP01_ID,
+    ratio_image: "9:16",
+    fps: 25,
+    audio_sample_rate_hz: 48000,
+    latest_final_rel_path: `04_RUSHS_PRETS_FLOW/${EP01_ID}_FINAL_V2.mp4`,
+    latest_final_media_url: null,
+    renders: [
+      {
+        version_label: "V2",
+        version_number: 2,
+        filename: `${EP01_ID}_FINAL_V2.mp4`,
+        rel_path: `04_RUSHS_PRETS_FLOW/${EP01_ID}_FINAL_V2.mp4`,
+        media_url: "",
+        size_bytes: 18420000,
+        is_latest: true,
+        drive_web_view_link: "https://drive.google.com/file/d/fixture-ep01-v2/view",
+      },
+      {
+        version_label: "V1",
+        version_number: 1,
+        filename: `${EP01_ID}_FINAL_V1.mp4`,
+        rel_path: `04_RUSHS_PRETS_FLOW/${EP01_ID}_FINAL_V1.mp4`,
+        media_url: "",
+        size_bytes: 17910000,
+        is_latest: false,
+      },
+    ],
+    preview: {
+      filename: `${EP01_ID}_APERCU.mp4`,
+      rel_path: `04_RUSHS_PRETS_FLOW/${EP01_ID}_APERCU.mp4`,
+      media_url: "",
+      size_bytes: 4820000,
+    },
+    blocking_lipsync_clips: [
+      {
+        clip_code: "C012",
+        plan_id: "SC02_PL05b",
+        scene_id: "SC02",
+        reasons: ["stale_lipsync"],
+        missing_lipsync: false,
+        stale_rush: false,
+        message_fr: "C012 (SC02_PL05b) : synchronisation du visage obsolète à régénérer.",
+      },
+    ],
+    can_render_final: false,
+    can_render_preview: true,
+    qc_diagnostic: {
+      is_blocking: false,
+      present: true,
+      rel_path: "05b_LIPSYNC_PRETS/qc_lipsync_report.json",
+      item_count: 1,
+      warning_count: 1,
+      items: [
+        {
+          plan_id: "SC02_PL05b",
+          verdict: "FAIL_VOICE_NO_LIP_MOTION",
+        },
+      ],
+      note_fr: "Diagnostic informatif uniquement : ne bloque jamais la création du film final.",
+    },
+    scenes_cache: {
+      cache_dir_rel: "04_RUSHS_PRETS_FLOW/scenes_cache",
+      exists: true,
+      cached_scene_count: 3,
+      total_bytes: 18450000,
+      cached_scenes: [
+        {
+          scene_id: "SC01",
+          filename: "SC01_cache.mp4",
+          rel_path: "04_RUSHS_PRETS_FLOW/scenes_cache/SC01_cache.mp4",
+          size_bytes: 5920000,
+          fingerprint: "sc01-v1",
+          codec: null,
+        },
+        {
+          scene_id: "SC02",
+          filename: "SC02_cache.mp4",
+          rel_path: "04_RUSHS_PRETS_FLOW/scenes_cache/SC02_cache.mp4",
+          size_bytes: 6810000,
+          fingerprint: "sc02-v1",
+          codec: null,
+        },
+        {
+          scene_id: "SC03",
+          filename: "SC03_cache.mp4",
+          rel_path: "04_RUSHS_PRETS_FLOW/scenes_cache/SC03_cache.mp4",
+          size_bytes: 5720000,
+          fingerprint: "sc03-v1",
+          codec: null,
+        },
+      ],
+    },
+    chapters: [
+      {
+        scene_id: "SC01",
+        titre: "Le Réveil sur la grève",
+        start_sec: 0,
+        duration_sec: 27.5,
+        active_clip_count: 6,
+      },
+      {
+        scene_id: "SC02",
+        titre: "La Rencontre dans la brume",
+        start_sec: 27.5,
+        duration_sec: 38.2,
+        active_clip_count: 8,
+      },
+      {
+        scene_id: "SC03",
+        titre: "La Ligne d'isolateurs",
+        start_sec: 65.7,
+        duration_sec: 24.7,
+        active_clip_count: 6,
+      },
+    ],
+    lock_status: "IDLE",
+    lock: FIXTURE_PROJECTS.projects[0]?.lock ?? null,
+  },
+  [EP02_ID]: {
+    project_id: "chasse-brume",
+    episode_id: EP02_ID,
+    ratio_image: "9:16",
+    fps: 25,
+    audio_sample_rate_hz: 48000,
+    latest_final_rel_path: null,
+    latest_final_media_url: null,
+    renders: [],
+    preview: null,
+    blocking_lipsync_clips: [],
+    can_render_final: false,
+    can_render_preview: false,
+    qc_diagnostic: {
+      is_blocking: false,
+      present: false,
+      rel_path: null,
+      item_count: 0,
+      warning_count: 0,
+      items: [],
+      note_fr: "Diagnostic informatif uniquement : ne bloque jamais la création du film final.",
+    },
+    scenes_cache: {
+      cache_dir_rel: "04_RUSHS_PRETS_FLOW/scenes_cache",
+      exists: false,
+      cached_scene_count: 0,
+      total_bytes: 0,
+      cached_scenes: [],
+    },
+    chapters: [],
+    lock_status: "IDLE",
+    lock: FIXTURE_PROJECTS.projects[0]?.lock ?? null,
+  },
+};
+
+export const FIXTURE_CLOSURE_STATES: Record<string, ClosureStateResponse> = {
+  [EP01_ID]: {
+    project_id: "chasse-brume",
+    episode_id: EP01_ID,
+    episode_status: "Publié (synchronisé Bible)",
+    closure_mode: "with_bible",
+    has_bible_draft_dir: true,
+    candidates: {
+      characters: [
+        {
+          ref_id: "REF_PERSO_Marc",
+          ref_type: "PERSO",
+          rel_path: "00_BRIEF_ET_LORE/references/REF_PERSO_Marc.png",
+          media_url: "",
+          validated: true,
+          default_selected: true,
+          sha256: "aaaa1111bbbb2222cccc3333dddd4444",
+        },
+        {
+          ref_id: "REF_PERSO_Claire",
+          ref_type: "PERSO",
+          rel_path: "00_BRIEF_ET_LORE/references/REF_PERSO_Claire.png",
+          media_url: "",
+          validated: true,
+          default_selected: true,
+          sha256: "cccc3333dddd4444eeee5555ffff6666",
+        },
+      ],
+      locations: [
+        {
+          ref_id: "REF_DECOR_PlageGaletsNoirs",
+          ref_type: "DECOR",
+          rel_path: "00_BRIEF_ET_LORE/references/REF_DECOR_PlageGaletsNoirs.png",
+          media_url: "",
+          validated: false,
+          default_selected: false,
+          sha256: "eeee5555ffff6666aaaa7777bbbb8888",
+        },
+      ],
+      notes: [
+        {
+          id: "notes_ep01.md",
+          rel_path: "99_LOT_BIBLE_DRAFT/notes_ep01.md",
+          default_selected: true,
+        },
+      ],
+    },
+    lock_status: "IDLE",
+    lock: FIXTURE_PROJECTS.projects[0]?.lock ?? null,
+    other_episode_locked: false,
+    can_reopen: true,
+    reopen_mode_candidate: "post_merge_technical",
+    temp_inventory: {
+      file_count: 13,
+      total_bytes: 35640000,
+      categories: {
+        scenes_cache: { file_count: 3, total_bytes: 18450000 },
+        archive: { file_count: 2, total_bytes: 4200000 },
+        inactive_versions: { file_count: 6, total_bytes: 9840000 },
+        temp_backups: { file_count: 2, total_bytes: 3150000 },
+      },
+      files: [
+        { rel_path: "04_RUSHS_PRETS_FLOW/scenes_cache/SC01_cache.mp4", category: "scenes_cache", size_bytes: 5920000 },
+        { rel_path: "04_RUSHS_PRETS_FLOW/scenes_cache/SC02_cache.mp4", category: "scenes_cache", size_bytes: 6810000 },
+        { rel_path: "04_RUSHS_PRETS_FLOW/scenes_cache/SC03_cache.mp4", category: "scenes_cache", size_bytes: 5720000 },
+        { rel_path: "_archive/ancien_montage_v1.mp4", category: "archive", size_bytes: 2400000 },
+        { rel_path: "_archive/esquisse_sonore.wav", category: "archive", size_bytes: 1800000 },
+        { rel_path: "_versions/keyframes/SC01_PL04/v001.png", category: "inactive_versions", size_bytes: 1420000 },
+        { rel_path: "_versions/rushes/SC01_PL04/v001.mp4", category: "inactive_versions", size_bytes: 1840000 },
+        { rel_path: "_versions/rushes/SC02_PL02/v001.mp4", category: "inactive_versions", size_bytes: 1920000 },
+        { rel_path: "_versions/lipsync/SC01_PL04/v001.mp4", category: "inactive_versions", size_bytes: 1750000 },
+        { rel_path: "_versions/voix/SC01_PL04/v001.wav", category: "inactive_versions", size_bytes: 1210000 },
+        { rel_path: "_versions/musique/mus_01/v001.wav", category: "inactive_versions", size_bytes: 1700000 },
+        { rel_path: "05_VIDEOS_GENEREES/C005_essai.old.mp4", category: "temp_backups", size_bytes: 1650000 },
+        { rel_path: "05b_LIPSYNC_PRETS/C012_test.TEST_1.mp4", category: "temp_backups", size_bytes: 1500000 },
+      ],
+    },
+    latest_staging_lot: null,
+  },
+  [EP02_ID]: {
+    project_id: "chasse-brume",
+    episode_id: EP02_ID,
+    episode_status: "Publié (médias locaux retirés)",
+    closure_mode: "without_bible",
+    has_bible_draft_dir: false,
+    candidates: {
+      characters: [],
+      locations: [],
+      notes: [],
+    },
+    lock_status: "IDLE",
+    lock: FIXTURE_PROJECTS.projects[0]?.lock ?? null,
+    other_episode_locked: false,
+    can_reopen: false,
+    reopen_mode_candidate: null,
+    temp_inventory: {
+      file_count: 0,
+      total_bytes: 0,
+      categories: {},
+      files: [],
+    },
+    latest_staging_lot: null,
+  },
+};

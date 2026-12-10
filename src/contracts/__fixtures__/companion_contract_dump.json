@@ -143,17 +143,19 @@
     "trial_label": null,
     "ratio_image": "9:16",
     "mode_generation_video": "MODE_ECONOMIE_PRO",
-    "can_assemble_final": true,
+    "can_assemble_final": false,
     "missing_lipsync_plan_ids": [],
-    "stale_lipsync_plan_ids": [],
+    "stale_lipsync_plan_ids": [
+      "SC01_PL01"
+    ],
     "video_readiness": {
       "active_clips": 1,
-      "ready_clips": 1,
+      "ready_clips": 0,
       "missing_rushes": 0,
-      "stale_rushes": 0,
+      "stale_rushes": 1,
       "missing_lipsync": 0,
-      "stale_lipsync": 0,
-      "ready_for_assembly": true
+      "stale_lipsync": 1,
+      "ready_for_assembly": false
     },
     "final_video_rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
     "final_video_versions": [
@@ -273,6 +275,7 @@
         "lipsync_qc_png_rel_path": null,
         "lipsync_qc_verdict": null,
         "audio_rel_paths": [],
+        "voice_url": null,
         "sfx_rel_path": null,
         "versions": {
           "keyframe": {
@@ -355,19 +358,20 @@
         "keyframe_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01_keyframe.png",
         "has_flow_rush": true,
         "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001_Claire_observing_…_a1cab115.mp4",
-        "flow_rush_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05_VIDEOS_GENEREES/C001_Claire_observing_%E2%80%A6_a1cab115.mp4",
-        "video_source_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05_VIDEOS_GENEREES/C001_Claire_observing_%E2%80%A6_a1cab115.mp4",
-        "stale_rush": false,
-        "stale_lipsync": false,
+        "flow_rush_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05_VIDEOS_GENEREES/C001_Claire_observing_%E2%80%A6_a1cab115.mp4?v=1796724000",
+        "video_source_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05_VIDEOS_GENEREES/C001_Claire_observing_%E2%80%A6_a1cab115.mp4?v=1796724000",
+        "stale_rush": true,
+        "stale_lipsync": true,
         "lipsync_required": true,
         "has_lipsync": true,
         "lipsync_rel_path": "05b_LIPSYNC_PRETS/C001_SC01_PL01_lipsync.mp4",
-        "lipsync_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05b_LIPSYNC_PRETS/C001_SC01_PL01_lipsync.mp4",
-        "lipsync_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05b_LIPSYNC_PRETS/C001_SC01_PL01_lipsync.mp4",
+        "lipsync_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05b_LIPSYNC_PRETS/C001_SC01_PL01_lipsync.mp4?v=1796724000",
+        "lipsync_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05b_LIPSYNC_PRETS/C001_SC01_PL01_lipsync.mp4?v=1796724000",
         "has_before_after": true,
         "lipsync_qc_png_rel_path": null,
         "lipsync_qc_verdict": "FAIL_VOICE_NO_LIP_MOTION",
         "audio_rel_paths": [],
+        "voice_url": null,
         "sfx_rel_path": null,
         "versions": {
           "keyframe": {
@@ -452,6 +456,7 @@
         "lipsync_qc_png_rel_path": null,
         "lipsync_qc_verdict": null,
         "audio_rel_paths": [],
+        "voice_url": null,
         "sfx_rel_path": null,
         "versions": {
           "keyframe": {
@@ -637,30 +642,30 @@
     "moodboard": {
       "slug": "cites_verre",
       "version_created": 1,
-      "sha256": "9f76ffd0280ee25129aa16b721bc33d3def56dbc2f2db7433dc1f3031cbf22af",
+      "sha256": "5c3dab9e877f753882be5f377d82adb393bc861c2889d674db1ab17a5db3179c",
       "active_version": 1,
       "active_index": 0,
       "total_versions": 1,
       "entry": {
         "version": 1,
         "label": "Essai 1",
-        "filename": "v001_9f76ffd0.png",
-        "rel_path": "_versions/moodboard/primary/v001_9f76ffd0.png",
-        "sha256": "9f76ffd0280ee25129aa16b721bc33d3def56dbc2f2db7433dc1f3031cbf22af",
-        "size_bytes": 2767,
+        "filename": "v001_5c3dab9e.png",
+        "rel_path": "_versions/moodboard/primary/v001_5c3dab9e.png",
+        "sha256": "5c3dab9e877f753882be5f377d82adb393bc861c2889d674db1ab17a5db3179c",
+        "size_bytes": 18357,
         "created_at": "2026-12-08T10:00:00+00:00",
         "metadata": {
           "kind": "moodboard",
           "slug": "cites_verre",
           "aspect_ratio": "16:9",
-          "prompt_en": "les cites de verre — des tours translucides chantent lorsque le vent marin souffle., visual style: Luminous translucent glass architecture, cool dawn mist, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+          "prompt_en": "Les Cites de Verre — Des tours translucides chantent lorsque le vent marin souffle., visual style: Luminous translucent glass architecture, cool dawn mist, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
           "provider": "mock",
           "model": "mock-imagen",
           "width": 114,
           "height": 64,
           "mock_ai": true
         },
-        "media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_9f76ffd0.png"
+        "media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_5c3dab9e.png"
       },
       "draft": {
         "project_id": "draft-cites_verre",
@@ -686,28 +691,28 @@
           "active_version": 1,
           "active_index": 0,
           "total_versions": 1,
-          "active_media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_9f76ffd0.png",
+          "active_media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_5c3dab9e.png",
           "versions": [
             {
               "version": 1,
               "label": "Essai 1",
-              "filename": "v001_9f76ffd0.png",
-              "rel_path": "_versions/moodboard/primary/v001_9f76ffd0.png",
-              "sha256": "9f76ffd0280ee25129aa16b721bc33d3def56dbc2f2db7433dc1f3031cbf22af",
-              "size_bytes": 2767,
+              "filename": "v001_5c3dab9e.png",
+              "rel_path": "_versions/moodboard/primary/v001_5c3dab9e.png",
+              "sha256": "5c3dab9e877f753882be5f377d82adb393bc861c2889d674db1ab17a5db3179c",
+              "size_bytes": 18357,
               "created_at": "2026-12-08T10:00:00+00:00",
               "metadata": {
                 "kind": "moodboard",
                 "slug": "cites_verre",
                 "aspect_ratio": "16:9",
-                "prompt_en": "les cites de verre — des tours translucides chantent lorsque le vent marin souffle., visual style: Luminous translucent glass architecture, cool dawn mist, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                "prompt_en": "Les Cites de Verre — Des tours translucides chantent lorsque le vent marin souffle., visual style: Luminous translucent glass architecture, cool dawn mist, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
                 "provider": "mock",
                 "model": "mock-imagen",
                 "width": 114,
                 "height": 64,
                 "mock_ai": true
               },
-              "media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_9f76ffd0.png"
+              "media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_5c3dab9e.png"
             }
           ]
         },
@@ -769,28 +774,28 @@
           "active_version": 1,
           "active_index": 0,
           "total_versions": 1,
-          "active_media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_9f76ffd0.png",
+          "active_media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_5c3dab9e.png",
           "versions": [
             {
               "version": 1,
               "label": "Essai 1",
-              "filename": "v001_9f76ffd0.png",
-              "rel_path": "_versions/moodboard/primary/v001_9f76ffd0.png",
-              "sha256": "9f76ffd0280ee25129aa16b721bc33d3def56dbc2f2db7433dc1f3031cbf22af",
-              "size_bytes": 2767,
+              "filename": "v001_5c3dab9e.png",
+              "rel_path": "_versions/moodboard/primary/v001_5c3dab9e.png",
+              "sha256": "5c3dab9e877f753882be5f377d82adb393bc861c2889d674db1ab17a5db3179c",
+              "size_bytes": 18357,
               "created_at": "2026-12-08T10:00:00+00:00",
               "metadata": {
                 "kind": "moodboard",
                 "slug": "cites_verre",
                 "aspect_ratio": "16:9",
-                "prompt_en": "les cites de verre — des tours translucides chantent lorsque le vent marin souffle., visual style: Luminous translucent glass architecture, cool dawn mist, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                "prompt_en": "Les Cites de Verre — Des tours translucides chantent lorsque le vent marin souffle., visual style: Luminous translucent glass architecture, cool dawn mist, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
                 "provider": "mock",
                 "model": "mock-imagen",
                 "width": 114,
                 "height": 64,
                 "mock_ai": true
               },
-              "media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_9f76ffd0.png"
+              "media_url": "/api/universes/drafts/cites_verre/media/_versions/moodboard/primary/v001_5c3dab9e.png"
             }
           ]
         },
@@ -877,19 +882,21 @@
     }
   },
   "compile_fr_en": {
-    "prompt_en": "un gardien solitaire allume une warm glowing brass lantern sur la black pebble beach dans la dense drifting sea mist., visual style: atmospheric poetic realism, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+    "prompt_en": "Un gardien solitaire allume une warm glowing brass lantern sur la black pebble beach dans la dense drifting sea mist., visual style: atmospheric poetic realism, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
     "text_fr": "Un gardien solitaire allume une lanterne sur la plage de galets noirs dans la brume.",
     "style_context": "atmospheric poetic realism",
     "target": "image",
     "provider": "mock",
     "model": "mock-deterministic",
-    "mock_ai": true
+    "mock_ai": true,
+    "used_fallback": true,
+    "warning": "Traduction IA indisponible — texte de secours utilisé"
   },
   "references": {
     "generated": {
       "generated": true,
       "version_created": 1,
-      "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+      "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
       "reference": {
         "ref_id": "REF_PERSO_Gardien",
         "ref_type": "PERSO",
@@ -899,15 +906,15 @@
         "active_version": 1,
         "active_index": 0,
         "total_versions": 1,
-        "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+        "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
         "versions": [
           {
             "version": 1,
             "label": "Essai 1",
-            "filename": "v001_f0464afb.png",
-            "rel_path": "_versions/references/REF_PERSO_Gardien/v001_f0464afb.png",
-            "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
-            "size_bytes": 17050,
+            "filename": "v001_7bcc9abe.png",
+            "rel_path": "_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png",
+            "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
+            "size_bytes": 12466,
             "created_at": "2026-12-08T10:00:00+00:00",
             "metadata": {
               "ref_id": "REF_PERSO_Gardien",
@@ -917,10 +924,10 @@
               "aspect_ratio": "9:16",
               "width": 64,
               "height": 114,
-              "prompt_en": "gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+              "prompt_en": "Gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
               "mock_ai": true
             },
-            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_f0464afb.png"
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png"
           }
         ]
       }
@@ -936,15 +943,15 @@
         "active_version": 1,
         "active_index": 0,
         "total_versions": 1,
-        "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+        "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
         "versions": [
           {
             "version": 1,
             "label": "Essai 1",
-            "filename": "v001_f0464afb.png",
-            "rel_path": "_versions/references/REF_PERSO_Gardien/v001_f0464afb.png",
-            "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
-            "size_bytes": 17050,
+            "filename": "v001_7bcc9abe.png",
+            "rel_path": "_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png",
+            "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
+            "size_bytes": 12466,
             "created_at": "2026-12-08T10:00:00+00:00",
             "metadata": {
               "ref_id": "REF_PERSO_Gardien",
@@ -954,10 +961,10 @@
               "aspect_ratio": "9:16",
               "width": 64,
               "height": 114,
-              "prompt_en": "gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+              "prompt_en": "Gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
               "mock_ai": true
             },
-            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_f0464afb.png"
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png"
           }
         ]
       }
@@ -975,15 +982,15 @@
           "active_version": 1,
           "active_index": 0,
           "total_versions": 1,
-          "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
+          "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
           "versions": [
             {
               "version": 1,
               "label": "Essai 1",
-              "filename": "v001_f0464afb.png",
-              "rel_path": "_versions/references/REF_PERSO_Gardien/v001_f0464afb.png",
-              "sha256": "f0464afbf911bf34b1a195ea16c8cb8ca75c5e97f3208a1eb9d81225e5f43d6e",
-              "size_bytes": 17050,
+              "filename": "v001_7bcc9abe.png",
+              "rel_path": "_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png",
+              "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce",
+              "size_bytes": 12466,
               "created_at": "2026-12-08T10:00:00+00:00",
               "metadata": {
                 "ref_id": "REF_PERSO_Gardien",
@@ -993,10 +1000,10 @@
                 "aspect_ratio": "9:16",
                 "width": 64,
                 "height": 114,
-                "prompt_en": "gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                "prompt_en": "Gardien de weathered coastal lighthouse en cire sombre tenant une warm glowing brass lantern., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
                 "mock_ai": true
               },
-              "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_f0464afb.png"
+              "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/references/REF_PERSO_Gardien/v001_7bcc9abe.png"
             }
           ]
         }
@@ -1026,7 +1033,7 @@
     "generated_at": "2026-12-08T10:00:00+00:00",
     "project_count": 2,
     "episode_count": 2,
-    "sha256": "c5441a57c4a4fcbef71ce2dc7cd0c98b5c1d7456993d5324ae9794f4cb53a627",
+    "sha256": "780035adf2679f81879584247f486d8f58a83a2098ac5f5d6c6b770296c3f6b2",
     "snapshot": {
       "schema_version": "1.0",
       "generated_at": "2026-12-08T10:00:00+00:00",
@@ -1163,7 +1170,7 @@
                   "media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4"
                 }
               ],
-              "can_assemble_final": true,
+              "can_assemble_final": false,
               "plans_count": 2
             }
           ]
@@ -1579,25 +1586,25 @@
       "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
       "plan_id": "SC01_PL01A",
       "clip_code": "C001A",
-      "prompt_image_en": "gros plan sur la warm glowing brass lantern de cuivre., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+      "prompt_image_en": "Gros plan sur la warm glowing brass lantern de cuivre., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
       "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01A_keyframe.png",
       "keyframe_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/02_KEYFRAMES/SC01_PL01A_keyframe.png",
       "stale_rush": false,
       "version": 1,
-      "sha256": "cc3ddc68b7d3af3cde51bb6e5b329b25b90115a9a2c0ec1d690ce58665341b41",
+      "sha256": "1ef0e8d3d5d641fc31feff26a81f25af8977a72e9986737fcc401ddc722d0b86",
       "versions": {
         "active_version": 1,
         "active_index": 0,
         "total_versions": 1,
-        "sha256": "cc3ddc68b7d3af3cde51bb6e5b329b25b90115a9a2c0ec1d690ce58665341b41",
+        "sha256": "1ef0e8d3d5d641fc31feff26a81f25af8977a72e9986737fcc401ddc722d0b86",
         "versions": [
           {
             "version": 1,
             "label": "Essai 1",
-            "filename": "v001_cc3ddc68.png",
-            "rel_path": "_versions/keyframes/SC01_PL01A/v001_cc3ddc68.png",
-            "sha256": "cc3ddc68b7d3af3cde51bb6e5b329b25b90115a9a2c0ec1d690ce58665341b41",
-            "size_bytes": 3631,
+            "filename": "v001_1ef0e8d3.png",
+            "rel_path": "_versions/keyframes/SC01_PL01A/v001_1ef0e8d3.png",
+            "sha256": "1ef0e8d3d5d641fc31feff26a81f25af8977a72e9986737fcc401ddc722d0b86",
+            "size_bytes": 6766,
             "created_at": "2026-12-08T10:00:00+00:00",
             "metadata": {
               "plan_id": "SC01_PL01A",
@@ -1607,10 +1614,10 @@
               "aspect_ratio": "9:16",
               "width": 64,
               "height": 114,
-              "prompt_en": "gros plan sur la warm glowing brass lantern de cuivre., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+              "prompt_en": "Gros plan sur la warm glowing brass lantern de cuivre., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
               "mock_ai": true
             },
-            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/keyframes/SC01_PL01A/v001_cc3ddc68.png"
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/keyframes/SC01_PL01A/v001_1ef0e8d3.png"
           }
         ]
       }
@@ -1634,6 +1641,7 @@
       "stale_lipsync": false,
       "audio_rel_path": "03_ASSETS_AUDIO/03a_VOIX_OFF/SC01_PL01A_NARRATEUR.wav",
       "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03a_VOIX_OFF/SC01_PL01A_NARRATEUR.wav",
+      "voice_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/voix/SC01_PL01A/v001_7402135b.wav?v=1-7402135b",
       "version": 1,
       "sha256": "7402135baf8c933253505b31493e7670204979d61403369e0f0d92bd97d32732",
       "versions": {
@@ -1657,7 +1665,7 @@
               "provider": "mock",
               "model": "gemini-3.8-flash-tts",
               "voice": "Charon",
-              "style_en": "murmuré et tendu",
+              "style_en": "murmuré et tendu, concise natural pacing fitting cleanly under 5.0 seconds",
               "sample_rate_hz": 48000,
               "duration_sec": 3.2,
               "mock_ai": true
@@ -1718,13 +1726,13 @@
         "version": 1,
         "title": "Prise 1",
         "mood": "Nappe mélancolique de cordes et brume côtière",
-        "sha256": "da46eb20617a4297a013b35f4e42a6cba5baa9a7c620ab1837659c49900f7a01",
-        "audio_rel_path": "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
-        "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
+        "sha256": "323438c12dc4ee73b28aa5c1387645322f7645a90883562ecc8a3421d65097f2",
+        "audio_rel_path": "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_323438c1.wav",
+        "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_323438c1.wav",
         "duration_sec": 0.5,
         "created_at": "2026-12-08T10:00:00+00:00"
       },
-      "sha256": "da46eb20617a4297a013b35f4e42a6cba5baa9a7c620ab1837659c49900f7a01",
+      "sha256": "323438c12dc4ee73b28aa5c1387645322f7645a90883562ecc8a3421d65097f2",
       "active_take_index": 0,
       "segment": {
         "id": "mus_01",
@@ -1735,7 +1743,7 @@
         "end_scene_id": "SC02",
         "volume": 65,
         "prompt_fr": "Nappe mélancolique de cordes et brume côtière",
-        "prompt_en": "nappe melancolique de cordes et dense drifting sea mist cotiere, instrumental cinematic score, evocative acoustic textures, clean dynamic headroom",
+        "prompt_en": "Nappe melancolique de cordes et dense drifting sea mist cotiere, instrumental cinematic score, evocative acoustic textures, clean dynamic headroom",
         "active_take_index": 0,
         "takes": [
           {
@@ -1743,9 +1751,9 @@
             "version": 1,
             "title": "Prise 1",
             "mood": "Nappe mélancolique de cordes et brume côtière",
-            "sha256": "da46eb20617a4297a013b35f4e42a6cba5baa9a7c620ab1837659c49900f7a01",
-            "audio_rel_path": "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
-            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
+            "sha256": "323438c12dc4ee73b28aa5c1387645322f7645a90883562ecc8a3421d65097f2",
+            "audio_rel_path": "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_323438c1.wav",
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_323438c1.wav",
             "duration_sec": 0.5,
             "created_at": "2026-12-08T10:00:00+00:00"
           }
@@ -1765,7 +1773,7 @@
         "end_scene_id": "SC02",
         "volume": 55,
         "prompt_fr": "Nappe mélancolique de cordes et brume côtière",
-        "prompt_en": "nappe melancolique de cordes et dense drifting sea mist cotiere, instrumental cinematic score, evocative acoustic textures, clean dynamic headroom",
+        "prompt_en": "Nappe melancolique de cordes et dense drifting sea mist cotiere, instrumental cinematic score, evocative acoustic textures, clean dynamic headroom",
         "active_take_index": 0,
         "takes": [
           {
@@ -1773,9 +1781,9 @@
             "version": 1,
             "title": "Prise 1",
             "mood": "Nappe mélancolique de cordes et brume côtière",
-            "sha256": "da46eb20617a4297a013b35f4e42a6cba5baa9a7c620ab1837659c49900f7a01",
-            "audio_rel_path": "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
-            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_da46eb20.wav",
+            "sha256": "323438c12dc4ee73b28aa5c1387645322f7645a90883562ecc8a3421d65097f2",
+            "audio_rel_path": "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_323438c1.wav",
+            "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/_versions/mus_01/v001_323438c1.wav",
             "duration_sec": 0.5,
             "created_at": "2026-12-08T10:00:00+00:00"
           }
@@ -1909,7 +1917,7 @@
     "suggested_filename": "C001A_SC01_PL01A_flow.mp4",
     "target_duration_sec": 6,
     "aspect_ratio": "9:16",
-    "prompt_en": "gros plan sur la warm glowing brass lantern de cuivre., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Duration: 6s (6 seconds), aspect ratio 9:16. No music, no dialogue, no speech.",
+    "prompt_en": "Gros plan sur la warm glowing brass lantern de cuivre., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Duration: 6s (6 seconds), aspect ratio 9:16. No music, no dialogue, no speech.",
     "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01A_keyframe.png",
     "keyframe_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/02_KEYFRAMES/SC01_PL01A_keyframe.png",
     "keyframe_exists": true,
@@ -1924,7 +1932,7 @@
     "plan_id": "SC01_PL01A",
     "clip_code": "C001A",
     "rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
-    "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
+    "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
     "duration_sec": 6.0,
     "has_audio": false,
     "stale_rush": false,
@@ -1939,7 +1947,7 @@
       "versions": [
         {
           "version": 1,
-          "label": "Essai 1",
+          "label": "Google Flow · 08/12 10:00",
           "filename": "v001_7f52f773.mp4",
           "rel_path": "_versions/rushes/SC01_PL01A/v001_7f52f773.mp4",
           "sha256": "7f52f77387be6fe24259ba77cc1dd938000bb0408542ab54f5f4e715eb9423a6",
@@ -1980,7 +1988,7 @@
       "palier_flow_sec": 6,
       "description_visuelle": "Gros plan sur la lanterne de cuivre.",
       "description_fr": "Gros plan sur la lanterne de cuivre.",
-      "prompt_image_en": "gros plan sur la warm glowing brass lantern de cuivre., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+      "prompt_image_en": "Gros plan sur la warm glowing brass lantern de cuivre., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
       "prompt_video_en": null,
       "personnages_presents": [],
       "personnage": null,
@@ -2001,8 +2009,8 @@
       "keyframe_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/02_KEYFRAMES/SC01_PL01A_keyframe.png",
       "has_flow_rush": true,
       "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
-      "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
-      "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
+      "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
+      "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
       "stale_rush": false,
       "stale_lipsync": true,
       "lipsync_required": true,
@@ -2016,6 +2024,7 @@
       "audio_rel_paths": [
         "03_ASSETS_AUDIO/03a_VOIX_OFF/SC01_PL01A_NARRATEUR.wav"
       ],
+      "voice_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/voix/SC01_PL01A/v001_7402135b.wav?v=1-7402135b",
       "sfx_rel_path": null,
       "versions": {
         "keyframe": {
@@ -2026,10 +2035,10 @@
             {
               "version": 1,
               "label": "Essai 1",
-              "filename": "v001_cc3ddc68.png",
-              "rel_path": "_versions/keyframes/SC01_PL01A/v001_cc3ddc68.png",
-              "sha256": "cc3ddc68b7d3af3cde51bb6e5b329b25b90115a9a2c0ec1d690ce58665341b41",
-              "size_bytes": 3631,
+              "filename": "v001_1ef0e8d3.png",
+              "rel_path": "_versions/keyframes/SC01_PL01A/v001_1ef0e8d3.png",
+              "sha256": "1ef0e8d3d5d641fc31feff26a81f25af8977a72e9986737fcc401ddc722d0b86",
+              "size_bytes": 6766,
               "created_at": "2026-12-08T10:00:00+00:00",
               "metadata": {
                 "plan_id": "SC01_PL01A",
@@ -2039,10 +2048,10 @@
                 "aspect_ratio": "9:16",
                 "width": 64,
                 "height": 114,
-                "prompt_en": "gros plan sur la warm glowing brass lantern de cuivre., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                "prompt_en": "Gros plan sur la warm glowing brass lantern de cuivre., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
                 "mock_ai": true
               },
-              "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/keyframes/SC01_PL01A/v001_cc3ddc68.png"
+              "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/keyframes/SC01_PL01A/v001_1ef0e8d3.png"
             }
           ]
         },
@@ -2066,7 +2075,7 @@
                 "provider": "mock",
                 "model": "gemini-3.8-flash-tts",
                 "voice": "Charon",
-                "style_en": "murmuré et tendu",
+                "style_en": "murmuré et tendu, concise natural pacing fitting cleanly under 5.0 seconds",
                 "sample_rate_hz": 48000,
                 "duration_sec": 3.2,
                 "mock_ai": true
@@ -2082,7 +2091,7 @@
           "versions": [
             {
               "version": 1,
-              "label": "Essai 1",
+              "label": "Google Flow · 08/12 10:00",
               "filename": "v001_7f52f773.mp4",
               "rel_path": "_versions/rushes/SC01_PL01A/v001_7f52f773.mp4",
               "sha256": "7f52f77387be6fe24259ba77cc1dd938000bb0408542ab54f5f4e715eb9423a6",
@@ -2130,9 +2139,9 @@
       "plan_id": "SC01_PL01A",
       "clip_code": "C001A",
       "face_side": "left",
-      "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
+      "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
       "lipsync_rel_path": "05b_LIPSYNC_PRETS/C001A_SC01_PL01A_lipsync.mp4",
-      "lipsync_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05b_LIPSYNC_PRETS/C001A_SC01_PL01A_lipsync.mp4",
+      "lipsync_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05b_LIPSYNC_PRETS/C001A_SC01_PL01A_lipsync.mp4?v=1-4d2abc15",
       "has_before_after": true,
       "stale_lipsync": false,
       "version": 1,
@@ -2145,7 +2154,7 @@
         "versions": [
           {
             "version": 1,
-            "label": "Essai 1",
+            "label": "Synchro labiale · 08/12 10:00",
             "filename": "v001_4d2abc15.mp4",
             "rel_path": "_versions/lipsync/SC01_PL01A/v001_4d2abc15.mp4",
             "sha256": "4d2abc1572f815da42d4ef7ae80da4df5e1683c76ae53131a5f1a13c04d0740e",
@@ -2217,7 +2226,7 @@
         "palier_flow_sec": 6,
         "description_visuelle": "Gros plan sur la lanterne de cuivre.",
         "description_fr": "Gros plan sur la lanterne de cuivre.",
-        "prompt_image_en": "gros plan sur la warm glowing brass lantern de cuivre., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+        "prompt_image_en": "Gros plan sur la warm glowing brass lantern de cuivre., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
         "prompt_video_en": null,
         "personnages_presents": [],
         "personnage": null,
@@ -2238,21 +2247,22 @@
         "keyframe_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/02_KEYFRAMES/SC01_PL01A_keyframe.png",
         "has_flow_rush": true,
         "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
-        "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
-        "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
+        "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
+        "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
         "stale_rush": false,
         "stale_lipsync": false,
         "lipsync_required": true,
         "has_lipsync": true,
         "lipsync_rel_path": "05b_LIPSYNC_PRETS/C001A_SC01_PL01A_lipsync.mp4",
-        "lipsync_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05b_LIPSYNC_PRETS/C001A_SC01_PL01A_lipsync.mp4",
-        "lipsync_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05b_LIPSYNC_PRETS/C001A_SC01_PL01A_lipsync.mp4",
+        "lipsync_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05b_LIPSYNC_PRETS/C001A_SC01_PL01A_lipsync.mp4?v=1-4d2abc15",
+        "lipsync_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05b_LIPSYNC_PRETS/C001A_SC01_PL01A_lipsync.mp4?v=1-4d2abc15",
         "has_before_after": true,
         "lipsync_qc_png_rel_path": null,
         "lipsync_qc_verdict": null,
         "audio_rel_paths": [
           "03_ASSETS_AUDIO/03a_VOIX_OFF/SC01_PL01A_NARRATEUR.wav"
         ],
+        "voice_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/voix/SC01_PL01A/v001_7402135b.wav?v=1-7402135b",
         "sfx_rel_path": null,
         "versions": {
           "keyframe": {
@@ -2263,10 +2273,10 @@
               {
                 "version": 1,
                 "label": "Essai 1",
-                "filename": "v001_cc3ddc68.png",
-                "rel_path": "_versions/keyframes/SC01_PL01A/v001_cc3ddc68.png",
-                "sha256": "cc3ddc68b7d3af3cde51bb6e5b329b25b90115a9a2c0ec1d690ce58665341b41",
-                "size_bytes": 3631,
+                "filename": "v001_1ef0e8d3.png",
+                "rel_path": "_versions/keyframes/SC01_PL01A/v001_1ef0e8d3.png",
+                "sha256": "1ef0e8d3d5d641fc31feff26a81f25af8977a72e9986737fcc401ddc722d0b86",
+                "size_bytes": 6766,
                 "created_at": "2026-12-08T10:00:00+00:00",
                 "metadata": {
                   "plan_id": "SC01_PL01A",
@@ -2276,10 +2286,10 @@
                   "aspect_ratio": "9:16",
                   "width": 64,
                   "height": 114,
-                  "prompt_en": "gros plan sur la warm glowing brass lantern de cuivre., cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                  "prompt_en": "Gros plan sur la warm glowing brass lantern de cuivre., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
                   "mock_ai": true
                 },
-                "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/keyframes/SC01_PL01A/v001_cc3ddc68.png"
+                "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/keyframes/SC01_PL01A/v001_1ef0e8d3.png"
               }
             ]
           },
@@ -2303,7 +2313,7 @@
                   "provider": "mock",
                   "model": "gemini-3.8-flash-tts",
                   "voice": "Charon",
-                  "style_en": "murmuré et tendu",
+                  "style_en": "murmuré et tendu, concise natural pacing fitting cleanly under 5.0 seconds",
                   "sample_rate_hz": 48000,
                   "duration_sec": 3.2,
                   "mock_ai": true
@@ -2319,7 +2329,7 @@
             "versions": [
               {
                 "version": 1,
-                "label": "Essai 1",
+                "label": "Google Flow · 08/12 10:00",
                 "filename": "v001_7f52f773.mp4",
                 "rel_path": "_versions/rushes/SC01_PL01A/v001_7f52f773.mp4",
                 "sha256": "7f52f77387be6fe24259ba77cc1dd938000bb0408542ab54f5f4e715eb9423a6",
@@ -2345,7 +2355,7 @@
             "versions": [
               {
                 "version": 1,
-                "label": "Essai 1",
+                "label": "Synchro labiale · 08/12 10:00",
                 "filename": "v001_4d2abc15.mp4",
                 "rel_path": "_versions/lipsync/SC01_PL01A/v001_4d2abc15.mp4",
                 "sha256": "4d2abc1572f815da42d4ef7ae80da4df5e1683c76ae53131a5f1a13c04d0740e",
@@ -2392,6 +2402,396 @@
       "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
       "plan_id": "SC01_PL01A",
       "clip_code": "C001A"
+    }
+  },
+  "film_state": {
+    "project_id": "chasse-brume",
+    "episode_id": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+    "ratio_image": "9:16",
+    "fps": 25,
+    "audio_sample_rate_hz": 48000,
+    "latest_final_rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+    "latest_final_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+    "renders": [
+      {
+        "version_label": "V4",
+        "version_number": 4,
+        "filename": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+        "rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+        "media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
+        "size_bytes": 12,
+        "is_latest": true
+      }
+    ],
+    "preview": null,
+    "blocking_lipsync_clips": [
+      {
+        "clip_code": "C001",
+        "plan_id": "SC01_PL01",
+        "scene_id": "SC01",
+        "reasons": [
+          "stale_rush"
+        ],
+        "missing_lipsync": false,
+        "stale_rush": true,
+        "message_fr": "C001 (SC01_PL01) : rush obsolète (image clé modifiée depuis le rush Flow)."
+      }
+    ],
+    "can_render_final": false,
+    "can_render_preview": true,
+    "qc_diagnostic": {
+      "is_blocking": false,
+      "present": true,
+      "rel_path": "05b_LIPSYNC_PRETS/qc_lipsync_report.json",
+      "item_count": 1,
+      "warning_count": 1,
+      "items": [
+        {
+          "plan_id": "SC01_PL01",
+          "verdict": "FAIL_VOICE_NO_LIP_MOTION"
+        }
+      ],
+      "note_fr": "Diagnostic informatif uniquement : ne bloque jamais la création du film final."
+    },
+    "scenes_cache": {
+      "cache_dir_rel": "04_RUSHS_PRETS_FLOW/scenes_cache",
+      "exists": false,
+      "cached_scene_count": 0,
+      "total_bytes": 0,
+      "cached_scenes": []
+    },
+    "chapters": [
+      {
+        "scene_id": "SC01",
+        "titre": "Scène 1",
+        "start_sec": 0.0,
+        "duration_sec": 3.0,
+        "active_clip_count": 1
+      },
+      {
+        "scene_id": "SC03",
+        "titre": "Scène 3",
+        "start_sec": 0.0,
+        "duration_sec": 0.0,
+        "active_clip_count": 0
+      }
+    ],
+    "lock_status": "IN_PROGRESS",
+    "lock": {
+      "project_id": "chasse-brume",
+      "status": "IN_PROGRESS",
+      "bible_root": "<FIXTURE_ROOT>/bible/Le_Chasse_Brume/Bible",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "episode_dir": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "current_phase": "00",
+      "staging_lot_path": null,
+      "locked_at": "2026-12-08T10:00:00+00:00",
+      "updated_at": "2026-12-08T10:00:00+00:00",
+      "last_completed_episode": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+      "last_merged_lot": null,
+      "note": "Production démarrée (2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie, phase 00)"
+    }
+  },
+  "render_final_409": {
+    "error": "lipsync_required_or_stale",
+    "message": "Assemblage final bloqué : synchro labiale manquante ou rush obsolète pour C002.",
+    "clip_codes": [
+      "C002"
+    ],
+    "blocking_clips": [
+      {
+        "clip_code": "C002",
+        "plan_id": "SC01_PL02",
+        "scene_id": "SC01",
+        "reasons": [
+          "missing_lipsync"
+        ],
+        "missing_lipsync": true,
+        "stale_rush": false,
+        "message_fr": "C002 (SC01_PL02) : synchro labiale (_lipsync.mp4) absente."
+      }
+    ],
+    "qc_lipsync_is_blocking": false
+  },
+  "closure_state": {
+    "project_id": "chasse-brume",
+    "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+    "episode_status": "En cours",
+    "closure_mode": null,
+    "has_bible_draft_dir": true,
+    "candidates": {
+      "characters": [
+        {
+          "ref_id": "REF_PERSO_Gardien",
+          "ref_type": "PERSO",
+          "rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+          "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/00_BRIEF_ET_LORE/references/REF_PERSO_Gardien.png",
+          "validated": true,
+          "default_selected": true,
+          "sha256": "7bcc9abeb35f1442f7b0175830931e2628891940645181d849a32ad1e3d6c3ce"
+        }
+      ],
+      "locations": [],
+      "notes": []
+    },
+    "lock_status": "IN_PROGRESS",
+    "lock": {
+      "project_id": "chasse-brume",
+      "status": "IN_PROGRESS",
+      "bible_root": "<FIXTURE_ROOT>/bible/Le_Chasse_Brume/Bible",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "episode_dir": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "current_phase": "00",
+      "staging_lot_path": null,
+      "locked_at": "2026-12-08T10:00:00+00:00",
+      "updated_at": "2026-12-08T10:00:00+00:00",
+      "last_completed_episode": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+      "last_merged_lot": null,
+      "note": "Production démarrée (2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie, phase 00)"
+    },
+    "other_episode_locked": false,
+    "can_reopen": false,
+    "reopen_mode_candidate": null,
+    "temp_inventory": {
+      "file_count": 17,
+      "total_bytes": 50786,
+      "categories": {
+        "scenes_cache": {
+          "file_count": 1,
+          "total_bytes": 83
+        },
+        "inactive_versions": {
+          "file_count": 16,
+          "total_bytes": 50703
+        }
+      },
+      "files": [
+        {
+          "rel_path": "04_RUSHS_PRETS_FLOW/scenes_cache/SC01_abc123def456.mp4",
+          "category": "scenes_cache",
+          "size_bytes": 83
+        },
+        {
+          "rel_path": "_versions/story/script_narratif/v001_8d4735d2.md",
+          "category": "inactive_versions",
+          "size_bytes": 43
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v001_75dc803e.json",
+          "category": "inactive_versions",
+          "size_bytes": 1040
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v002_2c66cae5.json",
+          "category": "inactive_versions",
+          "size_bytes": 2051
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v003_df1c451c.json",
+          "category": "inactive_versions",
+          "size_bytes": 2069
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v004_c35f457e.json",
+          "category": "inactive_versions",
+          "size_bytes": 2893
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v005_b2b3f647.json",
+          "category": "inactive_versions",
+          "size_bytes": 2950
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v006_3ab66796.json",
+          "category": "inactive_versions",
+          "size_bytes": 3131
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v007_6c9b37be.json",
+          "category": "inactive_versions",
+          "size_bytes": 3198
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v008_ae539aed.json",
+          "category": "inactive_versions",
+          "size_bytes": 3270
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v009_6c9b37be.json",
+          "category": "inactive_versions",
+          "size_bytes": 3198
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v010_50ebeee0.json",
+          "category": "inactive_versions",
+          "size_bytes": 3574
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v011_552e2f8d.json",
+          "category": "inactive_versions",
+          "size_bytes": 4334
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v012_852f9578.json",
+          "category": "inactive_versions",
+          "size_bytes": 4334
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v013_d8c12965.json",
+          "category": "inactive_versions",
+          "size_bytes": 4873
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v014_3ad40cda.json",
+          "category": "inactive_versions",
+          "size_bytes": 4873
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v015_c7480c02.json",
+          "category": "inactive_versions",
+          "size_bytes": 4872
+        }
+      ]
+    },
+    "latest_staging_lot": null
+  },
+  "closure_result": {
+    "closed": true,
+    "issue": "with_bible",
+    "project_id": "chasse-brume",
+    "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+    "episode_status": "Terminé",
+    "lock_status": "READY_FOR_BIBLE_MERGE",
+    "lock": {
+      "project_id": "chasse-brume",
+      "status": "READY_FOR_BIBLE_MERGE",
+      "bible_root": "<FIXTURE_ROOT>/bible/Le_Chasse_Brume/Bible",
+      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "episode_dir": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "current_phase": "00",
+      "staging_lot_path": "<FIXTURE_ROOT>/bible/Le_Chasse_Brume/_STAGING_BIBLE/pending/LOT_2026-12-08_VIDEO_2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "locked_at": "2026-12-08T10:00:00+00:00",
+      "updated_at": "2026-12-08T10:00:00+00:00",
+      "last_completed_episode": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+      "last_merged_lot": null,
+      "note": "Lot prêt pour consolidation @ag-bible-keeper : LOT_2026-12-08_VIDEO_2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+      "reopen_history": []
+    },
+    "lot_id": "LOT_2026-12-08_VIDEO_2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+    "lot_path": "<FIXTURE_ROOT>/bible/Le_Chasse_Brume/_STAGING_BIBLE/pending/LOT_2026-12-08_VIDEO_2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+    "bible_dry_run": {
+      "exit_code": 0,
+      "ok": true,
+      "errors": [],
+      "warnings": []
+    },
+    "relay_prompt_fr": "Bonjour @ag-bible-keeper,\n\nMerci de consolider en mode `ingest` le lot vidéo prêt pour l'épisode `2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie` (projet `chasse-brume`) :\n- Lot en attente : `<FIXTURE_ROOT>/bible/Le_Chasse_Brume/_STAGING_BIBLE/pending/LOT_2026-12-08_VIDEO_2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie`\n- Bible cible : `<FIXTURE_ROOT>/bible/Le_Chasse_Brume/Bible`\n\nAprès validation et mise à jour de `LOG.md`, merci de libérer le verrou (`release`)."
+  },
+  "cleanup_result": {
+    "cleaned": true,
+    "project_id": "chasse-brume",
+    "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+    "deleted_count": 1,
+    "freed_bytes": 83,
+    "deleted_rel_paths": [
+      "04_RUSHS_PRETS_FLOW/scenes_cache/SC01_abc123def456.mp4"
+    ],
+    "recycle_bin": {
+      "recycled_count": 1,
+      "aborted": false,
+      "method": "contract_stub"
+    },
+    "remaining_temp_inventory": {
+      "file_count": 16,
+      "total_bytes": 50703,
+      "categories": {
+        "inactive_versions": {
+          "file_count": 16,
+          "total_bytes": 50703
+        }
+      },
+      "files": [
+        {
+          "rel_path": "_versions/story/script_narratif/v001_8d4735d2.md",
+          "category": "inactive_versions",
+          "size_bytes": 43
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v001_75dc803e.json",
+          "category": "inactive_versions",
+          "size_bytes": 1040
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v002_2c66cae5.json",
+          "category": "inactive_versions",
+          "size_bytes": 2051
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v003_df1c451c.json",
+          "category": "inactive_versions",
+          "size_bytes": 2069
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v004_c35f457e.json",
+          "category": "inactive_versions",
+          "size_bytes": 2893
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v005_b2b3f647.json",
+          "category": "inactive_versions",
+          "size_bytes": 2950
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v006_3ab66796.json",
+          "category": "inactive_versions",
+          "size_bytes": 3131
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v007_6c9b37be.json",
+          "category": "inactive_versions",
+          "size_bytes": 3198
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v008_ae539aed.json",
+          "category": "inactive_versions",
+          "size_bytes": 3270
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v009_6c9b37be.json",
+          "category": "inactive_versions",
+          "size_bytes": 3198
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v010_50ebeee0.json",
+          "category": "inactive_versions",
+          "size_bytes": 3574
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v011_552e2f8d.json",
+          "category": "inactive_versions",
+          "size_bytes": 4334
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v012_852f9578.json",
+          "category": "inactive_versions",
+          "size_bytes": 4334
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v013_d8c12965.json",
+          "category": "inactive_versions",
+          "size_bytes": 4873
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v014_3ad40cda.json",
+          "category": "inactive_versions",
+          "size_bytes": 4873
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v015_c7480c02.json",
+          "category": "inactive_versions",
+          "size_bytes": 4872
+        }
+      ]
     }
   }
 }

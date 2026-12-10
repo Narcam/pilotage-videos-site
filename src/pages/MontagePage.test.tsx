@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
-import { StudioProvider } from "../hooks/useStudioStore";
+import { StudioProvider, useStudioStore } from "../hooks/useStudioStore";
 
 function renderMontageFixtureApp(initialRoute = "/montage") {
   return render(
@@ -296,9 +296,14 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
     expect(screen.getByText(/SC01_PL05 \(C005\)/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Vidéo à rafraîchir/i).length).toBeGreaterThan(0);
 
-    // Flow Card shows EN prompt with duration and copies on click
+    // Flow Card shows EN prompt with duration, quality tip (Omni Flash 1.2, 360p -> Mettre à l'échelle en 1080p) and copies on click
     expect(screen.getByText(/Carte Google Flow/i)).toBeInTheDocument();
     expect(screen.getByText(/Duration: 8s \(8 seconds\)/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Dans Google Flow \(Omni Flash 1\.2\) : réglez la résolution sur 360p.*Mettre à l'échelle en 1080p/i,
+      ),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Copier la consigne Flow/i }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /^Copié$/i })).toBeInTheDocument();
@@ -514,5 +519,308 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
     await waitFor(() => {
       expect(screen.getByText(/Vérifié à \d{2}:\d{2}:\d{2}/)).toBeInTheDocument();
     });
+  });
+});
+
+describe("Atelier Montage J5b-fix (?fixture=1)", () => {
+  let fetchSpy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/?fixture=1#/montage");
+    fetchSpy = vi.fn(() => Promise.reject(new Error("Network forbidden in fixture mode")));
+    vi.stubGlobal("fetch", fetchSpy);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("displays readable take label, deletes a non-unique rush take with confirmation, and hides delete in consultation_drive", async () => {
+    renderMontageFixtureApp("/montage");
+
+    // C004 has 2 rush versions with readable labels
+    fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
+    expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
+    expect(screen.getByText("Google Flow · 25/11 13:15")).toBeInTheDocument();
+    expect(screen.getByText("Synchro labiale · 25/11 14:20")).toBeInTheDocument();
+
+    const deleteBtn = screen.getByRole("button", { name: /Supprimer cette prise/i });
+    fireEvent.click(deleteBtn);
+
+    expect(screen.getByText(/Envoyer la prise « Google Flow · 25\/11 13:15 » à la Corbeille/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Confirmer la suppression/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Vidéo 1 / 1")).toBeInTheDocument();
+      expect(screen.getByText("Google Flow · 25/11 13:00")).toBeInTheDocument();
+      expect(screen.getByText(/Prise vidéo envoyée à la Corbeille/i)).toBeInTheDocument();
+    });
+
+    // Only 1 take left -> delete button is hidden
+    expect(screen.queryByRole("button", { name: /Supprimer cette prise/i })).not.toBeInTheDocument();
+
+    // Select C008 (also 2 takes) and switch to consultation_drive -> delete button strictly hidden
+    fireEvent.click(screen.getAllByRole("button", { name: /C008/i })[0]!);
+    expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Supprimer cette prise/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Consultation en lecture seule/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Supprimer cette prise/i })).not.toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("toggles Écouter / Pause on multi-scene music segments in fixture and read-only mode without :5185 calls", async () => {
+    const { container } = renderMontageFixtureApp("/montage");
+
+    const listenBtn = screen.getByRole("button", { name: /Écouter Thème de la Brume/i });
+    expect(listenBtn).toHaveTextContent("Écouter");
+    expect(listenBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(listenBtn);
+    const pauseBtn = screen.getByRole("button", { name: /Mettre en pause Thème de la Brume/i });
+    expect(pauseBtn).toHaveTextContent("Pause");
+    expect(pauseBtn).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(pauseBtn);
+    expect(screen.getByRole("button", { name: /Écouter Thème de la Brume/i })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    // Switch to consultation_drive: playback stays available while edit controls are hidden
+    fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Consultation en lecture seule/i)).toBeInTheDocument();
+    });
+    const readOnlyListenBtn = screen.getByRole("button", { name: /Écouter Thème de la Brume/i });
+    fireEvent.click(readOnlyListenBtn);
+    expect(screen.getByRole("button", { name: /Mettre en pause Thème de la Brume/i })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByRole("button", { name: /Générer une nouvelle prise/i })).not.toBeInTheDocument();
+
+    for (const el of container.querySelectorAll("img, video, audio")) {
+      expect(el.getAttribute("src") ?? "").not.toContain("127.0.0.1:5185");
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows honest amber warning on used_fallback translation, Flow 360p->1080p tip, and batch lipsync launch + 409 skipped_reasons", async () => {
+    renderMontageFixtureApp("/montage");
+
+    // 1. Google Flow tip wording on C005
+    fireEvent.click(screen.getAllByRole("button", { name: /C005/i })[0]!);
+    expect(
+      screen.getByText(
+        /Dans Google Flow \(Omni Flash 1\.2\) : réglez la résolution sur 360p pour tester le mouvement, puis cliquez « Mettre à l'échelle en 1080p » sur la prise validée avant de la télécharger\./i,
+      ),
+    ).toBeInTheDocument();
+
+    // 2. Fallback warning on FR -> EN translation
+    fireEvent.click(screen.getByRole("tab", { name: /Fiche & réglages/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Traduire en consigne visuelle/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Traduction IA indisponible — texte de secours utilisé/i),
+      ).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Consigne visuelle traduite/i)).not.toBeInTheDocument();
+
+    // 3. Switch back to Vidéo & Flow tab, import suggested Flow rush on C005 to clear stale_rush, then run batch lipsync on C005 + C012
+    fireEvent.click(screen.getByRole("tab", { name: /Vidéo & Flow/i }));
+    const c005Row = screen.getByText("C005_SC01_PL05_flow_v2.mp4").closest("li");
+    expect(c005Row).not.toBeNull();
+    fireEvent.click(within(c005Row!).getByRole("button", { name: /Importer ce fichier/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Synchroniser les visages à mettre à jour/i }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByText(/1 plan en cours de synchronisation \(C012\)/i),
+      ).toBeInTheDocument();
+    });
+
+    // Wait for fixture batch job completion
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /Synchroniser les visages à mettre à jour/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    // 4. Insert unready LIPSYNC_LOCAL clip without video/voice -> batch returns 409 with skipped_reasons
+    fireEvent.click(screen.getByRole("button", { name: /\+ Clip/i }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/Description visuelle du clip/i), {
+      target: { value: "Plan parlant sans vidéo ni voix" },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Mode de fabrication/i), {
+      target: { value: "LIPSYNC_LOCAL" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Créer ce clip/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /Synchroniser les visages à mettre à jour/i }),
+      ).toBeInTheDocument();
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Synchroniser les visages à mettre à jour/i }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Prérequis manquants pour la synchronisation/i)).toBeInTheDocument();
+      expect(screen.getByText(/^C005A : Vidéo source manquante\.$/i)).toBeInTheDocument();
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+function FailedJobTestTrigger() {
+  const { reportFixtureFailedJobAction } = useStudioStore();
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        reportFixtureFailedJobAction({
+          action: "lipsync_local",
+          error:
+            "Erreur lecture C:\\Users\\test\\rush.mp4 et D:\\Antigravity_Work\\Videos\\C004.mp4 : fichier corrompu",
+          plan_id: "SC01_PL04",
+          clip_code: "C004",
+        })
+      }
+    >
+      Déclencher job en échec de test
+    </button>
+  );
+}
+
+describe("Atelier Montage J5b-fix2 (?fixture=1)", () => {
+  let fetchSpy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/?fixture=1#/montage");
+    fetchSpy = vi.fn(() => Promise.reject(new Error("Network forbidden in fixture mode")));
+    vi.stubGlobal("fetch", fetchSpy);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("auto-switches Avant / Après comparator on rush & lipsync take navigation while preserving Côte à côte", async () => {
+    renderMontageFixtureApp("/montage");
+
+    // Select C004 which has Avant/Après and 2 rush + 2 lipsync versions
+    fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
+    const beforeBtn = screen.getByRole("button", { name: /Avant \(vidéo brute\)/i });
+    const afterBtn = screen.getByRole("button", { name: /Après \(visage synchronisé\)/i });
+    const splitBtn = screen.getByRole("button", { name: /^Côte à côte$/i });
+
+    expect(afterBtn).toHaveAttribute("aria-pressed", "true");
+    expect(beforeBtn).toHaveAttribute("aria-pressed", "false");
+
+    // Step rush take -> auto-switches comparator to Avant
+    fireEvent.click(screen.getByRole("button", { name: /Prise vidéo précédente/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Vidéo 1 / 2")).toBeInTheDocument();
+      expect(beforeBtn).toHaveAttribute("aria-pressed", "true");
+    });
+
+    // Step lipsync take -> auto-switches comparator back to Après
+    fireEvent.click(screen.getByRole("button", { name: /Prise synchro précédente/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Synchro 1 / 2")).toBeInTheDocument();
+      expect(afterBtn).toHaveAttribute("aria-pressed", "true");
+    });
+
+    // Switch to Côte à côte -> stepping rush preserves split mode
+    fireEvent.click(splitBtn);
+    expect(splitBtn).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: /Prise vidéo suivante/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
+    });
+    expect(splitBtn).toHaveAttribute("aria-pressed", "true");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("updates <audio> src immediately when switching voice takes on Image & Voix", async () => {
+    const { container } = renderMontageFixtureApp("/montage");
+
+    fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
+    fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Régénérer la voix/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Voix 2 / 2")).toBeInTheDocument();
+    });
+
+    const audioAfterRegen = screen.getByLabelText(/Écouter la voix/i) as HTMLAudioElement;
+    const srcV2 = audioAfterRegen.getAttribute("src") ?? "";
+    expect(srcV2).toBeTruthy();
+    expect(srcV2).not.toContain("127.0.0.1:5185");
+
+    fireEvent.click(screen.getByRole("button", { name: /Voix précédente/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Voix 1 / 2")).toBeInTheDocument();
+    });
+
+    const audioAfterPrev = screen.getByLabelText(/Écouter la voix/i) as HTMLAudioElement;
+    const srcV1 = audioAfterPrev.getAttribute("src") ?? "";
+    expect(srcV1).toBeTruthy();
+    expect(srcV1).not.toBe(srcV2);
+    expect(srcV1).not.toContain("127.0.0.1:5185");
+
+    for (const el of container.querySelectorAll("img, video, audio")) {
+      expect(el.getAttribute("src") ?? "").not.toContain("127.0.0.1:5185");
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("surfaces FAILED job errors in a visible alert banner without exposing raw disk paths", async () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/montage"]}>
+        <StudioProvider>
+          <FailedJobTestTrigger />
+          <App />
+        </StudioProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Déclencher job en échec de test/i }));
+
+    await waitFor(() => {
+      const alertBanner = screen.getByRole("alert");
+      expect(alertBanner).toHaveTextContent(/C004 — Erreur lecture/i);
+      expect(alertBanner).toHaveTextContent(/fichier corrompu/i);
+    });
+
+    const domText = container.textContent ?? "";
+    expect(domText).not.toMatch(/[A-Za-z]:\\/);
+    expect(domText).not.toContain("C:\\");
+    expect(domText).not.toContain("D:\\");
+
+    fireEvent.click(screen.getByRole("button", { name: /Fermer l'alerte d'erreur/i }));
+    await waitFor(() => {
+      expect(screen.queryByText(/C004 — Erreur lecture/i)).not.toBeInTheDocument();
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

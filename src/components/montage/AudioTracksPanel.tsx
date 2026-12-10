@@ -4,6 +4,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Music,
+  Pause,
+  Play,
   Plus,
   RefreshCw,
   Trash2,
@@ -11,7 +13,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   EpisodeDetailResponse,
   EpisodePlan,
@@ -116,6 +118,31 @@ export function AudioTracksPanel({
 
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [playingMusicId, setPlayingMusicId] = useState<string | null>(null);
+  const musicAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const stopMusicPlayback = useCallback(() => {
+    const audio = musicAudioRef.current;
+    if (audio) {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.src = "";
+      } catch {
+        // Ignore cleanup errors
+      }
+      musicAudioRef.current = null;
+    }
+    setPlayingMusicId(null);
+  }, []);
+
+  useEffect(() => () => stopMusicPlayback(), [stopMusicPlayback]);
+
+  useEffect(() => {
+    if (activeTab !== "music") {
+      stopMusicPlayback();
+    }
+  }, [activeTab, stopMusicPlayback]);
 
   useEffect(() => {
     if (families.length > 0 && !families.some((f) => f.id === newSfxFamily)) {
@@ -294,8 +321,45 @@ export function AudioTracksPanel({
                           episodeDetail.project_id,
                           episodeDetail.episode_id,
                         )
-                      : null
+                      : activeTake.media_url &&
+                          (activeTake.media_url.startsWith("https://") ||
+                            activeTake.media_url.startsWith("data:") ||
+                            activeTake.media_url.startsWith("blob:"))
+                        ? activeTake.media_url
+                        : null
                   : null;
+                const isPlaying = playingMusicId === seg.id;
+                const canPlayMusic = Boolean(activeTake) && (isFixture || Boolean(musicSrc));
+
+                const handleTogglePlay = () => {
+                  if (isPlaying) {
+                    stopMusicPlayback();
+                    return;
+                  }
+                  if (!canPlayMusic) {
+                    return;
+                  }
+                  if (isFixture) {
+                    setPlayingMusicId(seg.id);
+                    return;
+                  }
+                  if (!musicSrc) {
+                    return;
+                  }
+                  stopMusicPlayback();
+                  const audio = new Audio(musicSrc);
+                  audio.volume = Math.max(0, Math.min(1, seg.volume / 100));
+                  audio.onended = () => setPlayingMusicId((cur) => (cur === seg.id ? null : cur));
+                  audio.onerror = () => setPlayingMusicId((cur) => (cur === seg.id ? null : cur));
+                  musicAudioRef.current = audio;
+                  setPlayingMusicId(seg.id);
+                  void audio.play().catch(() => {
+                    if (musicAudioRef.current === audio) {
+                      musicAudioRef.current = null;
+                    }
+                    setPlayingMusicId((cur) => (cur === seg.id ? null : cur));
+                  });
+                };
 
                 return (
                   <article
@@ -311,41 +375,76 @@ export function AudioTracksPanel({
                       </div>
 
                       {takesCount > 0 && (
-                        <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
-                          <button
-                            type="button"
-                            aria-label={`Prise précédente pour ${seg.label}`}
-                            disabled={readOnly || takesCount <= 1 || busyKey !== null}
-                            onClick={() =>
-                              void runBusy(`mus-step-${seg.id}`, () =>
-                                updateMusicSegmentAction(seg.id, {
-                                  active_take_index:
-                                    (seg.active_take_index - 1 + takesCount) % takesCount,
-                                }),
-                              )
-                            }
-                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                          >
-                            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                          <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
-                            Prise {seg.active_take_index + 1} / {takesCount}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={`Prise suivante pour ${seg.label}`}
-                            disabled={readOnly || takesCount <= 1 || busyKey !== null}
-                            onClick={() =>
-                              void runBusy(`mus-step-${seg.id}`, () =>
-                                updateMusicSegmentAction(seg.id, {
-                                  active_take_index: (seg.active_take_index + 1) % takesCount,
-                                }),
-                              )
-                            }
-                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                          >
-                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                          </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {(!readOnly || canPlayMusic) && (
+                            <button
+                              type="button"
+                              aria-pressed={isPlaying}
+                              aria-label={isPlaying ? `Mettre en pause ${seg.label}` : `Écouter ${seg.label}`}
+                              disabled={!canPlayMusic}
+                              onClick={handleTogglePlay}
+                              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-2.5 text-xs font-bold transition-colors disabled:opacity-40 md:h-8 md:min-h-0 ${
+                                isPlaying
+                                  ? "border-[#A78BFA] bg-[#A78BFA] text-[#121212]"
+                                  : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:border-[#A78BFA]"
+                              }`}
+                            >
+                              {isPlaying ? (
+                                <>
+                                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Pause</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Écouter</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+
+                          <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
+                            <button
+                              type="button"
+                              aria-label={`Prise précédente pour ${seg.label}`}
+                              disabled={readOnly || takesCount <= 1 || busyKey !== null}
+                              onClick={() => {
+                                if (isPlaying) {
+                                  stopMusicPlayback();
+                                }
+                                void runBusy(`mus-step-${seg.id}`, () =>
+                                  updateMusicSegmentAction(seg.id, {
+                                    active_take_index:
+                                      (seg.active_take_index - 1 + takesCount) % takesCount,
+                                  }),
+                                );
+                              }}
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                            >
+                              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
+                              Prise {seg.active_take_index + 1} / {takesCount}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Prise suivante pour ${seg.label}`}
+                              disabled={readOnly || takesCount <= 1 || busyKey !== null}
+                              onClick={() => {
+                                if (isPlaying) {
+                                  stopMusicPlayback();
+                                }
+                                void runBusy(`mus-step-${seg.id}`, () =>
+                                  updateMusicSegmentAction(seg.id, {
+                                    active_take_index: (seg.active_take_index + 1) % takesCount,
+                                  }),
+                                );
+                              }}
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                            >
+                              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -365,6 +464,7 @@ export function AudioTracksPanel({
 
                     {musicSrc && (
                       <MediaAudioPreview
+                        key={musicSrc}
                         src={musicSrc}
                         label={`${seg.label} — ${activeTake?.title ?? "Prise"}`}
                       />
@@ -670,6 +770,7 @@ export function AudioTracksPanel({
 
                     {sfxSrc && (
                       <MediaAudioPreview
+                        key={sfxSrc}
                         src={sfxSrc}
                         label={currentVariant?.title ?? sfx.label}
                       />

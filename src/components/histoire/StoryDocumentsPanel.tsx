@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import {
+  AlertTriangle,
   CheckCircle2,
   Copy,
   FileInput,
@@ -71,6 +72,7 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
   const [enResult, setEnResult] = useState<string | null>(null);
   const [enCopied, setEnCopied] = useState(false);
   const [isTranslating, setTranslating] = useState(false);
+  const [translateWarning, setTranslateWarning] = useState<string | null>(null);
   const [translateError, setTranslateError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -142,11 +144,17 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
       return;
     }
     setTranslating(true);
+    setTranslateWarning(null);
     setTranslateError(null);
     setEnCopied(false);
     try {
       const res = await translateFrToEn(frInput.trim(), "", frTarget);
       setEnResult(res.prompt_en);
+      if (res.used_fallback) {
+        setTranslateWarning(
+          res.warning?.trim() || "Traduction IA indisponible — texte de secours utilisé",
+        );
+      }
     } catch (err) {
       setTranslateError(
         err instanceof Error ? err.message : "Impossible de traduire cette consigne visuelle.",
@@ -447,6 +455,16 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
           {translateError && (
             <p role="alert" className="mt-2 text-xs text-[#FB7185]">
               {translateError}
+            </p>
+          )}
+
+          {translateWarning && (
+            <p
+              role="status"
+              className="mt-2 flex items-center gap-1.5 rounded-md border border-[#F59E0B] bg-[#241E12] px-3 py-2 text-xs font-semibold text-[#F59E0B]"
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{translateWarning}</span>
             </p>
           )}
 

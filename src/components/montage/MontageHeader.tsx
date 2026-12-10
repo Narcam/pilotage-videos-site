@@ -1,8 +1,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Archive, CheckCircle2, Copy, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
 import { useState } from "react";
-import type { EpisodeDetailResponse, EpisodePlan } from "../../contracts/companionSchemas";
+import {
+  LipsyncBatch409ErrorSchema,
+  type EpisodeDetailResponse,
+  type EpisodePlan,
+} from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
+import { CompanionHttpError } from "../../lib/companionClient";
 
 interface MontageHeaderProps {
   episodeDetail: EpisodeDetailResponse;
@@ -27,6 +32,8 @@ export function MontageHeader({
     runEpisodeLipsyncBatchAction,
     cancelActiveJob,
     jobs,
+    lastFailedJobAlert,
+    dismissFailedJobAlert,
   } = useStudioStore();
   const [discardedOpen, setDiscardedOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
@@ -35,6 +42,7 @@ export function MontageHeader({
   const [busyAction, setBusyAction] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorDetails, setErrorDetails] = useState<string[]>([]);
 
   const readiness = episodeDetail.video_readiness;
   const pendingLipsyncCount = readiness.missing_lipsync + readiness.stale_lipsync;
@@ -52,11 +60,42 @@ export function MontageHeader({
     }
     setBusyAction(true);
     setErrorMsg(null);
+    setErrorDetails([]);
     setFeedback(null);
     try {
-      await runEpisodeLipsyncBatchAction();
-      setFeedback("Synchronisation des visages lancée");
+      const job = await runEpisodeLipsyncBatchAction();
+      if (job) {
+        const rawCodes = job.metadata?.eligible_clip_codes;
+        const eligibleCodes = Array.isArray(rawCodes)
+          ? rawCodes.filter((c): c is string => typeof c === "string" && c.trim().length > 0)
+          : [];
+        const rawCount = job.metadata?.target_count;
+        const count =
+          eligibleCodes.length > 0
+            ? eligibleCodes.length
+            : typeof rawCount === "number" && rawCount > 0
+              ? rawCount
+              : pendingLipsyncCount;
+        setFeedback(
+          `${count} plan${count > 1 ? "s" : ""} en cours de synchronisation${eligibleCodes.length > 0 ? ` (${eligibleCodes.join(", ")})` : ""}`,
+        );
+      } else {
+        setErrorMsg("Aucun plan éligible à synchroniser pour le moment.");
+      }
     } catch (err) {
+      if (err instanceof CompanionHttpError && err.details) {
+        const parsed = LipsyncBatch409ErrorSchema.safeParse(err.details);
+        if (parsed.success && parsed.data.skipped_reasons) {
+          const allDetails = Object.entries(parsed.data.skipped_reasons)
+            .filter(([, reason]) => Boolean(reason?.trim()))
+            .map(([code, reason]) => `${code} : ${reason}`);
+          const relevantDetails = allDetails.filter(
+            (item) =>
+              !item.includes("non requise") && !item.includes("Clip écarté") && !item.includes("Clip coupé"),
+          );
+          setErrorDetails(relevantDetails.length > 0 ? relevantDetails : allDetails);
+        }
+      }
       setErrorMsg(
         err instanceof Error && err.message.trim()
           ? err.message
@@ -155,16 +194,49 @@ export function MontageHeader({
               )}
             </>
           )}
-          {feedback && (
-            <span className="font-semibold text-[#34D399]" role="status">
-              · {feedback}
-            </span>
-          )}
         </p>
-        {errorMsg && !discardedOpen && !duplicateOpen && (
-          <p className="mt-1 text-xs text-[#FB7185]" role="alert">
-            {errorMsg}
+        {feedback && !discardedOpen && !duplicateOpen && (
+          <p
+            className="mt-1.5 inline-flex items-center gap-1.5 rounded border border-[#34D399] bg-[#1B1B20] px-2.5 py-1 text-xs font-semibold text-[#34D399]"
+            role="status"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{feedback}</span>
           </p>
+        )}
+        {lastFailedJobAlert && !discardedOpen && !duplicateOpen && (
+          <div
+            className="mt-1.5 flex items-start justify-between gap-2 rounded border border-[#FB7185] bg-[#261318] px-2.5 py-1.5 text-xs text-[#FB7185]"
+            role="alert"
+          >
+            <p className="font-semibold">
+              {lastFailedJobAlert.clipCode ? `${lastFailedJobAlert.clipCode} — ` : ""}
+              {lastFailedJobAlert.message}
+            </p>
+            <button
+              type="button"
+              aria-label="Fermer l'alerte d'erreur"
+              onClick={dismissFailedJobAlert}
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border border-[#FB7185]/60 text-[#FB7185] hover:bg-[#3A1B22] md:h-6 md:w-6 md:min-h-0 md:min-w-0"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {errorMsg && !discardedOpen && !duplicateOpen && (
+          <div
+            className="mt-1.5 rounded border border-[#FB7185] bg-[#261318] px-2.5 py-1.5 text-xs text-[#FB7185]"
+            role="alert"
+          >
+            <p className="font-semibold">{errorMsg}</p>
+            {errorDetails.length > 0 && (
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-[#F2F2F2]">
+                {errorDetails.map((detail) => (
+                  <li key={detail}>{detail}</li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </div>
 

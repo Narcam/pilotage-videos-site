@@ -1,0 +1,274 @@
+import { Film, HardDrive, Info, Layers } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type {
+  EpisodeDetailResponse,
+  FilmStateResponse,
+} from "../../contracts/companionSchemas";
+import { resolveCompanionMediaUrl } from "../../lib/companionClient";
+import { MediaVideoPreview } from "../MediaPreview";
+import {
+  formatBytesFr,
+  formatDurationFr,
+  formatQcVerdictFr,
+} from "./filmFormatters";
+
+interface FilmPlayerSectionProps {
+  projectId: string;
+  episodeId: string;
+  episodeDetail: EpisodeDetailResponse;
+  filmState: FilmStateResponse | null;
+  isFixture: boolean;
+  canStreamCompanion: boolean;
+}
+
+const PREVIEW_OPTION_VALUE = "__preview__";
+
+export function FilmPlayerSection({
+  projectId,
+  episodeId,
+  episodeDetail,
+  filmState,
+  isFixture,
+  canStreamCompanion,
+}: FilmPlayerSectionProps) {
+  const renders = useMemo(() => {
+    if (filmState && filmState.renders.length > 0) {
+      return filmState.renders;
+    }
+    return episodeDetail.final_video_versions.map((ver, idx) => ({
+      version_label: ver.version_label,
+      version_number:
+        ver.version_number ?? Math.max(1, episodeDetail.final_video_versions.length - idx),
+      filename: ver.filename ?? ver.rel_path.split("/").pop() ?? "film_final.mp4",
+      rel_path: ver.rel_path,
+      media_url: ver.media_url ?? "",
+      size_bytes: 0,
+      is_latest: ver.is_latest,
+      drive_web_view_link: ver.drive_web_view_link ?? null,
+    }));
+  }, [episodeDetail.final_video_versions, filmState]);
+
+  const previewItem = useMemo(() => {
+    if (filmState?.preview) {
+      return filmState.preview;
+    }
+    if (episodeDetail.preview_video_rel_path) {
+      return {
+        filename: episodeDetail.preview_video_rel_path.split("/").pop() ?? "apercu.mp4",
+        rel_path: episodeDetail.preview_video_rel_path,
+        media_url: "",
+        size_bytes: 0,
+      };
+    }
+    return null;
+  }, [episodeDetail.preview_video_rel_path, filmState?.preview]);
+
+  const [selectedKey, setSelectedKey] = useState<string>("");
+
+  useEffect(() => {
+    const latest =
+      renders.find((r) => r.is_latest)?.rel_path ??
+      renders[0]?.rel_path ??
+      (previewItem ? PREVIEW_OPTION_VALUE : "");
+    setSelectedKey(latest);
+  }, [episodeId, previewItem, renders]);
+
+  const isPreviewSelected = selectedKey === PREVIEW_OPTION_VALUE && Boolean(previewItem);
+  const activeRender = isPreviewSelected
+    ? null
+    : renders.find((r) => r.rel_path === selectedKey) ?? renders[0] ?? null;
+
+  const activeMediaRef = isPreviewSelected
+    ? previewItem?.media_url || previewItem?.rel_path || null
+    : activeRender?.media_url || activeRender?.rel_path || null;
+
+  const videoSrc =
+    !isFixture && canStreamCompanion && activeMediaRef
+      ? resolveCompanionMediaUrl(activeMediaRef, projectId, episodeId)
+      : null;
+
+  const playerLabel = isPreviewSelected
+    ? "Aperçu rapide"
+    : activeRender
+      ? `Film final ${activeRender.version_label}`
+      : episodeDetail.title;
+
+  const isLandscape = (filmState?.ratio_image ?? episodeDetail.ratio_image) === "16:9";
+  const aspectRatio = isLandscape ? "16 / 9" : "9 / 16";
+
+  const activePlans = episodeDetail.plans.filter(
+    (p) => !p.is_cut && p.statut_sync !== "COUPE",
+  );
+  const totalDurationSec = useMemo(() => {
+    if (filmState && filmState.chapters.length > 0) {
+      return filmState.chapters.reduce((sum, ch) => sum + ch.duration_sec, 0);
+    }
+    return activePlans.reduce(
+      (sum, p) => sum + (p.duree_rush_reelle_sec ?? p.duree_cible_sec ?? p.duree_estimee_sec),
+      0,
+    );
+  }, [activePlans, filmState]);
+
+  const activeClipCount = useMemo(() => {
+    if (filmState && filmState.chapters.length > 0) {
+      return filmState.chapters.reduce((sum, ch) => sum + ch.active_clip_count, 0);
+    }
+    return activePlans.length;
+  }, [activePlans.length, filmState]);
+
+  const qcItems = useMemo(() => {
+    if (filmState && filmState.qc_diagnostic.items.length > 0) {
+      return filmState.qc_diagnostic.items;
+    }
+    return episodeDetail.qc_lipsync_diagnostics;
+  }, [episodeDetail.qc_lipsync_diagnostics, filmState]);
+
+  const scenesCache = filmState?.scenes_cache;
+
+  return (
+    <section
+      aria-label="Lecteur et versions du film"
+      className="flex min-w-0 max-w-full flex-col gap-4"
+    >
+      <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Film className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
+            <h1 className="text-sm font-bold text-[#F2F2F2]">Film final</h1>
+          </div>
+          <span className="rounded bg-[#24242A] px-2 py-0.5 text-xs font-semibold text-[#A3A3AD]">
+            {filmState?.ratio_image ?? episodeDetail.ratio_image} ·{" "}
+            {filmState?.fps ?? 25} i/s
+          </span>
+        </div>
+
+        <MediaVideoPreview
+          src={videoSrc}
+          label={playerLabel}
+          aspectRatio={aspectRatio}
+          driveWebViewLink={activeRender?.drive_web_view_link ?? null}
+        />
+
+        {(renders.length > 0 || previewItem) && (
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="film-version-select"
+              className="text-xs font-semibold text-[#A3A3AD]"
+            >
+              Version affichée
+            </label>
+            <select
+              id="film-version-select"
+              value={selectedKey}
+              onChange={(e) => setSelectedKey(e.target.value)}
+              className="min-h-[44px] min-w-[44px] w-full rounded-md border border-[#7A7A7A] bg-[#121212] px-3 text-xs font-medium text-[#F2F2F2] md:h-9 md:min-h-0 md:min-w-0"
+            >
+              {renders.map((ver) => (
+                <option key={ver.rel_path} value={ver.rel_path}>
+                  Film final {ver.version_label}
+                  {ver.is_latest ? " (Dernière)" : ""}
+                  {ver.size_bytes > 0 ? ` · ${formatBytesFr(ver.size_bytes)}` : ""}
+                </option>
+              ))}
+              {previewItem && (
+                <option value={PREVIEW_OPTION_VALUE}>
+                  Aperçu rapide
+                  {previewItem.size_bytes > 0
+                    ? ` · ${formatBytesFr(previewItem.size_bytes)}`
+                    : ""}
+                </option>
+              )}
+            </select>
+          </div>
+        )}
+
+        <dl className="grid grid-cols-2 gap-2 border-t border-[#2C2C34] pt-3 text-xs">
+          <div className="rounded-lg border border-[#2C2C34] bg-[#121212] px-3 py-2">
+            <dt className="text-[11px] text-[#A3A3AD]">Durée estimée</dt>
+            <dd className="mt-0.5 font-bold text-[#F2F2F2]">
+              {formatDurationFr(totalDurationSec)}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-[#2C2C34] bg-[#121212] px-3 py-2">
+            <dt className="text-[11px] text-[#A3A3AD]">Plans actifs</dt>
+            <dd className="mt-0.5 font-bold text-[#F2F2F2]">
+              {activeClipCount} {activeClipCount > 1 ? "plans" : "plan"}
+            </dd>
+          </div>
+          <div className="col-span-2 flex items-center justify-between gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] px-3 py-2">
+            <dt className="flex items-center gap-1.5 text-[11px] text-[#A3A3AD]">
+              <HardDrive className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
+              <span>Cache par scène</span>
+            </dt>
+            <dd className="font-semibold text-[#F2F2F2]">
+              {scenesCache && scenesCache.cached_scene_count > 0
+                ? `${scenesCache.cached_scene_count} scène(s) · ${formatBytesFr(scenesCache.total_bytes)}`
+                : "Aucun cache enregistré"}
+            </dd>
+          </div>
+        </dl>
+
+        {filmState && filmState.chapters.length > 0 && (
+          <div className="flex flex-col gap-1.5 border-t border-[#2C2C34] pt-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#A3A3AD]">
+              <Layers className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
+              <span>Chapitres par scène</span>
+            </div>
+            <ul className="flex flex-col gap-1 text-xs">
+              {filmState.chapters.map((ch) => (
+                <li
+                  key={ch.scene_id}
+                  className="flex items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#121212] px-2.5 py-1.5"
+                >
+                  <span className="min-w-0 truncate font-medium text-[#F2F2F2]">
+                    {ch.scene_id} · {ch.titre}
+                  </span>
+                  <span className="shrink-0 text-[11px] tabular-nums text-[#A3A3AD]">
+                    {formatDurationFr(ch.duration_sec)} · {ch.active_clip_count} plan(s)
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      <article
+        aria-label="Contrôle qualité informatif"
+        className="rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-4"
+      >
+        <div className="flex items-center gap-2 text-[#38BDF8]">
+          <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <h2 className="text-sm font-bold text-[#F2F2F2]">
+            Diagnostic visuel informatif (non bloquant)
+          </h2>
+        </div>
+        <p className="mt-1 text-xs text-[#A3A3AD]">
+          Ce contrôle qualité est purement indicatif : il n&apos;empêche jamais
+          l&apos;assemblage du film final.
+        </p>
+        {qcItems.length === 0 ? (
+          <p className="mt-2 text-xs text-[#949494]">
+            Aucun signalement visuel relevé sur cet épisode.
+          </p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-2 text-xs">
+            {qcItems.map((diag, idx) => (
+              <li
+                key={`${diag.plan_id ?? "plan"}-${idx}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] px-3 py-2"
+              >
+                <span className="font-bold text-[#F2F2F2]">
+                  {diag.plan_id ?? "Plan"}
+                </span>
+                <span className="text-[#A3A3AD]">
+                  {formatQcVerdictFr(diag.verdict)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+    </section>
+  );
+}

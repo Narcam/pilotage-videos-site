@@ -9,6 +9,7 @@ import {
   Loader2,
   RefreshCw,
   Sparkles,
+  Trash2,
   Upload,
   Video,
   X,
@@ -95,6 +96,7 @@ export function ClipVideoPanel({
     loadClipFlowCardAction,
     importClipRushAction,
     selectClipRushVersionAction,
+    deleteClipRushVersionAction,
     renderClipKenBurnsAction,
     runClipLipsyncAction,
     selectClipLipsyncVersionAction,
@@ -103,9 +105,24 @@ export function ClipVideoPanel({
 
   const [localCompareMode, setLocalCompareMode] = useState<VideoCompareMode>("after");
   const compareMode = controlledMode ?? localCompareMode;
+  const compareModeRef = useRef<VideoCompareMode>(compareMode);
+  compareModeRef.current = compareMode;
+
   const setCompareMode = (mode: VideoCompareMode) => {
     setLocalCompareMode(mode);
     onCompareModeChange?.(mode);
+  };
+
+  const switchCompareToBefore = () => {
+    if (compareModeRef.current === "after") {
+      setCompareMode("before");
+    }
+  };
+
+  const switchCompareToAfter = () => {
+    if (compareModeRef.current === "before") {
+      setCompareMode("after");
+    }
   };
 
   const [remoteFlowCard, setRemoteFlowCard] = useState<FlowCardResponse | null>(null);
@@ -115,6 +132,7 @@ export function ClipVideoPanel({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmDeleteRush, setConfirmDeleteRush] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -174,10 +192,16 @@ export function ClipVideoPanel({
   const rushSlot = plan.versions?.rush;
   const rushTotal = rushSlot?.total_versions ?? (plan.has_flow_rush ? 1 : 0);
   const rushIndex = rushSlot?.active_index ?? 0;
+  const activeRushEntry = rushSlot?.versions[rushIndex] ?? null;
 
   const lipsyncSlot = plan.versions?.lipsync;
   const lipsyncTotal = lipsyncSlot?.total_versions ?? (plan.has_lipsync ? 1 : 0);
   const lipsyncIndex = lipsyncSlot?.active_index ?? 0;
+  const activeLipsyncEntry = lipsyncSlot?.versions[lipsyncIndex] ?? null;
+
+  useEffect(() => {
+    setConfirmDeleteRush(false);
+  }, [plan.plan_id, rushIndex]);
 
   const keyframeSource = isFixture
     ? plan.keyframe_media_url
@@ -211,6 +235,48 @@ export function ClipVideoPanel({
       j.metadata?.plan_id === plan.plan_id &&
       (j.status === "QUEUED" || j.status === "RUNNING"),
   );
+
+  const prevKenBurnsJobIdRef = useRef<string | null>(null);
+  const prevLipsyncJobIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    prevKenBurnsJobIdRef.current = null;
+    prevLipsyncJobIdRef.current = null;
+  }, [plan.plan_id]);
+
+  useEffect(() => {
+    const prevKbId = prevKenBurnsJobIdRef.current;
+    if (activeKenBurnsJob) {
+      prevKenBurnsJobIdRef.current = activeKenBurnsJob.job_id;
+    } else if (prevKbId) {
+      const finishedKb = jobs.find((j) => j.job_id === prevKbId);
+      if (finishedKb?.status === "SUCCEEDED") {
+        prevKenBurnsJobIdRef.current = null;
+        if (compareModeRef.current === "after") {
+          setLocalCompareMode("before");
+          onCompareModeChange?.("before");
+        }
+      } else if (finishedKb && finishedKb.status !== "QUEUED" && finishedKb.status !== "RUNNING") {
+        prevKenBurnsJobIdRef.current = null;
+      }
+    }
+
+    const prevLsId = prevLipsyncJobIdRef.current;
+    if (activeLipsyncJob) {
+      prevLipsyncJobIdRef.current = activeLipsyncJob.job_id;
+    } else if (prevLsId) {
+      const finishedLs = jobs.find((j) => j.job_id === prevLsId);
+      if (finishedLs?.status === "SUCCEEDED") {
+        prevLipsyncJobIdRef.current = null;
+        if (compareModeRef.current === "before") {
+          setLocalCompareMode("after");
+          onCompareModeChange?.("after");
+        }
+      } else if (finishedLs && finishedLs.status !== "QUEUED" && finishedLs.status !== "RUNNING") {
+        prevLipsyncJobIdRef.current = null;
+      }
+    }
+  }, [activeKenBurnsJob, activeLipsyncJob, jobs, onCompareModeChange]);
 
   const runAction = async (key: string, fn: () => Promise<void>, successText?: string) => {
     if (readOnly) {
@@ -281,6 +347,7 @@ export function ClipVideoPanel({
           filename: file.name.endsWith(".mp4") ? file.name : `${file.name}.mp4`,
           content_base64: contentBase64,
         });
+        switchCompareToBefore();
       },
       `Vidéo « ${file.name} » importée`,
     );
@@ -321,6 +388,7 @@ export function ClipVideoPanel({
           <span className="text-[11px] font-bold text-[#A3A3AD]">{stateLabel}</span>
           <div className="mx-auto w-full max-w-[240px]">
             <MediaVideoPreview
+              key={src}
               src={src}
               poster={keyframeSrc}
               label={`${plan.clip_code} — ${stateLabel}`}
@@ -470,80 +538,149 @@ export function ClipVideoPanel({
 
       {/* Navigateurs de prises vidéo & synchro (édition PC uniquement) */}
       {!readOnly && (rushTotal > 0 || lipsyncTotal > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {rushTotal > 0 && (
-            <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
-              <button
-                type="button"
-                aria-label="Prise vidéo précédente"
-                disabled={rushTotal <= 1 || busyKey !== null}
-                onClick={() =>
-                  void runAction("step-rush", () =>
-                    selectClipRushVersionAction(plan.plan_id, {
-                      active_index: (rushIndex - 1 + rushTotal) % rushTotal,
-                    }),
-                  )
-                }
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
-                Vidéo {rushIndex + 1} / {rushTotal}
-              </span>
-              <button
-                type="button"
-                aria-label="Prise vidéo suivante"
-                disabled={rushTotal <= 1 || busyKey !== null}
-                onClick={() =>
-                  void runAction("step-rush", () =>
-                    selectClipRushVersionAction(plan.plan_id, {
-                      active_index: (rushIndex + 1) % rushTotal,
-                    }),
-                  )
-                }
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          )}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {rushTotal > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
+                  <button
+                    type="button"
+                    aria-label="Prise vidéo précédente"
+                    disabled={rushTotal <= 1 || busyKey !== null}
+                    onClick={() =>
+                      void runAction("step-rush", async () => {
+                        await selectClipRushVersionAction(plan.plan_id, {
+                          active_index: (rushIndex - 1 + rushTotal) % rushTotal,
+                        });
+                        switchCompareToBefore();
+                      })
+                    }
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
+                    Vidéo {rushIndex + 1} / {rushTotal}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Prise vidéo suivante"
+                    disabled={rushTotal <= 1 || busyKey !== null}
+                    onClick={() =>
+                      void runAction("step-rush", async () => {
+                        await selectClipRushVersionAction(plan.plan_id, {
+                          active_index: (rushIndex + 1) % rushTotal,
+                        });
+                        switchCompareToBefore();
+                      })
+                    }
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                  >
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+                {activeRushEntry?.label && (
+                  <span className="text-[11px] font-medium text-[#A3A3AD]">
+                    {activeRushEntry.label}
+                  </span>
+                )}
+                {rushTotal > 1 && activeRushEntry && (
+                  <button
+                    type="button"
+                    aria-label="Supprimer cette prise"
+                    title="Supprimer cette prise"
+                    disabled={busyKey !== null}
+                    onClick={() => setConfirmDeleteRush(true)}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#121212] text-[#A3A3AD] hover:border-[#FB7185] hover:text-[#FB7185] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
 
-          {lipsyncTotal > 0 && (
-            <div className="inline-flex items-center gap-1 rounded-md border border-[#34D399]/60 bg-[#121212] px-1.5 py-0.5">
-              <button
-                type="button"
-                aria-label="Prise synchro précédente"
-                disabled={lipsyncTotal <= 1 || busyKey !== null}
-                onClick={() =>
-                  void runAction("step-lipsync", () =>
-                    selectClipLipsyncVersionAction(plan.plan_id, {
-                      active_index: (lipsyncIndex - 1 + lipsyncTotal) % lipsyncTotal,
-                    }),
-                  )
-                }
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <span className="px-1 text-xs font-bold tabular-nums text-[#34D399]">
-                Synchro {lipsyncIndex + 1} / {lipsyncTotal}
+            {lipsyncTotal > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className="inline-flex items-center gap-1 rounded-md border border-[#34D399]/60 bg-[#121212] px-1.5 py-0.5">
+                  <button
+                    type="button"
+                    aria-label="Prise synchro précédente"
+                    disabled={lipsyncTotal <= 1 || busyKey !== null}
+                    onClick={() =>
+                      void runAction("step-lipsync", async () => {
+                        await selectClipLipsyncVersionAction(plan.plan_id, {
+                          active_index: (lipsyncIndex - 1 + lipsyncTotal) % lipsyncTotal,
+                        });
+                        switchCompareToAfter();
+                      })
+                    }
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <span className="px-1 text-xs font-bold tabular-nums text-[#34D399]">
+                    Synchro {lipsyncIndex + 1} / {lipsyncTotal}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Prise synchro suivante"
+                    disabled={lipsyncTotal <= 1 || busyKey !== null}
+                    onClick={() =>
+                      void runAction("step-lipsync", async () => {
+                        await selectClipLipsyncVersionAction(plan.plan_id, {
+                          active_index: (lipsyncIndex + 1) % lipsyncTotal,
+                        });
+                        switchCompareToAfter();
+                      })
+                    }
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                  >
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+                {activeLipsyncEntry?.label && (
+                  <span className="text-[11px] font-medium text-[#A3A3AD]">
+                    {activeLipsyncEntry.label}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {confirmDeleteRush && rushTotal > 1 && activeRushEntry && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#FB7185] bg-[#261318] p-2.5 text-xs text-[#F2F2F2]"
+            >
+              <span>
+                Envoyer la prise « {activeRushEntry.label || `Vidéo ${rushIndex + 1}`} » à la Corbeille ?
               </span>
-              <button
-                type="button"
-                aria-label="Prise synchro suivante"
-                disabled={lipsyncTotal <= 1 || busyKey !== null}
-                onClick={() =>
-                  void runAction("step-lipsync", () =>
-                    selectClipLipsyncVersionAction(plan.plan_id, {
-                      active_index: (lipsyncIndex + 1) % lipsyncTotal,
-                    }),
-                  )
-                }
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busyKey !== null}
+                  onClick={() =>
+                    void runAction(
+                      "delete-rush",
+                      async () => {
+                        await deleteClipRushVersionAction(plan.plan_id, activeRushEntry.version);
+                        setConfirmDeleteRush(false);
+                      },
+                      "Prise vidéo envoyée à la Corbeille",
+                    )
+                  }
+                  className="inline-flex min-h-[44px] items-center rounded-md bg-[#FB7185] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40 md:h-8 md:min-h-0"
+                >
+                  Confirmer la suppression
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteRush(false)}
+                  className="inline-flex min-h-[44px] items-center rounded-md border border-[#7A7A7A] bg-[#24242A] px-3 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] md:h-8 md:min-h-0"
+                >
+                  Annuler
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -591,6 +728,9 @@ export function ClipVideoPanel({
                     <span>{copiedKeyframe ? "Image copiée" : "Copier l'image clé"}</span>
                   </button>
                 </div>
+                <p className="text-[11px] leading-snug text-[#A3A3AD]">
+                  Dans Google Flow (Omni Flash 1.2) : réglez la résolution sur 360p pour tester le mouvement, puis cliquez « Mettre à l&apos;échelle en 1080p » sur la prise validée avant de la télécharger.
+                </p>
               </>
             ) : (
               <p className="text-xs text-[#949494]">Préparation de la carte Google Flow…</p>
@@ -657,11 +797,13 @@ export function ClipVideoPanel({
                           onClick={() =>
                             void runAction(
                               `import-${item.filename}`,
-                              () =>
-                                importClipRushAction(plan.plan_id, {
+                              async () => {
+                                await importClipRushAction(plan.plan_id, {
                                   source: "inbox",
                                   filename: item.filename,
-                                }),
+                                });
+                                switchCompareToBefore();
+                              },
                               `Vidéo « ${item.filename} » importée`,
                             )
                           }

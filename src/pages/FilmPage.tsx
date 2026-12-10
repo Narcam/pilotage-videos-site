@@ -1,0 +1,110 @@
+import { Eye } from "lucide-react";
+import { AsyncStateView } from "../components/AsyncStateView";
+import { FilmAssemblySection } from "../components/film/FilmAssemblySection";
+import { FilmClosureSection } from "../components/film/FilmClosureSection";
+import { FilmPlayerSection } from "../components/film/FilmPlayerSection";
+import { useStudioStore } from "../hooks/useStudioStore";
+
+export function FilmPage() {
+  const {
+    isFixture,
+    connectionState,
+    episodeDetail,
+    filmState,
+    closureState,
+    lastBibleClosureResult,
+    lastRenderBlockedError,
+    jobs,
+    setSettingsOpen,
+    startRenderPreviewAction,
+    startRenderFinalAction,
+    cancelActiveJob,
+    resolveFixtureBlockingClipsAction,
+    clearRenderBlockedError,
+    closeEpisodeWithBibleAction,
+    closeEpisodeWithoutBibleAction,
+    cleanupTempFilesAction,
+    reopenEpisodeAction,
+  } = useStudioStore();
+
+  if (!episodeDetail) {
+    return (
+      <AsyncStateView
+        state="empty"
+        title="Aucun film final sélectionné"
+        description="Sélectionnez un épisode dans la barre supérieure pour consulter ou assembler son film final."
+        actionLabel="Ouvrir Paramètres"
+        onAction={() => setSettingsOpen(true)}
+      />
+    );
+  }
+
+  const readOnly = connectionState !== "connected_pc";
+  const canStreamCompanion = !isFixture && connectionState === "connected_pc";
+
+  return (
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 p-4 pb-24 md:p-6 md:pb-12">
+      <div className="grid min-w-0 max-w-full grid-cols-1 gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <FilmPlayerSection
+          projectId={episodeDetail.project_id}
+          episodeId={episodeDetail.episode_id}
+          episodeDetail={episodeDetail}
+          filmState={filmState}
+          isFixture={isFixture}
+          canStreamCompanion={canStreamCompanion}
+        />
+
+        <div className="flex min-w-0 max-w-full flex-col gap-4">
+          {readOnly ? (
+            <article
+              aria-label="Consultation lecture seule"
+              className="flex flex-col gap-2 rounded-xl border border-[#38BDF8]/60 bg-[#1B1B20] p-5 text-xs"
+            >
+              <div className="flex items-center gap-2 text-[#38BDF8]">
+                <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <h2 className="text-base font-bold text-[#F2F2F2]">
+                  Consultation en lecture seule
+                </h2>
+              </div>
+              <p className="text-[#A3A3AD]">
+                {episodeDetail.title} · {episodeDetail.episode_status}
+              </p>
+              <p className="text-[#A3A3AD]">
+                En mode consultation, vous pouvez visionner les versions disponibles.
+                L&apos;assemblage, la clôture, la gestion de la Corbeille et la
+                réouverture sont disponibles uniquement lorsque votre PC est connecté.
+              </p>
+            </article>
+          ) : (
+            <>
+              <FilmAssemblySection
+                filmState={filmState}
+                jobs={jobs}
+                isFixture={isFixture}
+                localMediaMissing={episodeDetail.local_media_missing}
+                lastRenderBlockedError={lastRenderBlockedError}
+                onStartPreview={() => startRenderPreviewAction()}
+                onStartFinal={() => startRenderFinalAction()}
+                onCancelJob={cancelActiveJob}
+                onResolveFixtureBlocking={resolveFixtureBlockingClipsAction}
+                onClearBlockedError={clearRenderBlockedError}
+              />
+
+              <FilmClosureSection
+                episodeId={episodeDetail.episode_id}
+                closureState={closureState}
+                lastBibleClosureResult={lastBibleClosureResult}
+                onCloseWithBible={closeEpisodeWithBibleAction}
+                onCloseWithoutBible={closeEpisodeWithoutBibleAction}
+                onCleanupTemp={cleanupTempFilesAction}
+                onReopenEpisode={reopenEpisodeAction}
+              />
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export { FilmPage as FilmFinalPage };

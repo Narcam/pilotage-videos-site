@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Film, Image as ImageIcon, Volume2 } from "lucide-react";
 import { useDriveMediaUrl } from "../hooks/useDriveMediaUrl";
 import { COMPANION_BASE_URL } from "../lib/companionClient";
@@ -83,8 +83,22 @@ export function MediaVideoPreview({
 }: MediaVideoPreviewProps) {
   const fixtureMode = isFixtureModeEnabled();
   const [hasError, setHasError] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const safeSrc = sanitizeMediaSrc(src, fixtureMode);
   const safePoster = sanitizeMediaSrc(poster, fixtureMode);
+
+  useEffect(() => {
+    setHasError(false);
+    const el = videoRef.current;
+    if (el) {
+      try {
+        el.currentTime = 0;
+        el.load();
+      } catch {
+        // Ignore in environments where HTMLMediaElement.load is not implemented
+      }
+    }
+  }, [safeSrc]);
 
   if (!safeSrc || hasError) {
     return (
@@ -117,6 +131,7 @@ export function MediaVideoPreview({
   return (
     <video
       key={safeSrc}
+      ref={videoRef}
       src={safeSrc}
       poster={safePoster ?? undefined}
       controls
@@ -136,7 +151,20 @@ interface MediaAudioPreviewProps {
 
 export function MediaAudioPreview({ src, label }: MediaAudioPreviewProps) {
   const fixtureMode = isFixtureModeEnabled();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const safeSrc = sanitizeMediaSrc(src, fixtureMode);
+
+  useEffect(() => {
+    const el = audioRef.current;
+    if (el) {
+      try {
+        el.currentTime = 0;
+        el.load();
+      } catch {
+        // Ignore in environments where HTMLMediaElement.load is not implemented
+      }
+    }
+  }, [safeSrc]);
 
   if (!safeSrc) {
     return (
@@ -156,6 +184,7 @@ export function MediaAudioPreview({ src, label }: MediaAudioPreviewProps) {
       <span className="text-xs font-semibold text-[#A3A3AD]">{label}</span>
       <audio
         key={safeSrc}
+        ref={audioRef}
         src={safeSrc}
         controls
         preload="metadata"

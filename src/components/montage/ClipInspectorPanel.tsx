@@ -98,6 +98,7 @@ export function ClipInspectorPanel({
   const [activeTab, setActiveTab] = useState<"video" | "media" | "sheet">("video");
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [warningMsg, setWarningMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -115,6 +116,7 @@ export function ClipInspectorPanel({
     setFaceSide(fs === "left" || fs === "right" ? fs : "center");
     setAmbientVolumePct(Math.round((plan.audio_natif_volume ?? 0) * 100));
     setStatusMsg(null);
+    setWarningMsg(null);
     setErrorMsg(null);
   }, [plan?.plan_id, plan?.versions?.keyframe.active_index, plan?.versions?.voice.active_index, plan?.niveau_fabrication, plan?.duree_cible_sec, plan?.face_side, plan?.audio_natif_volume]);
 
@@ -162,10 +164,17 @@ export function ClipInspectorPanel({
   const voiceTotal = voiceSlot?.total_versions ?? (plan.audio_rel_paths.length > 0 ? 1 : 0);
   const voiceIndex = voiceSlot?.active_index ?? 0;
 
-  const activeVoiceUrl = isFixture
-    ? voiceSlot?.versions[voiceIndex]?.media_url ?? null
-    : canLoadCompanionMedia && plan.audio_rel_paths[0]
-      ? resolveCompanionMediaUrl(plan.audio_rel_paths[0], projectId, episodeId)
+  const resolvedVoiceUrl = isFixture
+    ? plan.voice_url ?? voiceSlot?.versions[voiceIndex]?.media_url ?? null
+    : canLoadCompanionMedia
+      ? resolveCompanionMediaUrl(
+          plan.voice_url ??
+            voiceSlot?.versions[voiceIndex]?.media_url ??
+            plan.audio_rel_paths[0] ??
+            null,
+          projectId,
+          episodeId,
+        )
       : null;
 
   const runAction = async (
@@ -179,6 +188,7 @@ export function ClipInspectorPanel({
     setBusyAction(key);
     setErrorMsg(null);
     setStatusMsg(null);
+    setWarningMsg(null);
     try {
       await fn();
       if (successText) {
@@ -215,14 +225,19 @@ export function ClipInspectorPanel({
     if (readOnly || !descriptionFr.trim()) {
       return;
     }
-    await runAction(
-      "translate",
-      async () => {
-        const res = await translateFrToEn(descriptionFr, "", "image");
-        setPromptImageEn(res.prompt_en);
-      },
-      "Consigne visuelle traduite",
-    );
+    await runAction("translate", async () => {
+      const res = await translateFrToEn(descriptionFr, "", "image");
+      setPromptImageEn(res.prompt_en);
+      if (res.used_fallback) {
+        setStatusMsg(null);
+        setWarningMsg(
+          res.warning?.trim() || "Traduction IA indisponible — texte de secours utilisé",
+        );
+      } else {
+        setWarningMsg(null);
+        setStatusMsg("Consigne visuelle traduite");
+      }
+    });
   };
 
   const fitInfo = liveVoiceFit ?? plan.voice_fit;
@@ -256,6 +271,12 @@ export function ClipInspectorPanel({
           <span>{statusMsg}</span>
         </p>
       )}
+      {warningMsg && (
+        <p className="mt-2.5 flex shrink-0 items-center gap-1.5 rounded-md border border-[#F59E0B] bg-[#241E12] px-3 py-2 text-xs font-semibold text-[#F59E0B]" role="status">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{warningMsg}</span>
+        </p>
+      )}
       {errorMsg && (
         <p className="mt-2.5 shrink-0 rounded-md border border-[#FB7185] bg-[#1B1B20] px-3 py-2 text-xs text-[#FB7185]" role="alert">
           {errorMsg}
@@ -287,8 +308,8 @@ export function ClipInspectorPanel({
                   <span className="text-[#F2F2F2]">« {plan.voix_off} »</span>
                 </div>
               )}
-              {activeVoiceUrl && (
-                <MediaAudioPreview src={activeVoiceUrl} label="Voix du clip" />
+              {resolvedVoiceUrl && (
+                <MediaAudioPreview key={resolvedVoiceUrl} src={resolvedVoiceUrl} label="Voix du clip" />
               )}
             </div>
           )}
@@ -534,8 +555,8 @@ export function ClipInspectorPanel({
                         height={26}
                         buckets={40}
                       />
-                      {activeVoiceUrl && (
-                        <MediaAudioPreview src={activeVoiceUrl} label="Écouter la voix" />
+                      {resolvedVoiceUrl && (
+                        <MediaAudioPreview key={resolvedVoiceUrl} src={resolvedVoiceUrl} label="Écouter la voix" />
                       )}
                     </div>
                   )}

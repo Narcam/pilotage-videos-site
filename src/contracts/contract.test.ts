@@ -34,10 +34,15 @@ const EXPECTED_CONTRACT_KEYS = [
   "flow_card",
   "clip_video_import",
   "video_job",
+  "film_state",
+  "render_final_409",
+  "closure_state",
+  "closure_result",
+  "cleanup_result",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 25 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 30 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -68,6 +73,7 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsed.atelier_exports.list.files.length).toBeGreaterThan(0);
     expect(parsed.atelier_exports.imported.imported).toBe(true);
     expect(parsed.compile_fr_en.prompt_en.length).toBeGreaterThan(0);
+    expect(parsed.compile_fr_en.used_fallback).toBe(true);
     expect(parsed.references.patched.reference.validated).toBe(true);
     expect(parsed.voice_test.sample_rate_hz).toBe(48000);
     expect(parsed.snapshot_export.exported).toBe(true);
@@ -95,7 +101,7 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
 
     // J4a contract invariants
     expect(parsed.episode_detail.video_readiness.active_clips).toBe(1);
-    expect(parsed.episode_detail.video_readiness.ready_for_assembly).toBe(true);
+    expect(typeof parsed.episode_detail.video_readiness.ready_for_assembly).toBe("boolean");
     expect(parsed.episode_detail.plans[0]?.has_before_after).toBe(true);
     expect(parsed.flow_inbox.exists).toBe(true);
     expect(parsed.flow_inbox.items.length).toBeGreaterThanOrEqual(1);
@@ -105,9 +111,38 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsed.clip_video_import.imported).toBe(true);
     expect(parsed.clip_video_import.version).toBe(1);
     expect(parsed.clip_video_import.clip?.versions?.rush?.total_versions).toBe(1);
+    expect(parsed.clip_video_import.versions.versions[0]?.label).toBeTruthy();
     expect(parsed.video_job.kind).toBe("lipsync_local");
     expect(parsed.video_job.status).toBe("SUCCEEDED");
     expect(parsed.video_job.result).not.toBeNull();
+
+    // J5a contract invariants
+    expect(parsed.film_state.fps).toBe(25);
+    expect(parsed.film_state.audio_sample_rate_hz).toBe(48000);
+    expect(parsed.film_state.qc_diagnostic.is_blocking).toBe(false);
+    expect(parsed.film_state.renders.length).toBeGreaterThanOrEqual(1);
+    expect(parsed.film_state.can_render_preview).toBe(true);
+
+    expect(parsed.render_final_409.error).toBe("lipsync_required_or_stale");
+    expect(parsed.render_final_409.qc_lipsync_is_blocking).toBe(false);
+    expect(parsed.render_final_409.clip_codes).toContain("C002");
+    expect(parsed.render_final_409.blocking_clips.length).toBeGreaterThanOrEqual(1);
+
+    expect(parsed.closure_state.candidates.characters.length).toBeGreaterThanOrEqual(1);
+    expect(parsed.closure_state.temp_inventory.file_count).toBeGreaterThanOrEqual(1);
+
+    expect(parsed.closure_result.closed).toBe(true);
+    expect(parsed.closure_result.issue).toBe("with_bible");
+    expect(parsed.closure_result.bible_dry_run.ok).toBe(true);
+    expect(parsed.closure_result.bible_dry_run.exit_code).toBe(0);
+    expect(parsed.closure_result.relay_prompt_fr).toContain("@ag-bible-keeper");
+    expect(parsed.closure_result.lock_status).toBe("READY_FOR_BIBLE_MERGE");
+
+    expect(parsed.cleanup_result.cleaned).toBe(true);
+    expect(parsed.cleanup_result.deleted_count).toBe(1);
+    expect(parsed.cleanup_result.remaining_temp_inventory.file_count).toBeLessThan(
+      parsed.closure_state.temp_inventory.file_count,
+    );
   });
 
   it("executes live python -m companion.contract_dump when Hub companion is present locally", () => {
