@@ -624,7 +624,8 @@ export function SettingsDrawer() {
                           {cleanLastLine && (
                             <p className="text-[#A3A3AD]">{cleanLastLine}</p>
                           )}
-                          {(job.status === "RUNNING" || job.status === "QUEUED") && (
+                          {connectionState === "connected_pc" &&
+                            (job.status === "RUNNING" || job.status === "QUEUED") && (
                             <button
                               type="button"
                               onClick={() => void cancelActiveJob(job.job_id)}

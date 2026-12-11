@@ -33,7 +33,7 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
   it("supports + Scène, + Clip intercalaire (C005A without renumbering C006), discard and restore", async () => {
     const { container } = renderMontageFixtureApp("/montage");
 
-    expect(screen.getByText("20 clips actifs")).toBeInTheDocument();
+    expect(await screen.findByText("20 clips actifs")).toBeInTheDocument();
     expect(container.querySelectorAll('[data-waveform="true"]').length).toBeGreaterThan(0);
 
     // Select C005 first
@@ -252,7 +252,7 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
     renderMontageFixtureApp("/montage");
 
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Mode Consultation$/i }));
     fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
 
     await waitFor(() => {
@@ -437,7 +437,7 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
 
     // Switch to consultation_drive
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Mode Consultation$/i }));
     fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
 
     await waitFor(() => {
@@ -516,7 +516,7 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
 
     // Open SettingsDrawer and verify preflight timestamp + Actualiser feedback
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    expect(screen.getByText(/Vérifié à \d{2}:\d{2}:\d{2}/)).toBeInTheDocument();
+    expect(await screen.findByText(/Vérifié à \d{2}:\d{2}:\d{2}/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Actualiser$/i }));
     await waitFor(() => {
       expect(screen.getByText(/Vérifié à \d{2}:\d{2}:\d{2}/)).toBeInTheDocument();
@@ -568,7 +568,7 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     expect(screen.getByRole("button", { name: /Supprimer cette prise/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Mode Consultation$/i }));
     fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
 
     await waitFor(() => {
@@ -586,7 +586,7 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
 
     // Switch to consultation_drive: audio playback stays available while edit controls are hidden
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Mode Consultation$/i }));
     fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
 
     await waitFor(() => {
@@ -790,7 +790,7 @@ describe("Atelier Montage J5b-fix2 (?fixture=1)", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Déclencher job en échec de test/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Déclencher job en échec de test/i }));
 
     await waitFor(() => {
       const alertBanner = screen.getByRole("alert");
@@ -973,7 +973,7 @@ describe("Atelier Montage J5.5b (?fixture=1)", () => {
 
     // Switch to consultation_drive: Écouter la scène stays usable while all Niveau 2 write controls are hidden
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Mode Consultation$/i }));
     fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
 
     await waitFor(() => {
@@ -1235,7 +1235,7 @@ describe("Atelier Montage J5.5b-fix (?fixture=1)", () => {
 
     // Switch to consultation_drive -> family selector and scope buttons are hidden
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Mode Consultation$/i }));
     fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
 
     await waitFor(() => {

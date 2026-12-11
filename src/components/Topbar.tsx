@@ -1,9 +1,15 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Clapperboard, Plus, Settings } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useStudioStore } from "../hooks/useStudioStore";
-import { NewEpisodeDialog, NewProjectDialog } from "./ProjectEpisodeModals";
+
+const NewProjectDialog = lazy(() =>
+  import("./ProjectEpisodeModals").then((m) => ({ default: m.NewProjectDialog })),
+);
+const NewEpisodeDialog = lazy(() =>
+  import("./ProjectEpisodeModals").then((m) => ({ default: m.NewEpisodeDialog })),
+);
 
 function formatTimestamp(iso: string | null): string {
   if (!iso) {
@@ -264,7 +270,7 @@ export function Topbar() {
           role="status"
           className="flex items-center justify-center gap-2 bg-[#38BDF8] px-4 py-1.5 text-xs font-bold text-[#121212]"
         >
-          <span className="h-2 w-2 rounded-full bg-[#121212]" aria-hidden="true" />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-[#121212]" aria-hidden="true" />
           <span>
             Mode consultation (Mobile / PC éteint) — Lecture seule · Dernière mise à jour{" "}
             {formatTimestamp(driveSnapshotAt)}
@@ -293,8 +299,16 @@ export function Topbar() {
         ))}
       </nav>
 
-      <NewProjectDialog open={isNewProjectOpen} onOpenChange={setNewProjectOpen} />
-      <NewEpisodeDialog open={isNewEpisodeOpen} onOpenChange={setNewEpisodeOpen} />
+      {isNewProjectOpen && (
+        <Suspense fallback={null}>
+          <NewProjectDialog open={isNewProjectOpen} onOpenChange={setNewProjectOpen} />
+        </Suspense>
+      )}
+      {isNewEpisodeOpen && (
+        <Suspense fallback={null}>
+          <NewEpisodeDialog open={isNewEpisodeOpen} onOpenChange={setNewEpisodeOpen} />
+        </Suspense>
+      )}
     </>
   );
 }

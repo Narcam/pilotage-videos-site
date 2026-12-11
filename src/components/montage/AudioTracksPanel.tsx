@@ -318,40 +318,44 @@ export function AudioTracksPanel({
                       {takesCount > 0 && (
                         <div className="flex flex-wrap items-center gap-2">
                           <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
-                            <button
-                              type="button"
-                              aria-label={`Prise précédente pour ${seg.label}`}
-                              disabled={readOnly || takesCount <= 1 || busyKey !== null}
-                              onClick={() =>
-                                void runBusy(`mus-step-${seg.id}`, () =>
-                                  updateMusicSegmentAction(seg.id, {
-                                    active_take_index:
-                                      (seg.active_take_index - 1 + takesCount) % takesCount,
-                                  }),
-                                )
-                              }
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                            >
-                              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                            </button>
+                            {!readOnly && (
+                              <button
+                                type="button"
+                                aria-label={`Prise précédente pour ${seg.label}`}
+                                disabled={takesCount <= 1 || busyKey !== null}
+                                onClick={() =>
+                                  void runBusy(`mus-step-${seg.id}`, () =>
+                                    updateMusicSegmentAction(seg.id, {
+                                      active_take_index:
+                                        (seg.active_take_index - 1 + takesCount) % takesCount,
+                                    }),
+                                  )
+                                }
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                              >
+                                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            )}
                             <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
                               Prise {seg.active_take_index + 1} / {takesCount}
                             </span>
-                            <button
-                              type="button"
-                              aria-label={`Prise suivante pour ${seg.label}`}
-                              disabled={readOnly || takesCount <= 1 || busyKey !== null}
-                              onClick={() =>
-                                void runBusy(`mus-step-${seg.id}`, () =>
-                                  updateMusicSegmentAction(seg.id, {
-                                    active_take_index: (seg.active_take_index + 1) % takesCount,
-                                  }),
-                                )
-                              }
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                            >
-                              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                            </button>
+                            {!readOnly && (
+                              <button
+                                type="button"
+                                aria-label={`Prise suivante pour ${seg.label}`}
+                                disabled={takesCount <= 1 || busyKey !== null}
+                                onClick={() =>
+                                  void runBusy(`mus-step-${seg.id}`, () =>
+                                    updateMusicSegmentAction(seg.id, {
+                                      active_take_index: (seg.active_take_index + 1) % takesCount,
+                                    }),
+                                  )
+                                }
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                              >
+                                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            )}
                           </div>
                         </div>
                       )}

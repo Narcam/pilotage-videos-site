@@ -68,8 +68,9 @@ describe("resolveCompanionMediaUrl & zero :5185 media in ?fixture=1", () => {
     ).toBe(`${COMPANION_BASE_URL}/api/media/proj/ep/03_ASSETS_AUDIO/03b_SFX_BRUITAGES/sfx.mp3`);
   });
 
-  it("mounts zero img/video/audio pointing to 127.0.0.1:5185 in ?fixture=1 on Montage and Film final", () => {
+  it("mounts zero img/video/audio pointing to 127.0.0.1:5185 in ?fixture=1 on Montage and Film final", async () => {
     const { container, unmount } = renderAppAt("/montage");
+    await screen.findByText("20 clips actifs");
 
     // Advance to a clip that has dialogues + audio + lipsync in fixture data (clip 4)
     fireEvent.keyDown(window, { key: "ArrowRight" });
@@ -93,7 +94,7 @@ describe("resolveCompanionMediaUrl & zero :5185 media in ?fixture=1", () => {
     unmount();
 
     const filmRender = renderAppAt("/film");
-    expect(screen.getByText(/Ouvrir la vidéo sur Google Drive/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Ouvrir la vidéo sur Google Drive/i)).toBeInTheDocument();
     for (const el of filmRender.container.querySelectorAll("img, video, audio")) {
       const src = el.getAttribute("src") ?? "";
       const poster = el.getAttribute("poster") ?? "";

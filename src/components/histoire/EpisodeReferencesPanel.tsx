@@ -262,27 +262,31 @@ export function EpisodeReferencesPanel({ readOnly }: EpisodeReferencesPanelProps
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-1">
-                    <button
-                      type="button"
-                      aria-label={`Essai précédent pour ${displayLabel}`}
-                      disabled={total <= 1 || readOnly || busyRefId === ref.ref_id}
-                      onClick={() => void handleStepVersion(ref.ref_id, activeIdx, total, -1)}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#24242A] text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        aria-label={`Essai précédent pour ${displayLabel}`}
+                        disabled={total <= 1 || busyRefId === ref.ref_id}
+                        onClick={() => void handleStepVersion(ref.ref_id, activeIdx, total, -1)}
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#24242A] text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    )}
                     <span className="min-w-[78px] text-center text-xs font-bold tabular-nums text-[#F2F2F2]">
                       Essai {total > 0 ? activeIdx + 1 : 0} / {total}
                     </span>
-                    <button
-                      type="button"
-                      aria-label={`Essai suivant pour ${displayLabel}`}
-                      disabled={total <= 1 || readOnly || busyRefId === ref.ref_id}
-                      onClick={() => void handleStepVersion(ref.ref_id, activeIdx, total, 1)}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#24242A] text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        aria-label={`Essai suivant pour ${displayLabel}`}
+                        disabled={total <= 1 || busyRefId === ref.ref_id}
+                        onClick={() => void handleStepVersion(ref.ref_id, activeIdx, total, 1)}
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#24242A] text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
 
                   {!readOnly && (

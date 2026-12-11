@@ -31,9 +31,10 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
 
   it("opens + Projet modal, switches between modes, and creates a new draft universe in Histoire", async () => {
     const { container } = renderHistoireFixtureApp("/montage");
+    await screen.findByText("20 clips actifs");
 
     fireEvent.click(screen.getByRole("button", { name: /Créer ou relier un projet/i }));
-    expect(screen.getByText("Nouveau projet")).toBeInTheDocument();
+    expect(await screen.findByText("Nouveau projet")).toBeInTheDocument();
 
     // Check "Relier un univers existant" tab explanation & existing project
     fireEvent.click(screen.getByRole("button", { name: /Relier un univers existant/i }));
@@ -62,9 +63,10 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
 
   it("opens + Nouvel épisode modal with strictly readOnly format and creates episode", async () => {
     renderHistoireFixtureApp("/histoire");
+    await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
 
     fireEvent.click(screen.getByRole("button", { name: /Créer un nouvel épisode/i }));
-    expect(screen.getByRole("heading", { name: "Nouvel épisode" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Nouvel épisode" })).toBeInTheDocument();
 
     const formatInput = screen.getByLabelText(/Format du projet/i) as HTMLInputElement;
     expect(formatInput).toHaveAttribute("readonly");
@@ -87,6 +89,7 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
 
   it("edits draft universe L'Horloge des Cendres, navigates Moodboard, and validates Temps 2", async () => {
     const { container } = renderHistoireFixtureApp("/histoire");
+    await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
 
     // Select draft project L'Horloge des Cendres
     fireEvent.change(screen.getByLabelText("Projet actif"), {
@@ -136,7 +139,7 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     const { container } = renderHistoireFixtureApp("/histoire");
 
     // 4 editable .md tabs + read-only reports accordion collapsed by default
-    const reportsToggle = screen.getByRole("button", {
+    const reportsToggle = await screen.findByRole("button", {
       name: /Rapports de suivi générés \(consultation\)/i,
     });
     expect(reportsToggle).toHaveAttribute("aria-expanded", "false");
@@ -247,7 +250,7 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
 
     // SettingsDrawer PC actions: mirror sync, mobile snapshot, archive toggle
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    fireEvent.click(screen.getByRole("button", { name: /Mettre à jour le miroir Drive/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Mettre à jour le miroir Drive/i }));
     await waitFor(() => {
       expect(screen.getByText(/Mise à jour du miroir Drive lancée/i)).toBeInTheDocument();
     });
@@ -273,9 +276,10 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
 
   it("hides all write/generate/delete controls in consultation_drive mode", async () => {
     renderHistoireFixtureApp("/histoire");
+    await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
 
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Mode Consultation$/i }));
     fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
 
     await waitFor(() => {

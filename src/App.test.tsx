@@ -28,12 +28,12 @@ describe("Studio Vidéo — Mode Fixture (?fixture=1)", () => {
     window.history.replaceState({}, "", "/");
   });
 
-  it("renders Montage with 20 active clips, Clips écartés (1) C019, and zero network calls", () => {
+  it("renders Montage with 20 active clips, Clips écartés (1) C019, and zero network calls", async () => {
     const { container } = renderFixtureApp("/montage");
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(screen.getAllByText("Studio Vidéo").length).toBeGreaterThan(0);
-    expect(screen.getByText("20 clips actifs")).toBeInTheDocument();
+    expect(await screen.findByText("20 clips actifs")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Clips écartés \(1\)/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /C019/ })).not.toBeInTheDocument();
 
@@ -51,20 +51,21 @@ describe("Studio Vidéo — Mode Fixture (?fixture=1)", () => {
     expect(textContent).not.toMatch(/powershell/i);
   });
 
-  it("renders Histoire (read-only Bible) and Film final (non-blocking diagnostic)", () => {
+  it("renders Histoire (read-only Bible) and Film final (non-blocking diagnostic)", async () => {
     renderFixtureApp("/histoire");
-    expect(screen.getByText(/Mémoire de l'univers \(lecture seule\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Miroir Drive synchronisé/i)).toBeInTheDocument();
 
     renderFixtureApp("/film");
-    expect(screen.getByText(/Diagnostic visuel informatif \(non bloquant\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Diagnostic visuel informatif \(non bloquant\)/i)).toBeInTheDocument();
     expect(screen.getByText(/SC02_PL05b/)).toBeInTheDocument();
   });
 
-  it("opens global SettingsDrawer, formats French job queue (10/20 cap + timestamps), and supports Drive ID validation", () => {
+  it("opens global SettingsDrawer, formats French job queue (10/20 cap + timestamps), and supports Drive ID validation", async () => {
     renderFixtureApp("/montage");
+    await screen.findByText("20 clips actifs");
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    expect(screen.getByText("Paramètres du studio")).toBeInTheDocument();
+    expect(await screen.findByText("Paramètres du studio")).toBeInTheDocument();
     expect(screen.getByText(/File des tâches en cours/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Annuler la tâche en cours/i })).toBeInTheDocument();
 

@@ -34,10 +34,10 @@ describe("Atelier Film final J5b (?fixture=1)", () => {
     window.history.replaceState({}, "", "/");
   });
 
-  it("renders player, version selector (V2/V1/Aperçu rapide), scene cache summary, and non-blocking diagnostic", () => {
+  it("renders player, version selector (V2/V1/Aperçu rapide), scene cache summary, and non-blocking diagnostic", async () => {
     const { container } = renderFilmFixtureApp("/film");
 
-    const versionSelect = screen.getByLabelText(/Version affichée/i) as HTMLSelectElement;
+    const versionSelect = (await screen.findByLabelText(/Version affichée/i)) as HTMLSelectElement;
     const optionTexts = Array.from(versionSelect.options).map((opt) => opt.textContent ?? "");
     expect(optionTexts.some((t) => t.includes("Film final V2"))).toBe(true);
     expect(optionTexts.some((t) => t.includes("Film final V1"))).toBe(true);
@@ -61,7 +61,7 @@ describe("Atelier Film final J5b (?fixture=1)", () => {
     const { container } = renderFilmFixtureApp("/film");
 
     // 1. Quick preview is never blocked by C012 or qc_diagnostic
-    fireEvent.click(screen.getByRole("button", { name: /Créer un aperçu rapide/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Créer un aperçu rapide/i }));
     await waitFor(() => {
       expect(screen.getByText(/Création de l'aperçu rapide lancée/i)).toBeInTheDocument();
     });
@@ -112,18 +112,18 @@ describe("Atelier Film final J5b (?fixture=1)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("navigates to Montage from the blocking alert button", () => {
+  it("navigates to Montage from the blocking alert button", async () => {
     renderFilmFixtureApp("/film");
 
-    fireEvent.click(screen.getByRole("button", { name: /Ouvrir dans Montage/i }));
-    expect(screen.getByText(/20 clips actifs/i)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /Ouvrir dans Montage/i }));
+    expect(await screen.findByText(/20 clips actifs/i)).toBeInTheDocument();
   });
 
   it("supports Bible closure (Issue 1 + copyable @ag-bible-keeper prompt), Option A reopen, without-Bible closure (Issue 2), and Recycle Bin cleanup (Issue 3)", async () => {
     const { container } = renderFilmFixtureApp("/film");
 
     // Issue 1: toggle checklist item REF_DECOR_PlageGaletsNoirs & prepare lot
-    const decorCheckbox = screen.getByLabelText(/REF_DECOR_PlageGaletsNoirs/i) as HTMLInputElement;
+    const decorCheckbox = (await screen.findByLabelText(/REF_DECOR_PlageGaletsNoirs/i)) as HTMLInputElement;
     expect(decorCheckbox.checked).toBe(false);
     fireEvent.click(decorCheckbox);
     expect(decorCheckbox.checked).toBe(true);
@@ -212,9 +212,10 @@ describe("Atelier Film final J5b (?fixture=1)", () => {
 
   it("hides 100% of assembly, closure, Recycle Bin, and reopen buttons in consultation_drive mode", async () => {
     renderFilmFixtureApp("/film");
+    await screen.findByLabelText(/Version affichée/i);
 
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Mode Consultation$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Mode Consultation$/i }));
     fireEvent.click(screen.getByRole("button", { name: /Fermer les paramètres/i }));
 
     await waitFor(() => {
