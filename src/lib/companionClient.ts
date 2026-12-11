@@ -1,0 +1,1817 @@
+import {
+  AddSfxToLibraryResponseSchema,
+  AtelierExportsListResponseSchema,
+  BibleSummaryResponseSchema,
+  CleanupTempResponseSchema,
+  ClipVideoTrimResponseSchema,
+  CloseWithBibleResponseSchema,
+  CloseWithoutBibleResponseSchema,
+  ClosureStateResponseSchema,
+  CompileFrToEnResponseSchema,
+  CreateClipResponseSchema,
+  CreateEpisodeReferenceVariantResponseSchema,
+  CreateEpisodeResponseSchema,
+  CreateSceneResponseSchema,
+  DeleteClipRushVersionResponseSchema,
+  DeleteDraftUniverseResponseSchema,
+  DiscardClipResponseSchema,
+  DraftMoodboardGenerateResponseSchema,
+  DraftUniverseSchema,
+  DraftUniversesListResponseSchema,
+  EpisodeDetailResponseSchema,
+  EpisodeDuplicateResponseSchema,
+  EpisodeReferenceVariantsListResponseSchema,
+  EpisodeReferencesListResponseSchema,
+  EpisodeSfxCreateResponseSchema,
+  EpisodeSfxDeleteResponseSchema,
+  EpisodeSfxUpdateResponseSchema,
+  EpisodeStoryResponseSchema,
+  EpisodesResponseSchema,
+  ExtractKeyframeFromPreviousResponseSchema,
+  FilmStateResponseSchema,
+  FlowCardResponseSchema,
+  FlowInboxResponseSchema,
+  GenerateEpisodeReferenceResponseSchema,
+  HealthResponseSchema,
+  ImageRetouchResponseSchema,
+  ImportAtelierExportResponseSchema,
+  ImportClipRushResponseSchema,
+  JobSchema,
+  JobsListResponseSchema,
+  MusicSegmentCreateResponseSchema,
+  MusicSegmentDeleteResponseSchema,
+  MusicSegmentGenerateResponseSchema,
+  MusicSegmentUpdateResponseSchema,
+  PatchEpisodeReferenceResponseSchema,
+  PatchProjectArchivedResponseSchema,
+  PreflightResponseSchema,
+  ProjectsResponseSchema,
+  RegenerateKeyframeResponseSchema,
+  RegenerateVoiceResponseSchema,
+  RenderFinal409ErrorSchema,
+  ReopenEpisodeResponseSchema,
+  RestoreClipResponseSchema,
+  SaveEpisodeStoryResponseSchema,
+  SelectClipLipsyncVersionResponseSchema,
+  SelectClipRushVersionResponseSchema,
+  SelectKeyframeVersionResponseSchema,
+  SelectVoiceVersionResponseSchema,
+  SfxLibraryResponseSchema,
+  SnapshotExportResponseSchema,
+  UpdateClipResponseSchema,
+  UpdateSceneResponseSchema,
+  ValidateDraftUniverseResponseSchema,
+  VoiceTestResponseSchema,
+  WaveformResponseSchema,
+  type AddSfxToLibraryResponse,
+  type AtelierExportsListResponse,
+  type BibleSummaryResponse,
+  type CleanupTempResponse,
+  type ClipVideoTrimResponse,
+  type CloseWithBibleResponse,
+  type CloseWithoutBibleResponse,
+  type ClosureStateResponse,
+  type CompileFrToEnResponse,
+  type CreateClipResponse,
+  type CreateEpisodeReferenceVariantResponse,
+  type CreateEpisodeResponse,
+  type CreateSceneResponse,
+  type DeleteClipRushVersionResponse,
+  type DeleteDraftUniverseResponse,
+  type DiscardClipResponse,
+  type DraftMoodboardGenerateResponse,
+  type DraftUniverse,
+  type DraftUniversesListResponse,
+  type EpisodeDetailResponse,
+  type EpisodeDuplicateResponse,
+  type EpisodeReferenceVariantsListResponse,
+  type EpisodeReferencesListResponse,
+  type EpisodeSfxCreateResponse,
+  type EpisodeSfxDeleteResponse,
+  type EpisodeSfxUpdateResponse,
+  type EpisodeStoryResponse,
+  type EpisodesResponse,
+  type ExtractKeyframeFromPreviousResponse,
+  type FilmStateResponse,
+  type FlowCardResponse,
+  type FlowInboxResponse,
+  type GenerateEpisodeReferenceResponse,
+  type HealthResponse,
+  type ImageRetouchResponse,
+  type ImportAtelierExportResponse,
+  type ImportClipRushResponse,
+  type Job,
+  type JobsListResponse,
+  type MusicSegmentCreateResponse,
+  type MusicSegmentDeleteResponse,
+  type MusicSegmentGenerateResponse,
+  type MusicSegmentUpdateResponse,
+  type PatchEpisodeReferenceResponse,
+  type PatchProjectArchivedResponse,
+  type PreflightResponse,
+  type ProjectsResponse,
+  type RegenerateKeyframeResponse,
+  type RegenerateVoiceResponse,
+  type RenderFinal409Error,
+  type ReopenEpisodeResponse,
+  type RestoreClipResponse,
+  type SaveEpisodeStoryResponse,
+  type SelectClipLipsyncVersionResponse,
+  type SelectClipRushVersionResponse,
+  type SelectKeyframeVersionResponse,
+  type SelectVoiceVersionResponse,
+  type SfxLibraryResponse,
+  type SfxScope,
+  type SnapshotExportResponse,
+  type UpdateClipResponse,
+  type UpdateSceneResponse,
+  type ValidateDraftUniverseResponse,
+  type VoiceTestResponse,
+  type WaveformResponse,
+} from "../contracts/companionSchemas";
+import { bindFetch, type LoopbackRequestInit } from "./safeFetch";
+
+export const COMPANION_BASE_URL = "http://127.0.0.1:5185";
+
+export type ConnectionState =
+  | "connected_pc"
+  | "lna_permission_required"
+  | "consultation_drive";
+
+export type LnaPermissionState = "granted" | "denied" | "prompt" | "unsupported";
+
+export interface ProbeCompanionResult {
+  state: ConnectionState;
+  health?: HealthResponse;
+  reason?: string;
+}
+
+export class CompanionHttpError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly details?: unknown;
+
+  constructor(status: number, message: string, code?: string, details?: unknown) {
+    super(message);
+    this.name = "CompanionHttpError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+export class RenderFinalBlockedError extends CompanionHttpError {
+  readonly payload: RenderFinal409Error;
+
+  constructor(payload: RenderFinal409Error) {
+    super(409, payload.message, payload.error, payload);
+    this.name = "RenderFinalBlockedError";
+    this.payload = payload;
+  }
+}
+
+export function isRenderFinalBlockedError(err: unknown): err is RenderFinalBlockedError {
+  return err instanceof RenderFinalBlockedError;
+}
+
+export class KeyframeContinuityConflictError extends CompanionHttpError {
+  constructor(message: string, code?: string, details?: unknown) {
+    super(409, message, code, details);
+    this.name = "KeyframeContinuityConflictError";
+  }
+}
+
+export function isKeyframeContinuityConflictError(
+  err: unknown,
+): err is KeyframeContinuityConflictError {
+  return err instanceof KeyframeContinuityConflictError;
+}
+
+export function buildCompanionMediaUrl(
+  projectId: string,
+  episodeId: string,
+  relPath: string,
+  baseUrl = COMPANION_BASE_URL,
+): string {
+  const cleanRel = relPath
+    .replace(/\\/g, "/")
+    .split("/")
+    .filter((part) => part.length > 0)
+    .map((part) => encodeURIComponent(part))
+    .join("/");
+  return `${baseUrl}/api/media/${encodeURIComponent(projectId)}/${encodeURIComponent(episodeId)}/${cleanRel}`;
+}
+
+export function resolveCompanionMediaUrl(
+  mediaUrlOrRel: string | null | undefined,
+  projectId: string,
+  episodeId: string,
+  baseUrl = COMPANION_BASE_URL,
+): string | null {
+  if (!mediaUrlOrRel) {
+    return null;
+  }
+  if (
+    mediaUrlOrRel.startsWith("data:") ||
+    mediaUrlOrRel.startsWith("blob:") ||
+    mediaUrlOrRel.startsWith("http://") ||
+    mediaUrlOrRel.startsWith("https://")
+  ) {
+    return mediaUrlOrRel;
+  }
+  if (mediaUrlOrRel.startsWith("/api/")) {
+    return `${baseUrl}${mediaUrlOrRel}`;
+  }
+  return buildCompanionMediaUrl(projectId, episodeId, mediaUrlOrRel, baseUrl);
+}
+
+export function resolveDraftMediaUrl(
+  mediaUrlOrRel: string | null | undefined,
+  baseUrl = COMPANION_BASE_URL,
+): string | null {
+  if (!mediaUrlOrRel) {
+    return null;
+  }
+  if (
+    mediaUrlOrRel.startsWith("data:") ||
+    mediaUrlOrRel.startsWith("blob:") ||
+    mediaUrlOrRel.startsWith("http://") ||
+    mediaUrlOrRel.startsWith("https://")
+  ) {
+    return mediaUrlOrRel;
+  }
+  if (mediaUrlOrRel.startsWith("/")) {
+    return `${baseUrl}${mediaUrlOrRel}`;
+  }
+  return `${baseUrl}/${mediaUrlOrRel}`;
+}
+
+export function resolveSfxMediaUrl(
+  mediaUrlOrRel: string | null | undefined,
+  family?: string | null,
+  filename?: string | null,
+  baseUrl = COMPANION_BASE_URL,
+): string | null {
+  if (mediaUrlOrRel) {
+    if (
+      mediaUrlOrRel.startsWith("data:") ||
+      mediaUrlOrRel.startsWith("blob:") ||
+      mediaUrlOrRel.startsWith("http://") ||
+      mediaUrlOrRel.startsWith("https://")
+    ) {
+      return mediaUrlOrRel;
+    }
+    if (mediaUrlOrRel.startsWith("/api/")) {
+      return `${baseUrl}${mediaUrlOrRel}`;
+    }
+  }
+  if (family && filename) {
+    return `${baseUrl}/api/sfx/media/${encodeURIComponent(family)}/${encodeURIComponent(filename)}`;
+  }
+  if (mediaUrlOrRel) {
+    const cleanRel = mediaUrlOrRel
+      .replace(/\\/g, "/")
+      .split("/")
+      .filter((part) => part.length > 0)
+      .map((part) => encodeURIComponent(part))
+      .join("/");
+    if (cleanRel) {
+      return `${baseUrl}/api/sfx/media/${cleanRel}`;
+    }
+  }
+  return null;
+}
+
+export function classifyCompanionProbeError(params: {
+  error: unknown;
+  permissionState: LnaPermissionState;
+  isSecureRemoteOrigin: boolean;
+  isTimedOut: boolean;
+}): Exclude<ConnectionState, "connected_pc"> {
+  if (params.permissionState === "denied" || params.permissionState === "prompt") {
+    return "lna_permission_required";
+  }
+
+  const msg = params.error instanceof Error ? params.error.message.toLowerCase() : "";
+  if (
+    msg.includes("private network") ||
+    msg.includes("local network") ||
+    msg.includes("loopback") ||
+    msg.includes("permission")
+  ) {
+    return "lna_permission_required";
+  }
+
+  if (
+    params.isSecureRemoteOrigin &&
+    !params.isTimedOut &&
+    params.permissionState === "unsupported" &&
+    params.error instanceof TypeError
+  ) {
+    return "lna_permission_required";
+  }
+
+  return "consultation_drive";
+}
+
+async function queryLnaPermission(): Promise<LnaPermissionState> {
+  if (typeof navigator === "undefined" || !navigator.permissions?.query) {
+    return "unsupported";
+  }
+  try {
+    const status = await navigator.permissions.query({
+      name: "local-network-access" as PermissionName,
+    });
+    if (status.state === "granted" || status.state === "denied" || status.state === "prompt") {
+      return status.state;
+    }
+    return "unsupported";
+  } catch {
+    return "unsupported";
+  }
+}
+
+function isRemoteHttpsOrigin(): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  const { protocol, hostname } = window.location;
+  return (
+    protocol === "https:" &&
+    hostname !== "localhost" &&
+    hostname !== "127.0.0.1"
+  );
+}
+
+export async function probeCompanionHealth(
+  customFetch?: typeof fetch,
+  timeoutMs = 2000,
+): Promise<ProbeCompanionResult> {
+  const fetcher = bindFetch(customFetch);
+  const permissionState = await queryLnaPermission();
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    const init: LoopbackRequestInit = {
+      method: "GET",
+      signal: controller.signal,
+      targetAddressSpace: "loopback",
+      cache: "no-store",
+    };
+    const response = await fetcher(`${COMPANION_BASE_URL}/api/health`, init);
+    if (!response.ok) {
+      return {
+        state: "consultation_drive",
+        reason: `Le service local a répondu avec le statut ${response.status}.`,
+      };
+    }
+    const raw: unknown = await response.json();
+    const parsed = HealthResponseSchema.parse(raw);
+    return { state: "connected_pc", health: parsed };
+  } catch (error) {
+    const fallbackState = classifyCompanionProbeError({
+      error,
+      permissionState,
+      isSecureRemoteOrigin: isRemoteHttpsOrigin(),
+      isTimedOut: timedOut,
+    });
+    const reason =
+      fallbackState === "lna_permission_required"
+        ? "Le navigateur demande une autorisation d'accès au réseau local pour joindre votre PC."
+        : "Votre PC n'est pas joignable pour le moment.";
+    return { state: fallbackState, reason };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function requestCompanionJson<T>(
+  path: string,
+  schema: { parse: (data: unknown) => T },
+  options: {
+    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+    body?: Record<string, unknown>;
+    customFetch?: typeof fetch;
+    timeoutMs?: number;
+  } = {},
+): Promise<T> {
+  const fetcher = bindFetch(options.customFetch);
+  const controller =
+    options.timeoutMs && options.timeoutMs > 0 ? new AbortController() : null;
+  let timedOut = false;
+  const timer = controller
+    ? setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, options.timeoutMs)
+    : null;
+
+  const init: LoopbackRequestInit = {
+    method: options.method ?? "GET",
+    targetAddressSpace: "loopback",
+    cache: "no-store",
+    ...(controller ? { signal: controller.signal } : {}),
+  };
+  if (options.body !== undefined) {
+    init.headers = { "Content-Type": "application/json" };
+    init.body = JSON.stringify(options.body);
+  }
+  let response: Response;
+  try {
+    response = await fetcher(`${COMPANION_BASE_URL}${path}`, init);
+  } catch (error) {
+    if (timedOut) {
+      throw new Error(
+        "Délai dépassé lors de la communication avec le poste local. Vérifiez que Google Drive est accessible et réessayez.",
+      );
+    }
+    if (error instanceof TypeError) {
+      throw new Error(
+        "Impossible de joindre le poste local pour cette action. Vérifiez que le compagnon PC est démarré puis réessayez.",
+      );
+    }
+    throw error;
+  } finally {
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
+  }
+  if (!response.ok) {
+    let errorMessage = `Requête locale refusée (${response.status}) sur ${path}.`;
+    let errorCode: string | undefined;
+    let errorDetails: unknown;
+    try {
+      const rawErrBody: unknown = await response.json();
+      errorDetails = rawErrBody;
+      const errBody = rawErrBody as { error?: unknown; message?: unknown };
+      if (typeof errBody.message === "string" && errBody.message.trim()) {
+        errorMessage = errBody.message;
+      }
+      if (typeof errBody.error === "string" && errBody.error.trim()) {
+        errorCode = errBody.error;
+      }
+    } catch {
+      // Keep default status message
+    }
+    throw new CompanionHttpError(response.status, errorMessage, errorCode, errorDetails);
+  }
+  const data: unknown = await response.json();
+  return schema.parse(data);
+}
+
+export function fetchPreflight(refresh = false, customFetch?: typeof fetch): Promise<PreflightResponse> {
+  const query = refresh ? "?refresh=1" : "";
+  return requestCompanionJson(`/api/preflight${query}`, PreflightResponseSchema, { customFetch });
+}
+
+export function fetchProjects(customFetch?: typeof fetch): Promise<ProjectsResponse> {
+  return requestCompanionJson("/api/projects", ProjectsResponseSchema, { customFetch });
+}
+
+export function fetchEpisodes(projectId: string, customFetch?: typeof fetch): Promise<EpisodesResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes`,
+    EpisodesResponseSchema,
+    { customFetch },
+  );
+}
+
+export function fetchEpisodeDetail(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<EpisodeDetailResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}`,
+    EpisodeDetailResponseSchema,
+    { customFetch },
+  );
+}
+
+export function fetchBibleSummary(
+  projectId: string,
+  customFetch?: typeof fetch,
+): Promise<BibleSummaryResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/bible`,
+    BibleSummaryResponseSchema,
+    { customFetch },
+  );
+}
+
+export function fetchJobs(customFetch?: typeof fetch): Promise<JobsListResponse> {
+  return requestCompanionJson("/api/jobs", JobsListResponseSchema, { customFetch });
+}
+
+export function fetchJob(
+  jobId: string,
+  sinceLine = 0,
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/jobs/${encodeURIComponent(jobId)}?since_line=${encodeURIComponent(String(sinceLine))}`,
+    JobSchema,
+    { customFetch },
+  );
+}
+
+export function startPreflightJob(customFetch?: typeof fetch): Promise<Job> {
+  return requestCompanionJson("/api/jobs/preflight", JobSchema, {
+    method: "POST",
+    customFetch,
+  });
+}
+
+export function cancelJob(jobId: string, customFetch?: typeof fetch): Promise<Job> {
+  return requestCompanionJson(
+    `/api/jobs/${encodeURIComponent(jobId)}/cancel`,
+    JobSchema,
+    { method: "POST", customFetch },
+  );
+}
+
+// --- J2a: Brouillons d'univers ---
+
+export function listDraftUniverses(
+  customFetch?: typeof fetch,
+): Promise<DraftUniversesListResponse> {
+  return requestCompanionJson("/api/universes/drafts", DraftUniversesListResponseSchema, {
+    customFetch,
+  });
+}
+
+export interface CreateDraftUniversePayload {
+  slug: string;
+  display_name: string;
+  mode?: "serie" | "unitaire";
+  default_ratio?: string;
+  synopsis?: string;
+  rules?: string[];
+  visual_style?: string;
+}
+
+export function createDraftUniverse(
+  payload: CreateDraftUniversePayload,
+  customFetch?: typeof fetch,
+): Promise<DraftUniverse> {
+  return requestCompanionJson("/api/universes/drafts", DraftUniverseSchema, {
+    method: "POST",
+    body: payload as unknown as Record<string, unknown>,
+    customFetch,
+  });
+}
+
+export function getDraftUniverse(
+  slug: string,
+  customFetch?: typeof fetch,
+): Promise<DraftUniverse> {
+  return requestCompanionJson(
+    `/api/universes/drafts/${encodeURIComponent(slug)}`,
+    DraftUniverseSchema,
+    { customFetch },
+  );
+}
+
+export interface UpdateDraftUniversePayload {
+  display_name?: string;
+  synopsis?: string;
+  rules?: string[];
+  visual_style?: string;
+  default_ratio?: string;
+  mode?: "serie" | "unitaire";
+  active_moodboard_version?: number;
+  active_moodboard_index?: number;
+}
+
+export function updateDraftUniverse(
+  slug: string,
+  payload: UpdateDraftUniversePayload,
+  customFetch?: typeof fetch,
+): Promise<DraftUniverse> {
+  return requestCompanionJson(
+    `/api/universes/drafts/${encodeURIComponent(slug)}`,
+    DraftUniverseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteDraftUniverse(
+  slug: string,
+  customFetch?: typeof fetch,
+): Promise<DeleteDraftUniverseResponse> {
+  return requestCompanionJson(
+    `/api/universes/drafts/${encodeURIComponent(slug)}`,
+    DeleteDraftUniverseResponseSchema,
+    { method: "DELETE", customFetch },
+  );
+}
+
+export function generateDraftMoodboard(
+  slug: string,
+  payload: { prompt_en?: string; prompt?: string; mock_ai?: boolean } = {},
+  customFetch?: typeof fetch,
+): Promise<DraftMoodboardGenerateResponse> {
+  return requestCompanionJson(
+    `/api/universes/drafts/${encodeURIComponent(slug)}/moodboard`,
+    DraftMoodboardGenerateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function validateDraftUniverse(
+  slug: string,
+  customFetch?: typeof fetch,
+): Promise<ValidateDraftUniverseResponse> {
+  return requestCompanionJson(
+    `/api/universes/drafts/${encodeURIComponent(slug)}/validate`,
+    ValidateDraftUniverseResponseSchema,
+    {
+      method: "POST",
+      body: {},
+      customFetch,
+    },
+  );
+}
+
+// --- J2a: Projet / Miroir / Snapshot ---
+
+export function setProjectArchived(
+  projectId: string,
+  archived: boolean,
+  customFetch?: typeof fetch,
+): Promise<PatchProjectArchivedResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}`,
+    PatchProjectArchivedResponseSchema,
+    {
+      method: "PATCH",
+      body: { archived },
+      customFetch,
+    },
+  );
+}
+
+export function syncBibleMirror(
+  projectId: string,
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/sync-bible-mirror`,
+    JobSchema,
+    {
+      method: "POST",
+      body: {},
+      customFetch,
+    },
+  );
+}
+
+export function exportDriveSnapshot(
+  customFetch?: typeof fetch,
+  timeoutMs = 30000,
+): Promise<SnapshotExportResponse> {
+  return requestCompanionJson("/api/drive/export-snapshot", SnapshotExportResponseSchema, {
+    method: "POST",
+    body: {},
+    customFetch,
+    timeoutMs,
+  });
+}
+
+// --- J2a: Épisodes / Atelier / Story / IA / Références / Voix ---
+
+export interface CreateEpisodePayload {
+  title: string;
+  episode_id?: string;
+  ratio_image?: string;
+  initial_text?: string;
+  duree_totale_cible_sec?: number;
+}
+
+export function createEpisode(
+  projectId: string,
+  payload: CreateEpisodePayload,
+  customFetch?: typeof fetch,
+): Promise<CreateEpisodeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes`,
+    CreateEpisodeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function listAtelierExports(
+  projectId: string,
+  customFetch?: typeof fetch,
+): Promise<AtelierExportsListResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/atelier-exports`,
+    AtelierExportsListResponseSchema,
+    { customFetch },
+  );
+}
+
+export function importAtelierExport(
+  projectId: string,
+  episodeId: string,
+  payload: { rel_path: string },
+  customFetch?: typeof fetch,
+): Promise<ImportAtelierExportResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/import-atelier`,
+    ImportAtelierExportResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function getEpisodeStory(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<EpisodeStoryResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/story`,
+    EpisodeStoryResponseSchema,
+    { customFetch },
+  );
+}
+
+export function saveEpisodeStory(
+  projectId: string,
+  episodeId: string,
+  payload: { doc_key: string; content: string },
+  customFetch?: typeof fetch,
+): Promise<SaveEpisodeStoryResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/story`,
+    SaveEpisodeStoryResponseSchema,
+    {
+      method: "PUT",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function compileFrToEn(
+  payload: {
+    text_fr: string;
+    style_context?: string;
+    target?: string;
+    mock_ai?: boolean;
+  },
+  customFetch?: typeof fetch,
+): Promise<CompileFrToEnResponse> {
+  return requestCompanionJson("/api/ai/compile-fr-en", CompileFrToEnResponseSchema, {
+    method: "POST",
+    body: payload as unknown as Record<string, unknown>,
+    customFetch,
+  });
+}
+
+export function listEpisodeReferences(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<EpisodeReferencesListResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references`,
+    EpisodeReferencesListResponseSchema,
+    { customFetch },
+  );
+}
+
+export interface GenerateEpisodeReferencePayload {
+  ref_type: "PERSO" | "DECOR";
+  name?: string;
+  ref_id?: string;
+  description_fr?: string;
+  style_context?: string;
+  prompt_en?: string;
+  mock_ai?: boolean;
+}
+
+export function generateEpisodeReference(
+  projectId: string,
+  episodeId: string,
+  payload: GenerateEpisodeReferencePayload,
+  customFetch?: typeof fetch,
+): Promise<GenerateEpisodeReferenceResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references`,
+    GenerateEpisodeReferenceResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function updateEpisodeReference(
+  projectId: string,
+  episodeId: string,
+  refId: string,
+  payload: { active_version?: number; active_index?: number; validated?: boolean },
+  customFetch?: typeof fetch,
+): Promise<PatchEpisodeReferenceResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/${encodeURIComponent(refId)}`,
+    PatchEpisodeReferenceResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface GenerateVoiceTestPayload {
+  speaker: string;
+  voice?: string;
+  style_en?: string;
+  text_fr: string;
+  mock_ai?: boolean;
+}
+
+export function generateVoiceTest(
+  projectId: string,
+  episodeId: string,
+  payload: GenerateVoiceTestPayload,
+  customFetch?: typeof fetch,
+): Promise<VoiceTestResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/voice-test`,
+    VoiceTestResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+// --- J3a: Atelier Montage, Formes d'onde, SFX & Musique ---
+
+export interface CreateScenePayload {
+  scene_id?: string;
+  titre?: string;
+  atmosphere?: string;
+  decor_id?: string | null;
+  create_initial_clip?: boolean;
+  initial_clip_description?: string;
+}
+
+export function createScene(
+  projectId: string,
+  episodeId: string,
+  payload: CreateScenePayload,
+  customFetch?: typeof fetch,
+): Promise<CreateSceneResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes`,
+    CreateSceneResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UpdateScenePayload {
+  titre?: string;
+  atmosphere?: string;
+  decor_id?: string | null;
+}
+
+export function updateScene(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: UpdateScenePayload,
+  customFetch?: typeof fetch,
+): Promise<UpdateSceneResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}`,
+    UpdateSceneResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface CreateClipPayload {
+  after_clip_code?: string;
+  after_clip_id?: string;
+  scene_id?: string;
+  description_fr?: string;
+  niveau_fabrication?: "ANIMATION_FLOW" | "LIPSYNC_LOCAL" | "KEN_BURNS_2D";
+  cadrage_lip_sync?: string;
+  duree_cible_sec?: number;
+  personnage?: string | null;
+  dialogue?: string;
+}
+
+export function createClip(
+  projectId: string,
+  episodeId: string,
+  payload: CreateClipPayload,
+  customFetch?: typeof fetch,
+): Promise<CreateClipResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips`,
+    CreateClipResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UpdateClipPayload {
+  scene_id?: string;
+  description_fr?: string;
+  prompt_image_en?: string | null;
+  prompt_video_en?: string | null;
+  personnage?: string | null;
+  personnages_presents?: string[];
+  decor_id?: string | null;
+  dialogue?: string;
+  emotion_vocale?: string | null;
+  voix_off?: string | null;
+  niveau_fabrication?: "ANIMATION_FLOW" | "LIPSYNC_LOCAL" | "KEN_BURNS_2D";
+  cadrage_lip_sync?: string | null;
+  duree_cible_sec?: number | "auto" | null;
+  palier_flow_sec?: number | null;
+  face_side?: "left" | "center" | "right" | "auto" | null;
+  audio_natif_volume?: number;
+}
+
+export function updateClip(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: UpdateClipPayload,
+  customFetch?: typeof fetch,
+): Promise<UpdateClipResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}`,
+    UpdateClipResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function discardClip(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  customFetch?: typeof fetch,
+): Promise<DiscardClipResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/discard`,
+    DiscardClipResponseSchema,
+    { method: "POST", body: {}, customFetch },
+  );
+}
+
+export function restoreClip(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  customFetch?: typeof fetch,
+): Promise<RestoreClipResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/restore`,
+    RestoreClipResponseSchema,
+    { method: "POST", body: {}, customFetch },
+  );
+}
+
+export function regenerateKeyframe(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: {
+    description_fr?: string;
+    prompt_image_en?: string;
+    compile_fr_en?: boolean;
+    count?: 1 | 2 | 3;
+    mock_ai?: boolean;
+  } = {},
+  customFetch?: typeof fetch,
+): Promise<RegenerateKeyframeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/regenerate-keyframe`,
+    RegenerateKeyframeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function selectKeyframeVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { active_index?: number; active_version?: number },
+  customFetch?: typeof fetch,
+): Promise<SelectKeyframeVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/keyframe-version`,
+    SelectKeyframeVersionResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function regenerateVoice(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: {
+    text_fr?: string;
+    dialogue?: string;
+    personnage?: string;
+    emotion_vocale?: string;
+    voice?: string;
+    mock_ai?: boolean;
+  } = {},
+  customFetch?: typeof fetch,
+): Promise<RegenerateVoiceResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/regenerate-voice`,
+    RegenerateVoiceResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function selectVoiceVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { active_index?: number; active_version?: number },
+  customFetch?: typeof fetch,
+): Promise<SelectVoiceVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/voice-version`,
+    SelectVoiceVersionResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function duplicateEpisode(
+  projectId: string,
+  episodeId: string,
+  payload: { trial_label?: string; suffix?: string } = {},
+  customFetch?: typeof fetch,
+): Promise<EpisodeDuplicateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/duplicate`,
+    EpisodeDuplicateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export type GetWaveformQuery =
+  | { source?: "episode"; rel_path: string; buckets?: number }
+  | { source: "sfx"; family: string; filename: string; buckets?: number };
+
+export function getWaveform(
+  projectId: string,
+  episodeId: string,
+  query: GetWaveformQuery,
+  customFetch?: typeof fetch,
+): Promise<WaveformResponse> {
+  const params = new URLSearchParams();
+  if (query.buckets !== undefined) {
+    params.set("buckets", String(query.buckets));
+  }
+  if (query.source === "sfx") {
+    params.set("source", "sfx");
+    params.set("family", query.family);
+    params.set("filename", query.filename);
+  } else {
+    params.set("rel_path", query.rel_path);
+  }
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/waveform?${params.toString()}`,
+    WaveformResponseSchema,
+    { customFetch },
+  );
+}
+
+export function getSfxLibrary(customFetch?: typeof fetch): Promise<SfxLibraryResponse> {
+  return requestCompanionJson("/api/sfx/library", SfxLibraryResponseSchema, { customFetch });
+}
+
+export interface AddSfxToLibraryPayload {
+  family: string;
+  filename: string;
+  content_base64: string;
+  title?: string;
+  tags?: string[];
+  on_collision?: "suffix" | "error";
+}
+
+export function addSfxToLibrary(
+  payload: AddSfxToLibraryPayload,
+  customFetch?: typeof fetch,
+): Promise<AddSfxToLibraryResponse> {
+  return requestCompanionJson("/api/sfx/library/add", AddSfxToLibraryResponseSchema, {
+    method: "POST",
+    body: payload as unknown as Record<string, unknown>,
+    customFetch,
+  });
+}
+
+export interface CreateEpisodeSfxPayload {
+  family: string;
+  filename?: string;
+  label?: string;
+  scope: SfxScope;
+  clip_id?: string | null;
+  target_clip_id?: string | null;
+  scene_ids?: string[];
+  start_scene_id?: string;
+  end_scene_id?: string;
+  variant_index?: number;
+  volume?: number;
+}
+
+export function createEpisodeSfx(
+  projectId: string,
+  episodeId: string,
+  payload: CreateEpisodeSfxPayload,
+  customFetch?: typeof fetch,
+): Promise<EpisodeSfxCreateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/sfx`,
+    EpisodeSfxCreateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UpdateEpisodeSfxPayload {
+  scope?: SfxScope;
+  scene_id?: string | null;
+  scene_start?: string | null;
+  scene_end?: string | null;
+  start_scene_id?: string;
+  end_scene_id?: string;
+  scene_ids?: string[];
+  clip_id?: string | null;
+  target_clip_id?: string | null;
+  clip_code?: string | null;
+  volume?: number;
+  family?: string;
+  filename?: string | null;
+  library_rel_path?: string | null;
+  source_rel_path?: string | null;
+  variant_index?: number;
+  label?: string;
+  removed?: boolean;
+}
+
+export function updateEpisodeSfx(
+  projectId: string,
+  episodeId: string,
+  sfxId: string,
+  payload: UpdateEpisodeSfxPayload,
+  customFetch?: typeof fetch,
+): Promise<EpisodeSfxUpdateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/sfx/${encodeURIComponent(sfxId)}`,
+    EpisodeSfxUpdateResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteEpisodeSfx(
+  projectId: string,
+  episodeId: string,
+  sfxId: string,
+  customFetch?: typeof fetch,
+): Promise<EpisodeSfxDeleteResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/sfx/${encodeURIComponent(sfxId)}`,
+    EpisodeSfxDeleteResponseSchema,
+    { method: "DELETE", customFetch },
+  );
+}
+
+export interface CreateMusicSegmentPayload {
+  segment_id?: string;
+  label?: string;
+  start_scene: string;
+  end_scene: string;
+  volume?: number;
+  prompt_fr?: string;
+  prompt_en?: string;
+}
+
+export function createMusicSegment(
+  projectId: string,
+  episodeId: string,
+  payload: CreateMusicSegmentPayload,
+  customFetch?: typeof fetch,
+): Promise<MusicSegmentCreateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/music-segments`,
+    MusicSegmentCreateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UpdateMusicSegmentPayload {
+  label?: string;
+  start_scene?: string;
+  end_scene?: string;
+  volume?: number;
+  prompt_fr?: string;
+  prompt_en?: string;
+  active_take_index?: number;
+}
+
+export function updateMusicSegment(
+  projectId: string,
+  episodeId: string,
+  segmentId: string,
+  payload: UpdateMusicSegmentPayload,
+  customFetch?: typeof fetch,
+): Promise<MusicSegmentUpdateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/music-segments/${encodeURIComponent(segmentId)}`,
+    MusicSegmentUpdateResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function generateMusicTake(
+  projectId: string,
+  episodeId: string,
+  segmentId: string,
+  payload: { prompt_fr?: string; prompt_en?: string; duration_sec?: number; mock_ai?: boolean } = {},
+  customFetch?: typeof fetch,
+): Promise<MusicSegmentGenerateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/music-segments/${encodeURIComponent(segmentId)}/generate`,
+    MusicSegmentGenerateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteMusicSegment(
+  projectId: string,
+  episodeId: string,
+  segmentId: string,
+  customFetch?: typeof fetch,
+): Promise<MusicSegmentDeleteResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/music-segments/${encodeURIComponent(segmentId)}`,
+    MusicSegmentDeleteResponseSchema,
+    { method: "DELETE", customFetch },
+  );
+}
+
+// --- J4a/J4b: Google Flow, Boîte de réception, Ken Burns 2D & Synchro labiale locale ---
+
+export function getFlowInbox(
+  limit = 20,
+  customFetch?: typeof fetch,
+): Promise<FlowInboxResponse> {
+  return requestCompanionJson(
+    `/api/flow/inbox?limit=${encodeURIComponent(String(limit))}`,
+    FlowInboxResponseSchema,
+    { customFetch },
+  );
+}
+
+export function getClipFlowCard(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  customFetch?: typeof fetch,
+): Promise<FlowCardResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/flow-card`,
+    FlowCardResponseSchema,
+    { customFetch },
+  );
+}
+
+export type ImportClipRushPayload =
+  | { source: "inbox"; filename: string }
+  | { source: "upload"; filename: string; content_base64: string };
+
+export function importClipRush(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: ImportClipRushPayload,
+  customFetch?: typeof fetch,
+): Promise<ImportClipRushResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/import-rush`,
+    ImportClipRushResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export type VersionSelectionInput = number | { active_index?: number; active_version?: number };
+
+function normalizeVersionSelectionPayload(
+  input: VersionSelectionInput,
+): { active_index?: number; active_version?: number } {
+  return typeof input === "number" ? { active_index: input } : input;
+}
+
+export function selectClipRushVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  versionId: VersionSelectionInput,
+  customFetch?: typeof fetch,
+): Promise<SelectClipRushVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/rush-version`,
+    SelectClipRushVersionResponseSchema,
+    {
+      method: "PATCH",
+      body: normalizeVersionSelectionPayload(versionId) as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteClipRushVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  versionId: string | number,
+  customFetch?: typeof fetch,
+): Promise<DeleteClipRushVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/rush-version/${encodeURIComponent(String(versionId))}`,
+    DeleteClipRushVersionResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
+}
+
+export type KenBurnsMotion = "zoom_in" | "zoom_out" | "pan_left" | "pan_right";
+
+export interface RenderClipKenBurnsPayload {
+  motion?: KenBurnsMotion;
+  duration_sec?: number;
+  mock_render?: boolean;
+}
+
+export function renderClipKenBurns(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: RenderClipKenBurnsPayload = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/render-ken-burns`,
+    JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface RunClipLipsyncPayload {
+  face_side?: "left" | "center" | "right" | "auto";
+  mock_ai?: boolean;
+}
+
+export function runClipLipsync(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: RunClipLipsyncPayload = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/run-lipsync`,
+    JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface RunEpisodeLipsyncBatchPayload {
+  clip_ids?: string[];
+  force?: boolean;
+  face_side?: "left" | "center" | "right" | "auto";
+  mock_ai?: boolean;
+}
+
+export function runEpisodeLipsyncBatch(
+  projectId: string,
+  episodeId: string,
+  payload: RunEpisodeLipsyncBatchPayload = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/run-lipsync-batch`,
+    JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function selectClipLipsyncVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  versionId: VersionSelectionInput,
+  customFetch?: typeof fetch,
+): Promise<SelectClipLipsyncVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/lipsync-version`,
+    SelectClipLipsyncVersionResponseSchema,
+    {
+      method: "PATCH",
+      body: normalizeVersionSelectionPayload(versionId) as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+// --- J5a/J5b: Film final, garde-fou 409, clôture 3 issues, Corbeille Windows & réouverture Option A ---
+
+export interface RenderOptionsPayload {
+  etalonnage?: "neutre" | "froid" | "chaud" | "retropunk" | "noir_et_blanc" | "aucun";
+  grain?: number;
+  plans?: string;
+  no_finish?: boolean;
+  no_habillage?: boolean;
+  no_loudnorm?: boolean;
+  no_contact_sheet?: boolean;
+  no_scene_cache?: boolean;
+  cpu_only?: boolean;
+  mock_render?: boolean;
+}
+
+export function fetchEpisodeFilmState(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<FilmStateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/film`,
+    FilmStateResponseSchema,
+    { customFetch },
+  );
+}
+
+export function startRenderPreview(
+  projectId: string,
+  episodeId: string,
+  payload: RenderOptionsPayload = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/render/preview`,
+    JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export async function startRenderFinal(
+  projectId: string,
+  episodeId: string,
+  payload: RenderOptionsPayload = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/render/final`,
+      JobSchema,
+      {
+        method: "POST",
+        body: payload as unknown as Record<string, unknown>,
+        customFetch,
+      },
+    );
+  } catch (err) {
+    if (err instanceof CompanionHttpError && err.status === 409 && err.details) {
+      const parsed = RenderFinal409ErrorSchema.safeParse(err.details);
+      if (parsed.success) {
+        throw new RenderFinalBlockedError(parsed.data);
+      }
+    }
+    throw err;
+  }
+}
+
+export function fetchEpisodeClosureState(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<ClosureStateResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure`,
+    ClosureStateResponseSchema,
+    { customFetch },
+  );
+}
+
+export interface CloseWithBiblePayload {
+  selected_ids?: string[];
+  notes?: string;
+}
+
+export function closeEpisodeWithBible(
+  projectId: string,
+  episodeId: string,
+  payload: CloseWithBiblePayload = {},
+  customFetch?: typeof fetch,
+): Promise<CloseWithBibleResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure/with-bible`,
+    CloseWithBibleResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface CloseWithoutBiblePayload {
+  archive_trial?: boolean;
+  reason?: string;
+}
+
+export function closeEpisodeWithoutBible(
+  projectId: string,
+  episodeId: string,
+  payload: CloseWithoutBiblePayload = {},
+  customFetch?: typeof fetch,
+): Promise<CloseWithoutBibleResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure/without-bible`,
+    CloseWithoutBibleResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface CleanupTempPayload {
+  categories?: string[];
+  rel_paths?: string[];
+}
+
+export function cleanupEpisodeTempFiles(
+  projectId: string,
+  episodeId: string,
+  payload: CleanupTempPayload = {},
+  customFetch?: typeof fetch,
+): Promise<CleanupTempResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure/cleanup-temp`,
+    CleanupTempResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface ReopenEpisodePayload {
+  phase?: string;
+  reason?: string;
+}
+
+export function reopenEpisode(
+  projectId: string,
+  episodeId: string,
+  payload: ReopenEpisodePayload = {},
+  customFetch?: typeof fetch,
+): Promise<ReopenEpisodeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/closure/reopen`,
+    ReopenEpisodeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+// --- J5.5a: Niveau 2 (Raccord 1 clic, Rognage chirurgical, Retouche Mix & Match, Variantes d'état) ---
+
+export async function extractKeyframeFromPreviousClip(
+  projectId: string,
+  episodeId: string,
+  clipCode: string,
+  customFetch?: typeof fetch,
+): Promise<ExtractKeyframeFromPreviousResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipCode)}/keyframe/from-previous-clip`,
+      ExtractKeyframeFromPreviousResponseSchema,
+      {
+        method: "POST",
+        body: {},
+        customFetch,
+      },
+    );
+  } catch (err) {
+    if (err instanceof CompanionHttpError && err.status === 409) {
+      throw new KeyframeContinuityConflictError(err.message, err.code, err.details);
+    }
+    throw err;
+  }
+}
+
+export type TrimClipVideoPayload =
+  | {
+      trim_start_sec: number;
+      trim_end_sec: number;
+      mock_render?: boolean;
+    }
+  | {
+      reset: true;
+    };
+
+export function trimClipVideo(
+  projectId: string,
+  episodeId: string,
+  clipCode: string,
+  payload: TrimClipVideoPayload,
+  customFetch?: typeof fetch,
+): Promise<ClipVideoTrimResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipCode)}/video/trim`,
+    ClipVideoTrimResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface RetouchClipKeyframePayload {
+  instruction_fr: string;
+  instruction_en?: string;
+  reference_paths?: string[];
+  preserve_composition?: boolean;
+  model?: string;
+  mock_ai?: boolean;
+}
+
+export function retouchClipKeyframe(
+  projectId: string,
+  episodeId: string,
+  clipCode: string,
+  payload: RetouchClipKeyframePayload,
+  customFetch?: typeof fetch,
+): Promise<ImageRetouchResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipCode)}/keyframe/retouch`,
+    ImageRetouchResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function listEpisodeReferenceVariants(
+  projectId: string,
+  episodeId: string,
+  character?: string,
+  customFetch?: typeof fetch,
+): Promise<EpisodeReferenceVariantsListResponse> {
+  const qs =
+    character && character.trim()
+      ? `?character=${encodeURIComponent(character.trim())}`
+      : "";
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/variants${qs}`,
+    EpisodeReferenceVariantsListResponseSchema,
+    { customFetch },
+  );
+}
+
+export interface CreateEpisodeReferenceVariantPayload {
+  character: string;
+  variant: string;
+  description_fr?: string;
+  prompt_en?: string;
+  content_base64?: string;
+  mock_ai?: boolean;
+}
+
+export function createEpisodeReferenceVariant(
+  projectId: string,
+  episodeId: string,
+  payload: CreateEpisodeReferenceVariantPayload,
+  customFetch?: typeof fetch,
+): Promise<CreateEpisodeReferenceVariantResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/variants`,
+    CreateEpisodeReferenceVariantResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
