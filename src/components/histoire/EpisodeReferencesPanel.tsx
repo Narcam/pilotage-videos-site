@@ -5,16 +5,21 @@ import {
   ImagePlus,
   ShieldCheck,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../../lib/companionClient";
 import { MediaImagePreview } from "../MediaPreview";
 
 interface EpisodeReferencesPanelProps {
   readOnly: boolean;
+  highlightedRefId?: string | null;
 }
 
-export function EpisodeReferencesPanel({ readOnly }: EpisodeReferencesPanelProps) {
+export function EpisodeReferencesPanel({
+  readOnly,
+  highlightedRefId = null,
+}: EpisodeReferencesPanelProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const {
     selectedProject,
     episodeDetail,
@@ -29,6 +34,24 @@ export function EpisodeReferencesPanel({ readOnly }: EpisodeReferencesPanelProps
   const [isGenerating, setGenerating] = useState(false);
   const [busyRefId, setBusyRefId] = useState<string | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!highlightedRefId || !sectionRef.current) {
+      return;
+    }
+    const cards = sectionRef.current.querySelectorAll<HTMLElement>("article[data-ref-id]");
+    let targetCard: HTMLElement | null = null;
+    for (const card of cards) {
+      if (card.dataset.refId === highlightedRefId) {
+        targetCard = card;
+        break;
+      }
+    }
+    if (targetCard) {
+      targetCard.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      targetCard.focus?.({ preventScroll: true });
+    }
+  }, [highlightedRefId]);
 
   if (!episodeDetail) {
     return null;
@@ -114,6 +137,7 @@ export function EpisodeReferencesPanel({ readOnly }: EpisodeReferencesPanelProps
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Nouveaux éléments de cet épisode"
       className="rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-5"
     >
@@ -227,10 +251,18 @@ export function EpisodeReferencesPanel({ readOnly }: EpisodeReferencesPanelProps
               .replace(/^REF_DECOR_/, "")
               .replace(/_/g, " ");
 
+            const isHighlighted = highlightedRefId === ref.ref_id;
+
             return (
               <article
                 key={ref.ref_id}
-                className="flex flex-col gap-3 rounded-lg border border-[#2C2C34] bg-[#121212] p-3.5"
+                data-ref-id={ref.ref_id}
+                tabIndex={-1}
+                className={`flex flex-col gap-3 rounded-lg border bg-[#121212] p-3.5 transition-shadow ${
+                  isHighlighted
+                    ? "border-[#F59E0B] ring-2 ring-[#F59E0B]"
+                    : "border-[#2C2C34]"
+                }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">

@@ -1334,26 +1334,84 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
         rel_path: "01_Univers/histoire_et_regles.md",
         preview:
           "Un réseau informatique rétro matérialisé en îles de basalte noir et mers de brume immobile. Six adultes ordinaires cherchent à comprendre ce territoire sans issue.",
+        content:
+          "# Histoire et règles de l'univers — Le Chasse-Brume\n\n## Topologie & phénomène\nUn réseau informatique rétro matérialisé en îles de basalte noir et mers de brume immobile. Six adultes ordinaires cherchent à comprendre ce territoire sans issue.\n\n## Règles immuables\n1. Aucun téléphone portable ni boussole ne fonctionne au-delà du rivage.\n2. Les câbles coaxiaux vert-de-gris relient chaque secteur à un relais silencieux.\n3. La brume fige la marée : aucun courant, aucune étoile visible.",
       },
       {
         filename: "direction_artistique.md",
         rel_path: "01_Univers/direction_artistique.md",
         preview:
           "Aquarelle et gouache sur papier grainé : gris brume, bleu pastel, vert-de-gris, cuivre oxydé et éclats ambrés.",
+        content:
+          "# Direction artistique\n\n## Palette & matière\nAquarelle et gouache sur papier grainé : gris brume, bleu pastel, vert-de-gris, cuivre oxydé et éclats ambrés.\n\n## Lumière\nLumière diffuse de littoral couvert, contrastée uniquement par les lanternes de laiton et les tubes cathodiques ambrés.",
       },
     ],
     characters: [
-      { id: "Marc (44 ans · Plombier)", rel_path: "02_Personnages/Marc.md" },
-      { id: "Claire (42 ans · Infirmière)", rel_path: "02_Personnages/Claire.md" },
-      { id: "Hélène (46 ans · Boulangère)", rel_path: "02_Personnages/Helene.md" },
-      { id: "Thomas (48 ans · Terrassier)", rel_path: "02_Personnages/Thomas.md" },
-      { id: "Catherine (47 ans · Cheffe de chantier)", rel_path: "02_Personnages/Catherine.md" },
-      { id: "Étienne (53 ans · Archiviste)", rel_path: "02_Personnages/Etienne.md" },
+      {
+        id: "Marc (44 ans · Plombier)",
+        rel_path: "02_Personnages/Marc.md",
+        ref_id: "REF_PERSO_Marc",
+        content:
+          "# Marc — Plombier (44 ans)\n\n## Apparence\nVeste de travail bleu pétrole usée, barbe courte poivre et sel, regard attentif.\n\n## Tempérament\nPragmatique, calme face à l'inexplicable, cherche d'abord comment fonctionnent les conduites et câbles du rivage.",
+      },
+      {
+        id: "Claire (42 ans · Infirmière)",
+        rel_path: "02_Personnages/Claire.md",
+        ref_id: "REF_PERSO_Claire",
+        content:
+          "# Claire — Infirmière (42 ans)\n\n## Apparence\nManteau coupe-vent gris ardoise, gestes précis, sacoche médicale en toile.\n\n## Tempérament\nObserve l'état physique du groupe avant tout, garde son sang-froid par un humour sec.",
+      },
+      {
+        id: "Hélène (46 ans · Boulangère)",
+        rel_path: "02_Personnages/Helene.md",
+        ref_id: "REF_PERSO_Helene",
+        content:
+          "# Hélène — Boulangère (46 ans)\n\n## Apparence\nPull en laine épaisse encore marqué d'une trace blanche de farine sur la manche.\n\n## Tempérament\nMémoire fine des sons et des habitudes quotidiennes, repère vite les anomalies acoustiques.",
+      },
+      {
+        id: "Thomas (48 ans · Terrassier)",
+        rel_path: "02_Personnages/Thomas.md",
+        ref_id: "REF_PERSO_Thomas",
+        content:
+          "# Thomas — Terrassier (48 ans)\n\n## Apparence\nCarrure massive, parka toile cirée sombre, bottes couvertes de mâchefer.\n\n## Tempérament\nLit le terrain et la composition du sol d'un coup d'œil.",
+      },
+      {
+        id: "Catherine (47 ans · Cheffe de chantier)",
+        rel_path: "02_Personnages/Catherine.md",
+        ref_id: "REF_PERSO_Catherine",
+        content:
+          "# Catherine — Cheffe de chantier (47 ans)\n\n## Apparence\nGilet matelassé sombre, carnet technique imperméable.\n\n## Tempérament\nStructure la progression du groupe et mesure les distances.",
+      },
+      {
+        id: "Étienne (53 ans · Archiviste)",
+        rel_path: "02_Personnages/Etienne.md",
+        ref_id: "REF_PERSO_Etienne",
+        content:
+          "# Étienne — Archiviste (53 ans)\n\n## Apparence\nLunettes rondes à monture d'écaille, manteau long beige grisé.\n\n## Tempérament\nDécrypte les marquages et numéros de série sur les isolateurs et relais.",
+      },
     ],
     locations: [
-      { id: "Plage de Galets Noirs", rel_path: "03_Lieux/PlageGaletsNoirs.md" },
-      { id: "Rivage & Poteau d'amarrage", rel_path: "03_Lieux/RivagePoteauBrume.md" },
-      { id: "Pente aux Isolateurs", rel_path: "03_Lieux/PenteIsolateurs.md" },
+      {
+        id: "Plage de Galets Noirs",
+        rel_path: "03_Lieux/PlageGaletsNoirs.md",
+        ref_id: "REF_DECOR_PlageGaletsNoirs",
+        content:
+          "# Plage de Galets Noirs\n\n## Description\nGrève de basalte noir luisant sous une brume immobile. Des câbles coaxiaux vert-de-gris et du verre cathodique affleurent entre les pierres.",
+      },
+      {
+        id: "Rivage & Poteau d'amarrage",
+        rel_path: "03_Lieux/RivagePoteauBrume.md",
+        ref_id: "REF_DECOR_RivagePoteauBrume",
+        content:
+          "# Rivage & Poteau d'amarrage\n\n## Description\nPoteau d'acier rongé par le sel marquant l'entrée d'une cuvette sans marée.",
+      },
+      {
+        id: "Pente aux Isolateurs",
+        rel_path: "03_Lieux/PenteIsolateurs.md",
+        ref_id: "REF_DECOR_PenteIsolateurs",
+        content:
+          "# Pente aux Isolateurs\n\n## Description\nMontée de mâchefer jalonnée d'isolateurs en porcelaine fêlée menant vers les hauteurs brumeuses.",
+      },
     ],
     visual_refs: {
       personnages: [

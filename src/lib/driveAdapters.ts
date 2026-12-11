@@ -2,7 +2,9 @@ import type {
   BibleSummaryResponse,
   EpisodeDetailResponse,
   EpisodePlan,
+  EpisodeReference,
   EpisodeScene,
+  EpisodeStoryResponse,
   EpisodesResponse,
   FilmChapter,
   FilmRenderItem,
@@ -11,6 +13,74 @@ import type {
   VideoReadiness,
   VideoSnapshot,
 } from "../contracts/companionSchemas";
+
+type SnapshotPlanInput = VideoSnapshot["projects"][number]["episodes"][number]["plans"][number];
+
+const READONLY_STORY_ARTEFACTS = [
+  "BATCH_GENERATION_FLOW.md",
+  "QC_REPORT.md",
+  "ADR_PLAN_DE_REVUE.md",
+  "charte_graphique.md",
+];
+
+function mapSnapshotPlan(p: SnapshotPlanInput): EpisodePlan {
+  return {
+    index_1based: p.index_1based,
+    index_c: p.index_c,
+    clip_code: p.clip_code ?? p.index_c,
+    plan_id: p.plan_id,
+    scene_id: p.scene_id,
+    acte: p.acte,
+    statut_sync: p.statut_sync,
+    is_cut: p.is_cut,
+    niveau_fabrication: p.niveau_fabrication,
+    cadrage_lip_sync: p.cadrage_lip_sync,
+    face_side: p.face_side,
+    audio_natif_volume: p.audio_natif_volume ?? 0,
+    has_audio: p.has_audio ?? (p.has_flow_rush || p.has_lipsync),
+    duree_estimee_sec: p.duree_estimee_sec,
+    duree_cible_sec: p.duree_cible_sec ?? p.duree_estimee_sec,
+    duree_rush_reelle_sec: p.duree_rush_reelle_sec,
+    trim_start_sec: p.trim_start_sec ?? null,
+    trim_end_sec: p.trim_end_sec ?? null,
+    duree_audio_reelle_sec: p.duree_audio_reelle_sec,
+    duree_audio_sec: p.duree_audio_sec ?? p.duree_audio_reelle_sec ?? 0,
+    palier_flow_sec: p.palier_flow_sec,
+    description_visuelle: p.description_visuelle,
+    description_fr: p.description_fr ?? p.description_visuelle,
+    prompt_image_en: p.prompt_image_en ?? null,
+    prompt_video_en: p.prompt_video_en ?? null,
+    personnages_presents: p.personnages_presents ?? [],
+    personnage: p.personnage ?? null,
+    decor_id: p.decor_id ?? null,
+    dialogue: p.dialogue ?? p.dialogues[0]?.replique ?? p.voix_off ?? "",
+    emotion_vocale: p.emotion_vocale ?? null,
+    voix_off: p.voix_off,
+    dialogues: p.dialogues,
+    voice_fit: p.voice_fit,
+    has_keyframe: p.has_keyframe,
+    keyframe_rel_path: p.keyframe_rel_path,
+    keyframe_media_url: p.keyframe_media_url ?? null,
+    has_flow_rush: p.has_flow_rush,
+    flow_rush_rel_path: p.flow_rush_rel_path,
+    flow_rush_media_url: p.flow_rush_media_url ?? null,
+    video_source_url: p.video_source_url ?? null,
+    stale_rush: p.stale_rush,
+    stale_lipsync: p.stale_lipsync ?? false,
+    lipsync_required: p.lipsync_required,
+    has_lipsync: p.has_lipsync,
+    lipsync_rel_path: p.lipsync_rel_path,
+    lipsync_media_url: p.lipsync_media_url ?? null,
+    lipsync_url: p.lipsync_url ?? null,
+    has_before_after: p.has_before_after ?? Boolean(p.has_flow_rush && p.has_lipsync),
+    lipsync_qc_png_rel_path: p.lipsync_qc_png_rel_path,
+    lipsync_qc_verdict: p.lipsync_qc_verdict,
+    audio_rel_paths: p.audio_rel_paths,
+    voice_url: p.voice_url ?? null,
+    sfx_rel_path: p.sfx_rel_path,
+    versions: p.versions,
+  };
+}
 
 export function computeVideoReadiness(plans: EpisodePlan[]): VideoReadiness {
   let activeClips = 0;
@@ -159,52 +229,7 @@ export function snapshotToEpisodeDetailResponse(
   if (!proj || !ep) {
     return null;
   }
-  const plans: EpisodePlan[] = ep.plans.map((p) => ({
-    index_1based: p.index_1based,
-    index_c: p.index_c,
-    clip_code: p.clip_code ?? p.index_c,
-    plan_id: p.plan_id,
-    scene_id: p.scene_id,
-    acte: p.acte,
-    statut_sync: p.statut_sync,
-    is_cut: p.is_cut,
-    niveau_fabrication: p.niveau_fabrication,
-    cadrage_lip_sync: p.cadrage_lip_sync,
-    face_side: p.face_side,
-    audio_natif_volume: 0,
-    has_audio: p.has_flow_rush || p.has_lipsync,
-    duree_estimee_sec: p.duree_estimee_sec,
-    duree_cible_sec: p.duree_estimee_sec,
-    duree_rush_reelle_sec: p.duree_rush_reelle_sec,
-    duree_audio_reelle_sec: p.duree_audio_reelle_sec,
-    duree_audio_sec: p.duree_audio_reelle_sec ?? 0,
-    palier_flow_sec: p.palier_flow_sec,
-    description_visuelle: p.description_visuelle,
-    description_fr: p.description_visuelle,
-    personnages_presents: [],
-    dialogue: p.dialogues[0]?.replique ?? p.voix_off ?? "",
-    voix_off: p.voix_off,
-    dialogues: p.dialogues,
-    has_keyframe: p.has_keyframe,
-    keyframe_rel_path: p.keyframe_rel_path,
-    keyframe_media_url: null,
-    has_flow_rush: p.has_flow_rush,
-    flow_rush_rel_path: p.flow_rush_rel_path,
-    flow_rush_media_url: null,
-    video_source_url: null,
-    stale_rush: p.stale_rush,
-    stale_lipsync: false,
-    lipsync_required: p.lipsync_required,
-    has_lipsync: p.has_lipsync,
-    lipsync_rel_path: p.lipsync_rel_path,
-    lipsync_media_url: null,
-    lipsync_url: null,
-    has_before_after: Boolean(p.has_flow_rush && p.has_lipsync),
-    lipsync_qc_png_rel_path: p.lipsync_qc_png_rel_path,
-    lipsync_qc_verdict: p.lipsync_qc_verdict,
-    audio_rel_paths: p.audio_rel_paths,
-    sfx_rel_path: p.sfx_rel_path,
-  }));
+  const plans: EpisodePlan[] = ep.plans.map(mapSnapshotPlan);
 
   const sceneMap = new Map<string, EpisodeScene>();
   for (const plan of plans) {
@@ -232,6 +257,11 @@ export function snapshotToEpisodeDetailResponse(
     }
   }
 
+  const discardedClips: EpisodePlan[] =
+    ep.discarded_clips !== undefined
+      ? ep.discarded_clips.map(mapSnapshotPlan)
+      : plans.filter((p) => p.is_cut);
+
   return {
     project_id: proj.project_id,
     episode_id: ep.episode_id,
@@ -241,32 +271,65 @@ export function snapshotToEpisodeDetailResponse(
     local_media_missing: ep.local_media_missing,
     has_bible_draft_dir: ep.has_bible_draft_dir,
     is_legacy_without_bible_draft: ep.is_legacy_without_bible_draft,
-    parent_episode_id: ep.trial_of ?? null,
-    trial_label: null,
+    parent_episode_id: ep.parent_episode_id ?? ep.trial_of ?? null,
+    trial_label: ep.trial_label ?? null,
     ratio_image: ep.ratio_image,
     mode_generation_video: ep.mode_generation_video,
     can_assemble_final: ep.can_assemble_final,
     missing_lipsync_plan_ids: ep.missing_lipsync_plan_ids,
-    stale_lipsync_plan_ids: [],
-    video_readiness: computeVideoReadiness(plans),
+    stale_lipsync_plan_ids: ep.stale_lipsync_plan_ids ?? [],
+    video_readiness: ep.video_readiness ?? computeVideoReadiness(plans),
     final_video_rel_path: ep.final_video_rel_path,
     final_video_versions: ep.final_video_versions,
     preview_video_rel_path: ep.preview_video_rel_path,
-    qc_lipsync_diagnostics: [],
-    qc_lipsync_is_blocking: false,
+    qc_lipsync_diagnostics: ep.qc_lipsync_diagnostics ?? [],
+    qc_lipsync_is_blocking: ep.qc_lipsync_is_blocking ?? false,
     docs_present: ep.docs_present,
     reference_images: ep.reference_images,
     music_takes: ep.music_takes,
-    music_segments: [],
-    sfx_items: [],
-    scenes: Array.from(sceneMap.values()),
-    discarded_clips: plans.filter((p) => p.is_cut),
-    contact_sheets: [],
+    music_segments: ep.music_segments ?? [],
+    sfx_items: ep.sfx_items ?? [],
+    scenes: ep.scenes && ep.scenes.length > 0 ? ep.scenes : Array.from(sceneMap.values()),
+    discarded_clips: discardedClips,
+    contact_sheets: ep.contact_sheets ?? [],
     plans,
+    ...(ep.story_documents ? { story_documents: ep.story_documents } : {}),
+    ...(ep.references !== undefined ? { references: ep.references } : {}),
   };
 }
 
-export function snapshotToBibleSummary(
+export function snapshotToEpisodeStoryResponse(
+  snapshot: VideoSnapshot,
+  projectId: string,
+  episodeId: string,
+): EpisodeStoryResponse | null {
+  const proj = snapshot.projects.find((item) => item.project_id === projectId);
+  const ep = proj?.episodes.find((item) => item.episode_id === episodeId);
+  if (!proj || !ep || !ep.story_documents) {
+    return null;
+  }
+  return {
+    project_id: proj.project_id,
+    episode_id: ep.episode_id,
+    documents: ep.story_documents,
+    readonly_artefacts: READONLY_STORY_ARTEFACTS,
+  };
+}
+
+export function snapshotToEpisodeReferences(
+  snapshot: VideoSnapshot,
+  projectId: string,
+  episodeId: string,
+): EpisodeReference[] {
+  const proj = snapshot.projects.find((item) => item.project_id === projectId);
+  const ep = proj?.episodes.find((item) => item.episode_id === episodeId);
+  if (!proj || !ep) {
+    return [];
+  }
+  return ep.references ?? [];
+}
+
+export function snapshotToBibleResponse(
   snapshot: VideoSnapshot,
   projectId: string,
 ): BibleSummaryResponse | null {
@@ -274,13 +337,27 @@ export function snapshotToBibleSummary(
   if (!proj) {
     return null;
   }
+  if (proj.bible) {
+    return {
+      ...proj.bible,
+      project_id: proj.bible.project_id || proj.project_id,
+      read_only: true,
+    };
+  }
+
+  const summary = proj.bible_summary;
+  const fallbackCasting: Record<string, unknown> = {};
+  for (const key of summary?.casting_keys ?? []) {
+    fallbackCasting[key] = { nom_voix: "Voix assignée" };
+  }
+
   return {
     project_id: proj.project_id,
     read_only: true,
     bible_exists: proj.bible_exists,
     bible_root: null,
     drive_mirror_root: null,
-    mirror_sync: {
+    mirror_sync: summary?.mirror_sync ?? {
       status: proj.mirror_sync_status,
       bible_exists: proj.bible_exists,
       mirror_exists: proj.bible_mirror_sync_ok,
@@ -291,7 +368,7 @@ export function snapshotToBibleSummary(
       modified_files: [],
       checked_at: snapshot.generated_at,
     },
-    schema: {
+    schema: summary?.schema ?? {
       schema_version: snapshot.schema_version,
       universe_name: proj.display_name,
       mode: proj.mode,
@@ -300,7 +377,7 @@ export function snapshotToBibleSummary(
     characters: [],
     locations: [],
     visual_refs: { personnages: [], decors: [] },
-    casting_voix: {},
+    casting_voix: fallbackCasting,
     episodes_index: proj.episodes.map((ep) => ({
       id: ep.episode_id,
       titre: ep.title,
@@ -308,6 +385,8 @@ export function snapshotToBibleSummary(
     })),
   };
 }
+
+export const snapshotToBibleSummary = snapshotToBibleResponse;
 
 export function snapshotToFilmStateResponse(
   snapshot: VideoSnapshot,
@@ -318,6 +397,16 @@ export function snapshotToFilmStateResponse(
   const ep = proj?.episodes.find((item) => item.episode_id === episodeId);
   if (!proj || !ep) {
     return null;
+  }
+
+  if (ep.film_state) {
+    return {
+      ...ep.film_state,
+      project_id: ep.film_state.project_id || proj.project_id,
+      episode_id: ep.film_state.episode_id || ep.episode_id,
+      can_render_final: false,
+      can_render_preview: false,
+    };
   }
 
   const renders: FilmRenderItem[] = ep.final_video_versions.map((ver, idx) => {
