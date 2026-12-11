@@ -10,14 +10,24 @@ import { useStudioStore } from "../../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../../lib/companionClient";
 import { MediaImagePreview } from "../MediaPreview";
 
+type RefKind = "PERSO" | "DECOR" | "AUTRE";
+
+const REF_KIND_LABEL: Record<RefKind, string> = {
+  PERSO: "Personnage",
+  DECOR: "Décor",
+  AUTRE: "Autre",
+};
+
 interface EpisodeReferencesPanelProps {
   readOnly: boolean;
   highlightedRefId?: string | null;
+  prefill?: { refType: RefKind; name: string; nonce: number } | null;
 }
 
 export function EpisodeReferencesPanel({
   readOnly,
   highlightedRefId = null,
+  prefill = null,
 }: EpisodeReferencesPanelProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const {
@@ -28,7 +38,7 @@ export function EpisodeReferencesPanel({
     updateReference,
   } = useStudioStore();
 
-  const [refType, setRefType] = useState<"PERSO" | "DECOR">("PERSO");
+  const [refType, setRefType] = useState<RefKind>("PERSO");
   const [refName, setRefName] = useState("");
   const [descriptionFr, setDescriptionFr] = useState("");
   const [isGenerating, setGenerating] = useState(false);
@@ -53,6 +63,15 @@ export function EpisodeReferencesPanel({
     }
   }, [highlightedRefId]);
 
+  useEffect(() => {
+    if (!prefill) {
+      return;
+    }
+    setRefType(prefill.refType);
+    setRefName(prefill.name);
+    sectionRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [prefill]);
+
   if (!episodeDetail) {
     return null;
   }
@@ -61,7 +80,7 @@ export function EpisodeReferencesPanel({
     event.preventDefault();
     const cleanName = refName.trim();
     if (!cleanName) {
-      setErrorText("Indiquez un nom de personnage ou de décor.");
+      setErrorText("Indiquez un nom de personnage, de décor ou d'autre élément.");
       return;
     }
     setGenerating(true);
@@ -115,7 +134,7 @@ export function EpisodeReferencesPanel({
     }
   };
 
-  const handleRegenerate = async (refId: string, refKind: "PERSO" | "DECOR") => {
+  const handleRegenerate = async (refId: string, refKind: RefKind) => {
     setBusyRefId(refId);
     setErrorText(null);
     try {
@@ -144,10 +163,11 @@ export function EpisodeReferencesPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2C34] pb-3">
         <div>
           <h2 className="text-base font-bold text-[#F2F2F2]">
-            Nouveaux éléments de cet épisode (Personnages &amp; Décors)
+            Nouveaux éléments de cet épisode (Personnages, Décors &amp; Autres)
           </h2>
           <p className="mt-1 text-xs text-[#A3A3AD]">
-            Les références validées restent isolées dans l'épisode et seront proposées à la Bible
+            Les cartes « Validée dans la Bible » sont déjà canoniques ; les autres sont créées dans
+            l'épisode. Les références validées restent isolées dans l'épisode et seront proposées à la Bible
             officielle lors de la clôture (aucune écriture directe en Bible).
           </p>
         </div>
@@ -164,12 +184,17 @@ export function EpisodeReferencesPanel({
             </label>
             <select
               id="new-ref-type"
-              value={refType}
-              onChange={(e) => setRefType(e.target.value === "DECOR" ? "DECOR" : "PERSO")}
+              value={refType === "AUTRE" ? "autre" : refType}
+              onChange={(e) =>
+                setRefType(
+                  e.target.value === "DECOR" ? "DECOR" : e.target.value === "autre" ? "AUTRE" : "PERSO",
+                )
+              }
               className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs text-[#F2F2F2] md:h-9 md:min-h-0"
             >
               <option value="PERSO">Personnage</option>
               <option value="DECOR">Décor</option>
+              <option value="autre">Autre (objet, animal…)</option>
             </select>
           </div>
 
@@ -249,6 +274,7 @@ export function EpisodeReferencesPanel({
             const displayLabel = ref.ref_id
               .replace(/^REF_PERSO_/, "")
               .replace(/^REF_DECOR_/, "")
+              .replace(/^REF_AUTRE_/, "")
               .replace(/_/g, " ");
 
             const isHighlighted = highlightedRefId === ref.ref_id;
@@ -261,13 +287,20 @@ export function EpisodeReferencesPanel({
                 className={`flex flex-col gap-3 rounded-lg border bg-[#121212] p-3.5 transition-shadow ${
                   isHighlighted
                     ? "border-[#F59E0B] ring-2 ring-[#F59E0B]"
-                    : "border-[#2C2C34]"
+                    : isBibleRef
+                      ? "border-[#34D399]"
+                      : "border-[#2C2C34]"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                      {ref.ref_type === "PERSO" ? "Personnage" : "Décor"}
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                      {REF_KIND_LABEL[ref.ref_type]}
+                      {ref.ref_type === "AUTRE" && (
+                        <span className="rounded bg-[#A78BFA] px-1.5 py-0.5 text-[10px] font-bold text-[#121212]">
+                          AUTRE
+                        </span>
+                      )}
                     </span>
                     <h3 className="text-sm font-bold text-[#F2F2F2]">{displayLabel}</h3>
                     <p className="truncate text-[11px] text-[#949494]">{ref.ref_id}</p>
