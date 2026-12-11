@@ -292,4 +292,78 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
       ).not.toBeInTheDocument();
     });
   });
+
+  it("supports full Bible scrollable reading, clickable characters with visual ref jump, and Bible collapse separation", async () => {
+    const { container } = renderHistoireFixtureApp("/histoire");
+    await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
+
+    // 1. Visual separation between Bible and Épisode en cours + collapse/expand toggle
+    expect(
+      screen.getByRole("separator", { name: /Séparation entre la Bible et l'épisode en cours/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /^Épisode en cours$/i })).toBeInTheDocument();
+
+    const collapseBtn = screen.getByRole("button", { name: /^Replier$/i });
+    expect(collapseBtn).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(collapseBtn);
+    expect(screen.getByRole("button", { name: /^Déplier$/i })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(
+      screen.queryByRole("tablist", { name: /Sections de la mémoire de l'univers/i }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Déplier$/i }));
+    expect(
+      screen.getByRole("tablist", { name: /Sections de la mémoire de l'univers/i }),
+    ).toBeInTheDocument();
+
+    // 2. Full scrollable Bible .md reading + "Lire en grand" Radix Dialog modal
+    const rulesParagraph = screen.getByText(/Aucun téléphone portable ni boussole ne fonctionne/i);
+    expect(rulesParagraph.className).toContain("max-h-80");
+    expect(rulesParagraph.className).toContain("overflow-y-auto");
+
+    const readLargeButtons = screen.getAllByRole("button", { name: /Lire en grand/i });
+    fireEvent.click(readLargeButtons[0]!);
+
+    const docDialog = await screen.findByRole("dialog");
+    expect(within(docDialog).getByText("histoire_et_regles.md")).toBeInTheDocument();
+    expect(
+      within(docDialog).getByText(/Les câbles coaxiaux vert-de-gris relient chaque secteur/i),
+    ).toBeInTheDocument();
+    fireEvent.click(within(docDialog).getByRole("button", { name: /Fermer la fiche de la Bible/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    // 3. Clickable character in "Personnages & lieux" opening full .md sheet + jump to visual ref card
+    const entitiesTab = screen.getByRole("tab", { name: /Personnages & lieux/i });
+    fireEvent.mouseDown(entitiesTab);
+    fireEvent.click(entitiesTab);
+
+    const marcEntityButton = await screen.findByRole("button", {
+      name: /Marc \(44 ans · Plombier\)/i,
+    });
+    fireEvent.click(marcEntityButton);
+
+    const charDialog = await screen.findByRole("dialog");
+    expect(
+      within(charDialog).getByText(/Veste de travail bleu pétrole usée, barbe courte poivre et sel/i),
+    ).toBeInTheDocument();
+
+    const jumpBtn = within(charDialog).getByRole("button", {
+      name: /Voir les visuels de référence/i,
+    });
+    fireEvent.click(jumpBtn);
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    const marcRefCard = container.querySelector('article[data-ref-id="REF_PERSO_Marc"]');
+    expect(marcRefCard).not.toBeNull();
+    expect(marcRefCard?.className).toContain("ring-[#F59E0B]");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });

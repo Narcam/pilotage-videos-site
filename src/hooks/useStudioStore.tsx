@@ -157,8 +157,10 @@ import {
 } from "../lib/companionClient";
 import {
   computeVideoReadiness,
-  snapshotToBibleSummary,
+  snapshotToBibleResponse,
   snapshotToEpisodeDetailResponse,
+  snapshotToEpisodeReferences,
+  snapshotToEpisodeStoryResponse,
   snapshotToEpisodesResponse,
   snapshotToFilmStateResponse,
   snapshotToProjectsResponse,
@@ -768,27 +770,41 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
         const projRes = snapshotToProjectsResponse(snapshot);
         setProjectsData(projRes);
-        const firstProj = projRes.projects[0]?.project_id ?? "";
+        const activeProj =
+          projRes.projects.find((p) => !p.archived) ?? projRes.projects[0] ?? null;
+        const firstProj = activeProj?.project_id ?? "";
         setSelectedProjectId(firstProj);
         setDraftUniverse(null);
         setAtelierExports(null);
-        setEpisodeStory(null);
-        setEpisodeReferences([]);
         setEpisodeReferenceVariants([]);
         setLastVoiceTest(null);
         if (!firstProj) {
           setEpisodesData(null);
           setEpisodeDetail(null);
+          setEpisodeStory(null);
+          setEpisodeReferences([]);
+          setFilmState(null);
           setBible(null);
           setAsyncState("empty");
           return;
         }
         const eps = snapshotToEpisodesResponse(snapshot, firstProj);
         setEpisodesData(eps);
-        const firstEp = eps?.episodes[0]?.episode_id ?? "";
+        const lockedEpId = activeProj?.lock?.episode_id;
+        const firstEp =
+          (lockedEpId &&
+            eps?.episodes.find((ep) => ep.episode_id === lockedEpId)?.episode_id) ||
+          eps?.episodes[0]?.episode_id ||
+          "";
         setSelectedEpisodeId(firstEp);
         setEpisodeDetail(
           firstEp ? snapshotToEpisodeDetailResponse(snapshot, firstProj, firstEp) : null,
+        );
+        setEpisodeStory(
+          firstEp ? snapshotToEpisodeStoryResponse(snapshot, firstProj, firstEp) : null,
+        );
+        setEpisodeReferences(
+          firstEp ? snapshotToEpisodeReferences(snapshot, firstProj, firstEp) : [],
         );
         setFilmState(
           firstEp ? snapshotToFilmStateResponse(snapshot, firstProj, firstEp) : null,
@@ -796,7 +812,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setClosureState(null);
         setLastBibleClosureResult(null);
         setLastRenderBlockedError(null);
-        setBible(snapshotToBibleSummary(snapshot, firstProj));
+        setBible(snapshotToBibleResponse(snapshot, firstProj));
         setAsyncState("ready");
       } catch (err) {
         if (err instanceof DriveAuthExpiredError) {
@@ -994,17 +1010,27 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       if (driveSnapshot) {
         setDraftUniverse(null);
         setAtelierExports(null);
-        setEpisodeStory(null);
-        setEpisodeReferences([]);
         setEpisodeReferenceVariants([]);
         setLastVoiceTest(null);
         const eps = snapshotToEpisodesResponse(driveSnapshot, projectId);
         setEpisodesData(eps);
-        setBible(snapshotToBibleSummary(driveSnapshot, projectId));
-        const firstEp = eps?.episodes[0]?.episode_id ?? "";
+        setBible(snapshotToBibleResponse(driveSnapshot, projectId));
+        const targetProject = projectsData?.projects.find((p) => p.project_id === projectId);
+        const lockedEpId = targetProject?.lock?.episode_id;
+        const firstEp =
+          (lockedEpId &&
+            eps?.episodes.find((ep) => ep.episode_id === lockedEpId)?.episode_id) ||
+          eps?.episodes[0]?.episode_id ||
+          "";
         setSelectedEpisodeId(firstEp);
         setEpisodeDetail(
           firstEp ? snapshotToEpisodeDetailResponse(driveSnapshot, projectId, firstEp) : null,
+        );
+        setEpisodeStory(
+          firstEp ? snapshotToEpisodeStoryResponse(driveSnapshot, projectId, firstEp) : null,
+        );
+        setEpisodeReferences(
+          firstEp ? snapshotToEpisodeReferences(driveSnapshot, projectId, firstEp) : [],
         );
         setFilmState(
           firstEp ? snapshotToFilmStateResponse(driveSnapshot, projectId, firstEp) : null,
@@ -1068,12 +1094,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodeDetail(
           snapshotToEpisodeDetailResponse(driveSnapshot, selectedProjectId, episodeId),
         );
+        setEpisodeStory(
+          snapshotToEpisodeStoryResponse(driveSnapshot, selectedProjectId, episodeId),
+        );
+        setEpisodeReferences(
+          snapshotToEpisodeReferences(driveSnapshot, selectedProjectId, episodeId),
+        );
         setFilmState(
           snapshotToFilmStateResponse(driveSnapshot, selectedProjectId, episodeId),
         );
         setClosureState(null);
-        setEpisodeStory(null);
-        setEpisodeReferences([]);
         setEpisodeReferenceVariants([]);
       }
     },
