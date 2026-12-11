@@ -1350,6 +1350,7 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
       {
         id: "Marc (44 ans · Plombier)",
         rel_path: "02_Personnages/Marc.md",
+        media_url: createCinemaPlaceholderSvg("Marc · Référence", "Personnage · fiche Bible", "#34D399"),
         ref_id: "REF_PERSO_Marc",
         content:
           "# Marc — Plombier (44 ans)\n\n## Apparence\nVeste de travail bleu pétrole usée, barbe courte poivre et sel, regard attentif.\n\n## Tempérament\nPragmatique, calme face à l'inexplicable, cherche d'abord comment fonctionnent les conduites et câbles du rivage.",
@@ -1357,6 +1358,7 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
       {
         id: "Claire (42 ans · Infirmière)",
         rel_path: "02_Personnages/Claire.md",
+        media_url: createCinemaPlaceholderSvg("Claire · Référence", "Personnage · fiche Bible", "#F59E0B"),
         ref_id: "REF_PERSO_Claire",
         content:
           "# Claire — Infirmière (42 ans)\n\n## Apparence\nManteau coupe-vent gris ardoise, gestes précis, sacoche médicale en toile.\n\n## Tempérament\nObserve l'état physique du groupe avant tout, garde son sang-froid par un humour sec.",
@@ -1364,6 +1366,7 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
       {
         id: "Hélène (46 ans · Boulangère)",
         rel_path: "02_Personnages/Helene.md",
+        media_url: createCinemaPlaceholderSvg("Helene · Référence", "Personnage · fiche Bible", "#F59E0B"),
         ref_id: "REF_PERSO_Helene",
         content:
           "# Hélène — Boulangère (46 ans)\n\n## Apparence\nPull en laine épaisse encore marqué d'une trace blanche de farine sur la manche.\n\n## Tempérament\nMémoire fine des sons et des habitudes quotidiennes, repère vite les anomalies acoustiques.",
@@ -1371,6 +1374,7 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
       {
         id: "Thomas (48 ans · Terrassier)",
         rel_path: "02_Personnages/Thomas.md",
+        media_url: createCinemaPlaceholderSvg("Thomas · Référence", "Personnage · fiche Bible", "#F59E0B"),
         ref_id: "REF_PERSO_Thomas",
         content:
           "# Thomas — Terrassier (48 ans)\n\n## Apparence\nCarrure massive, parka toile cirée sombre, bottes couvertes de mâchefer.\n\n## Tempérament\nLit le terrain et la composition du sol d'un coup d'œil.",
@@ -1378,6 +1382,7 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
       {
         id: "Catherine (47 ans · Cheffe de chantier)",
         rel_path: "02_Personnages/Catherine.md",
+        media_url: createCinemaPlaceholderSvg("Catherine · Référence", "Personnage · fiche Bible", "#F59E0B"),
         ref_id: "REF_PERSO_Catherine",
         content:
           "# Catherine — Cheffe de chantier (47 ans)\n\n## Apparence\nGilet matelassé sombre, carnet technique imperméable.\n\n## Tempérament\nStructure la progression du groupe et mesure les distances.",
@@ -1385,6 +1390,7 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
       {
         id: "Étienne (53 ans · Archiviste)",
         rel_path: "02_Personnages/Etienne.md",
+        media_url: createCinemaPlaceholderSvg("Etienne · Référence", "Personnage · fiche Bible", "#F59E0B"),
         ref_id: "REF_PERSO_Etienne",
         content:
           "# Étienne — Archiviste (53 ans)\n\n## Apparence\nLunettes rondes à monture d'écaille, manteau long beige grisé.\n\n## Tempérament\nDécrypte les marquages et numéros de série sur les isolateurs et relais.",
@@ -1394,6 +1400,7 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
       {
         id: "Plage de Galets Noirs",
         rel_path: "03_Lieux/PlageGaletsNoirs.md",
+        media_url: createLandscapePlaceholderSvg("Plage de Galets Noirs · Référence", "Decor · fiche Bible", "#38BDF8"),
         ref_id: "REF_DECOR_PlageGaletsNoirs",
         content:
           "# Plage de Galets Noirs\n\n## Description\nGrève de basalte noir luisant sous une brume immobile. Des câbles coaxiaux vert-de-gris et du verre cathodique affleurent entre les pierres.",
@@ -1401,6 +1408,7 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
       {
         id: "Rivage & Poteau d'amarrage",
         rel_path: "03_Lieux/RivagePoteauBrume.md",
+        media_url: createLandscapePlaceholderSvg("Rivage et Poteau · Référence", "Decor · fiche Bible", "#38BDF8"),
         ref_id: "REF_DECOR_RivagePoteauBrume",
         content:
           "# Rivage & Poteau d'amarrage\n\n## Description\nPoteau d'acier rongé par le sel marquant l'entrée d'une cuvette sans marée.",
@@ -1408,6 +1416,7 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
       {
         id: "Pente aux Isolateurs",
         rel_path: "03_Lieux/PenteIsolateurs.md",
+        media_url: createLandscapePlaceholderSvg("Pente aux Isolateurs · Référence", "Decor · fiche Bible", "#38BDF8"),
         ref_id: "REF_DECOR_PenteIsolateurs",
         content:
           "# Pente aux Isolateurs\n\n## Description\nMontée de mâchefer jalonnée d'isolateurs en porcelaine fêlée menant vers les hauteurs brumeuses.",

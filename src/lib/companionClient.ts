@@ -803,7 +803,7 @@ export function listEpisodeReferences(
 }
 
 export interface GenerateEpisodeReferencePayload {
-  ref_type: "PERSO" | "DECOR";
+  ref_type: "PERSO" | "DECOR" | "AUTRE";
   name?: string;
   ref_id?: string;
   description_fr?: string;

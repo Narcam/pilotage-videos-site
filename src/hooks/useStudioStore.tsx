@@ -2162,8 +2162,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         const nextVer = (existing?.total_versions ?? 0) + 1;
         const imgUrl = createCinemaPlaceholderSvg(
           `${cleanName || refId} · Essai ${nextVer}`,
-          input.description_fr || (input.ref_type === "PERSO" ? "Personnage" : "Décor"),
-          input.ref_type === "PERSO" ? "#F59E0B" : "#38BDF8",
+          input.description_fr ||
+            (input.ref_type === "PERSO" ? "Personnage" : input.ref_type === "AUTRE" ? "Autre" : "Décor"),
+          input.ref_type === "PERSO" ? "#F59E0B" : input.ref_type === "AUTRE" ? "#A78BFA" : "#38BDF8",
         );
         const verEntry = {
           version: nextVer,

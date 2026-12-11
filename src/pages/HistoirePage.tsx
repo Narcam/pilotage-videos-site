@@ -23,12 +23,20 @@ import {
 } from "../components/histoire/StoryDocumentsPanel";
 import { VoiceTestPanel } from "../components/histoire/VoiceTestPanel";
 import { useStudioStore } from "../hooks/useStudioStore";
+import { resolveCompanionMediaUrl } from "../lib/companionClient";
 
 interface BibleReaderModalState {
   title: string;
   subtitle: string;
   content: string;
   refId?: string | null;
+  mediaUrl?: string | null;
+  entityName?: string;
+  refType?: "PERSO" | "DECOR";
+}
+
+function entityDisplayName(id: string): string {
+  return id.replace(/\s*\(.*$/, "").trim() || id;
 }
 
 function mirrorStatusBadge(status: string): { label: string; style: string } {
@@ -51,6 +59,7 @@ export function HistoirePage() {
     episodesMeta,
     episodeDetail,
     episodeReferences,
+    isFixture,
     bible,
     draftUniverse,
     validatedDraftBanner,
@@ -62,6 +71,11 @@ export function HistoirePage() {
   const [isBibleCollapsed, setBibleCollapsed] = useState(false);
   const [activeReaderModal, setActiveReaderModal] = useState<BibleReaderModalState | null>(null);
   const [highlightedRefId, setHighlightedRefId] = useState<string | null>(null);
+  const [refPrefill, setRefPrefill] = useState<{
+    refType: "PERSO" | "DECOR";
+    name: string;
+    nonce: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!highlightedRefId) {
@@ -105,23 +119,69 @@ export function HistoirePage() {
       ? activeReaderModal.refId
       : null;
 
-  const handleOpenEntityModal = (entity: {
-    id: string;
-    rel_path: string;
-    content?: string | null;
-    ref_id?: string | null;
-  }, categoryLabel: string) => {
+  const resolveEntityMedia = (raw: string | null | undefined): string | null => {
+    if (!raw) {
+      return null;
+    }
+    const isInline =
+      raw.startsWith("data:") || raw.startsWith("blob:") || /^https?:\/\//.test(raw);
+    if (isInline) {
+      return raw;
+    }
+    if (isFixture || connectionState !== "connected_pc" || !episodeDetail) {
+      return null;
+    }
+    return resolveCompanionMediaUrl(raw, selectedProject.project_id, episodeDetail.episode_id);
+  };
+
+  const handleOpenEntityModal = (
+    entity: {
+      id: string;
+      rel_path: string;
+      content?: string | null;
+      ref_id?: string | null;
+      media_url?: string | null;
+    },
+    categoryLabel: string,
+    refType: "PERSO" | "DECOR",
+  ) => {
+    const matchedRef = entity.ref_id
+      ? episodeReferences.find((item) => item.ref_id === entity.ref_id)
+      : undefined;
+    const mediaUrl =
+      resolveEntityMedia(entity.media_url) ??
+      resolveEntityMedia(matchedRef?.versions[matchedRef.active_index]?.media_url) ??
+      resolveEntityMedia(matchedRef?.media_url);
     setActiveReaderModal({
       title: entity.id,
       subtitle: `${categoryLabel} · ${entity.rel_path}`,
       content: entity.content?.trim() || "Fiche détaillée consultable sur le poste local.",
       refId: entity.ref_id ?? null,
+      mediaUrl,
+      entityName: entityDisplayName(entity.id),
+      refType,
     });
   };
 
   const handleJumpToVisualRef = (refId: string) => {
     setActiveReaderModal(null);
     setHighlightedRefId(refId);
+  };
+
+  const handleGenerateVisuals = () => {
+    if (!activeReaderModal) {
+      return;
+    }
+    if (modalMatchingRefId) {
+      handleJumpToVisualRef(modalMatchingRefId);
+      return;
+    }
+    setRefPrefill({
+      refType: activeReaderModal.refType ?? "PERSO",
+      name: activeReaderModal.entityName ?? activeReaderModal.title,
+      nonce: Date.now(),
+    });
+    setActiveReaderModal(null);
   };
 
   return (
@@ -334,7 +394,7 @@ export function HistoirePage() {
                             <li key={ch.id}>
                               <button
                                 type="button"
-                                onClick={() => handleOpenEntityModal(ch, "Personnage")}
+                                onClick={() => handleOpenEntityModal(ch, "Personnage", "PERSO")}
                                 className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
                               >
                                 <span className="truncate">{ch.id}</span>
@@ -358,7 +418,7 @@ export function HistoirePage() {
                             <li key={loc.id}>
                               <button
                                 type="button"
-                                onClick={() => handleOpenEntityModal(loc, "Lieu & décor")}
+                                onClick={() => handleOpenEntityModal(loc, "Lieu & décor", "DECOR")}
                                 className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
                               >
                                 <span className="truncate">{loc.id}</span>
@@ -491,6 +551,7 @@ export function HistoirePage() {
           <EpisodeReferencesPanel
             readOnly={isReadOnly}
             highlightedRefId={highlightedRefId}
+            prefill={refPrefill}
           />
           <VoiceTestPanel readOnly={isReadOnly} />
           <GeneratedReportsAccordion />
@@ -534,19 +595,26 @@ export function HistoirePage() {
               </Dialog.Close>
             </div>
 
-            <div className="max-h-[70vh] overflow-y-auto rounded-lg border border-[#2C2C34] bg-[#121212] p-4 text-sm leading-relaxed whitespace-pre-wrap text-[#F2F2F2]">
-              {activeReaderModal?.content}
+            <div className="max-h-[70vh] overflow-y-auto rounded-lg border border-[#2C2C34] bg-[#121212] p-4 text-sm leading-relaxed text-[#F2F2F2]">
+              {activeReaderModal?.mediaUrl && (
+                <img
+                  src={activeReaderModal.mediaUrl}
+                  alt={`Visuel canonique de ${activeReaderModal.entityName ?? activeReaderModal.title}`}
+                  className="mx-auto mb-4 block max-h-64 w-full max-w-full rounded-md border border-[#2C2C34] bg-[#0B0B0D] object-contain"
+                />
+              )}
+              <div className="whitespace-pre-wrap">{activeReaderModal?.content}</div>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {modalMatchingRefId && (
+              {activeReaderModal?.refType && episodeDetail && (
                 <button
                   type="button"
-                  onClick={() => handleJumpToVisualRef(modalMatchingRefId)}
+                  onClick={handleGenerateVisuals}
                   className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#F59E0B] px-3.5 text-xs font-bold text-[#121212] hover:bg-[#FBBF24] md:h-9 md:min-h-0 md:min-w-0"
                 >
                   <Eye className="h-4 w-4" aria-hidden="true" />
-                  <span>Voir les visuels de référence</span>
+                  <span>Voir / générer les visuels</span>
                 </button>
               )}
               <Dialog.Close asChild>

@@ -426,6 +426,8 @@ export const BibleSummaryResponseSchema = z.object({
       rel_path: z.string().min(1),
       content: z.string().nullable().optional(),
       ref_id: z.string().nullable().optional(),
+      image_rel_path: z.string().nullable().optional(),
+      media_url: z.string().nullable().optional(),
     }),
   ),
   locations: z.array(
@@ -434,6 +436,8 @@ export const BibleSummaryResponseSchema = z.object({
       rel_path: z.string().min(1),
       content: z.string().nullable().optional(),
       ref_id: z.string().nullable().optional(),
+      image_rel_path: z.string().nullable().optional(),
+      media_url: z.string().nullable().optional(),
     }),
   ),
   visual_refs: z.object({
@@ -830,7 +834,7 @@ export const CompileFrToEnResponseSchema = z.object({
 
 export const EpisodeReferenceSchema = z.object({
   ref_id: z.string().min(1),
-  ref_type: z.enum(["PERSO", "DECOR"]),
+  ref_type: z.enum(["PERSO", "DECOR", "AUTRE"]),
   rel_path: z.string().nullable(),
   media_url: z.string().nullable(),
   source: z.union([z.literal("bible"), z.literal("episode"), z.string()]).optional(),
@@ -1438,7 +1442,7 @@ export const RenderFinal409ErrorSchema = z.object({
 
 export const BibleCandidateRefSchema = z.object({
   ref_id: z.string().min(1),
-  ref_type: z.enum(["PERSO", "DECOR"]),
+  ref_type: z.enum(["PERSO", "DECOR", "AUTRE"]),
   rel_path: z.string().min(1),
   media_url: z.string(),
   validated: z.boolean(),

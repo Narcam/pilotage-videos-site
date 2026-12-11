@@ -353,8 +353,11 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     ).toBeInTheDocument();
 
     const jumpBtn = within(charDialog).getByRole("button", {
-      name: /Voir les visuels de référence/i,
+      name: /Voir \/ générer les visuels/i,
     });
+    const preview = within(charDialog).getByRole("img", { name: /Visuel canonique de Marc/i });
+    expect(preview.getAttribute("src") ?? "").toMatch(/^data:image\/svg\+xml/);
+    expect(preview.className).toContain("object-contain");
     fireEvent.click(jumpBtn);
 
     await waitFor(() => {
@@ -364,6 +367,58 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     const marcRefCard = container.querySelector('article[data-ref-id="REF_PERSO_Marc"]');
     expect(marcRefCard).not.toBeNull();
     expect(marcRefCard?.className).toContain("ring-[#F59E0B]");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("generates an Autre (objet, animal…) reference REF_AUTRE_ with zero network call", async () => {
+    const { container } = renderHistoireFixtureApp("/histoire");
+    await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
+
+    fireEvent.change(screen.getByLabelText(/Type d'élément/i), { target: { value: "autre" } });
+    expect(
+      screen.getByRole("option", { name: /Autre \(objet, animal…\)/i }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Nom$/i), { target: { value: "Lanterne de laiton" } });
+    fireEvent.change(screen.getByLabelText(/Description visuelle \(en français\)/i), {
+      target: { value: "Lanterne ancienne en laiton" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Générer une référence/i }));
+
+    const refLabel = await screen.findByText("REF_AUTRE_Lanterne_De_Laiton");
+    const card = refLabel.closest("article");
+    expect(card).not.toBeNull();
+    expect(within(card!).getByText("AUTRE")).toBeInTheDocument();
+    expect(within(card!).getByText("Essai 1 / 1")).toBeInTheDocument();
+
+    fireEvent.click(within(card!).getByRole("button", { name: /Valider cette référence/i }));
+    await waitFor(() => {
+      expect(
+        within(card!).getByRole("button", { name: /Proposée à la Bible en clôture/i }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    for (const el of container.querySelectorAll("img, video, audio")) {
+      expect(el.getAttribute("src") ?? "").not.toContain("127.0.0.1:5185");
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("prefills the visual references form when an entity has no reference card yet", async () => {
+    renderHistoireFixtureApp("/histoire");
+    await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
+
+    const entitiesTab = screen.getByRole("tab", { name: /Personnages & lieux/i });
+    fireEvent.mouseDown(entitiesTab);
+    fireEvent.click(entitiesTab);
+    fireEvent.click(await screen.findByRole("button", { name: /Thomas \(48 ans/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: /Voir \/ générer les visuels/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect((screen.getByLabelText(/^Nom$/i) as HTMLInputElement).value).toBe("Thomas");
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
