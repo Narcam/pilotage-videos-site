@@ -42,6 +42,10 @@ export function MediaImagePreview({
   const [hasError, setHasError] = useState(false);
   const resolvedSrc = sanitizeMediaSrc(objectUrl ?? src, fixtureMode);
 
+  useEffect(() => {
+    setHasError(false);
+  }, [resolvedSrc]);
+
   if (!resolvedSrc || hasError) {
     return (
       <div
@@ -57,6 +61,7 @@ export function MediaImagePreview({
 
   return (
     <img
+      key={resolvedSrc}
       src={resolvedSrc}
       alt={alt}
       onError={() => setHasError(true)}

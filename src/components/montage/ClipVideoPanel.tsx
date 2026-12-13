@@ -19,6 +19,7 @@ import type { EpisodePlan, FlowCardResponse } from "../../contracts/companionSch
 import { useStudioStore } from "../../hooks/useStudioStore";
 import {
   CompanionHttpError,
+  resolveClipKeyframeMediaUrl,
   resolveCompanionMediaUrl,
   type KenBurnsMotion,
 } from "../../lib/companionClient";
@@ -226,10 +227,10 @@ export function ClipVideoPanel({
     rushSlot?.active_version,
   ]);
 
-  const keyframeSource = isFixture
-    ? plan.keyframe_media_url
-    : plan.keyframe_media_url ?? plan.keyframe_rel_path;
-  const keyframeSrc = resolveCompanionMediaUrl(keyframeSource, projectId, episodeId);
+  const keyframeSrc = resolveClipKeyframeMediaUrl(plan, projectId, episodeId, {
+    isFixture,
+    canLoadCompanionMedia: true,
+  });
 
   const flowRushSrc = canLoadCompanionMedia
     ? resolveCompanionMediaUrl(

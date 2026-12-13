@@ -416,6 +416,7 @@ export const EpisodeDetailResponseSchema = z.object({
   plans: z.array(EpisodePlanSchema),
   story_documents: z.record(z.string(), z.lazy(() => StoryDocumentEntrySchema)).optional(),
   references: z.array(z.lazy(() => EpisodeReferenceSchema)).optional(),
+  casting_voix: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const BibleEntitySchema = z.object({
