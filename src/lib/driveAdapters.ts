@@ -56,6 +56,7 @@ function mapSnapshotPlan(p: SnapshotPlanInput): EpisodePlan {
     prompt_image_en: p.prompt_image_en ?? null,
     prompt_video_en: p.prompt_video_en ?? null,
     personnages_presents: p.personnages_presents ?? [],
+    variantes_personnages: p.variantes_personnages ?? [],
     personnage: p.personnage ?? null,
     decor_id: p.decor_id ?? null,
     elements_presents: p.elements_presents ?? [],

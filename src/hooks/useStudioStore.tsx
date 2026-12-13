@@ -3161,6 +3161,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             description_visuelle: desc,
             description_fr: desc,
             personnages_presents: [],
+            variantes_personnages: [],
             personnage: null,
             decor_id: payload.decor_id ?? null,
             dialogue: "",
@@ -3358,6 +3359,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           description_visuelle: desc,
           description_fr: desc,
           personnages_presents: payload.personnage ? [payload.personnage] : [],
+          variantes_personnages: [],
           personnage: payload.personnage ?? null,
           decor_id: null,
           dialogue,
@@ -3511,6 +3513,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             prompt_video_en:
               payload.prompt_video_en !== undefined ? payload.prompt_video_en : p.prompt_video_en,
             personnage: nextPerso,
+            variantes_personnages:
+              payload.variantes_personnages !== undefined
+                ? payload.variantes_personnages
+                : (p.variantes_personnages ?? []),
             dialogue: nextDialogue,
             emotion_vocale: nextEmo,
             dialogues: nextDialogues,

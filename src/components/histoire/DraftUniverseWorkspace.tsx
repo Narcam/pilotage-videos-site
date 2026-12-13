@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ImagePlus,
+  Loader2,
   Save,
   Sparkles,
   Trash2,
@@ -320,6 +321,7 @@ export function DraftUniverseWorkspace({
 
       <section
         aria-label="Moodboard de l'univers"
+        aria-busy={isGenerating}
         className="rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -364,8 +366,12 @@ export function DraftUniverseWorkspace({
                 onClick={() => void handleGenerateMoodboard()}
                 className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-3 text-xs font-bold text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#2C2C34] disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
               >
-                <ImagePlus className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
-                <span>{isGenerating ? "Génération..." : "Générer un essai visuel"}</span>
+                {isGenerating ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#F59E0B]" aria-hidden="true" />
+                ) : (
+                  <ImagePlus className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
+                )}
+                <span>{isGenerating ? "Génération en cours…" : "Générer un essai visuel"}</span>
               </button>
             )}
           </div>
@@ -457,7 +463,7 @@ export function DraftUniverseWorkspace({
 
           {feedback && (
             <p
-              role="status"
+              role={feedback.kind === "error" ? "alert" : "status"}
               className={`text-xs font-semibold ${
                 feedback.kind === "error" ? "text-[#FB7185]" : "text-[#34D399]"
               }`}

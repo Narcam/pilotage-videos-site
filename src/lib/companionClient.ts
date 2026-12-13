@@ -1095,6 +1095,7 @@ export interface UpdateClipPayload {
   prompt_video_en?: string | null;
   personnage?: string | null;
   personnages_presents?: string[];
+  variantes_personnages?: string[];
   decor_id?: string | null;
   dialogue?: string;
   emotion_vocale?: string | null;

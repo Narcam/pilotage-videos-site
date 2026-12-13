@@ -691,6 +691,7 @@ function buildFixturePlans(): EpisodePlan[] {
       prompt_image_en: null,
       prompt_video_en: null,
       personnages_presents: raw.speaker ? [raw.speaker] : [],
+      variantes_personnages: [],
       personnage: raw.speaker ?? null,
       decor_id: null,
       dialogue: dialogueText,

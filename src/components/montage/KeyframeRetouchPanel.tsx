@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Wand2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Loader2, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type {
   EpisodeReference,
@@ -8,6 +8,7 @@ import type {
 interface KeyframeRetouchPanelProps {
   hasKeyframe: boolean;
   disabled: boolean;
+  isRetouching?: boolean;
   episodeReferences: EpisodeReference[];
   episodeVariants: EpisodeReferenceVariant[];
   onRetouch: (payload: {
@@ -21,11 +22,13 @@ interface SelectableRefItem {
   relPath: string;
   label: string;
   badge: string;
+  badgeClass: string;
 }
 
 export function KeyframeRetouchPanel({
   hasKeyframe,
   disabled,
+  isRetouching = false,
   episodeReferences,
   episodeVariants,
   onRetouch,
@@ -34,7 +37,9 @@ export function KeyframeRetouchPanel({
   const [instructionFr, setInstructionFr] = useState("");
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [preserveComposition, setPreserveComposition] = useState(true);
+  const [localRetouching, setLocalRetouching] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const busy = Boolean(isRetouching || localRetouching);
 
   const selectableRefs = useMemo<SelectableRefItem[]>(() => {
     const seen = new Set<string>();
@@ -45,10 +50,16 @@ export function KeyframeRetouchPanel({
         continue;
       }
       seen.add(variant.rel_path);
+      const charLabel = variant.character_name
+        .replace(/^REF_PERSO_/i, "")
+        .replace(/_/g, " ")
+        .trim();
+      const varLabel = variant.variant.replace(/_/g, " ").trim();
       out.push({
         relPath: variant.rel_path,
-        label: `${variant.character_name} · ${variant.variant.replace(/_/g, " ")}`,
-        badge: "Variante épisode",
+        label: `${charLabel} · ${varLabel}`,
+        badge: "Variante",
+        badgeClass: "bg-[#38BDF8]/15 text-[#38BDF8]",
       });
     }
 
@@ -57,13 +68,54 @@ export function KeyframeRetouchPanel({
         continue;
       }
       seen.add(ref.rel_path);
+      const variantMatch = ref.ref_id.match(/^REF_PERSO_(.+?)__(.+)$/i);
+      if (variantMatch) {
+        const charLabel = variantMatch[1]!.replace(/_/g, " ").trim();
+        const varLabel = variantMatch[2]!.replace(/_/g, " ").trim();
+        out.push({
+          relPath: ref.rel_path,
+          label: `${charLabel} · ${varLabel}`,
+          badge: "Variante",
+          badgeClass: "bg-[#38BDF8]/15 text-[#38BDF8]",
+        });
+        continue;
+      }
+      if (ref.ref_type === "AUTRE" || /^REF_AUTRE_/i.test(ref.ref_id)) {
+        const cleanName = ref.ref_id
+          .replace(/^REF_AUTRE_/i, "")
+          .replace(/^REF\s+AUTRE\s+/i, "")
+          .replace(/_/g, " ")
+          .trim();
+        out.push({
+          relPath: ref.rel_path,
+          label: cleanName,
+          badge: "Autre",
+          badgeClass: "bg-[#A78BFA]/20 text-[#C4B5FD]",
+        });
+        continue;
+      }
+      if (ref.ref_type === "PERSO" || /^REF_PERSO_/i.test(ref.ref_id)) {
+        const cleanName = ref.ref_id
+          .replace(/^REF_PERSO_/i, "")
+          .replace(/_/g, " ")
+          .trim();
+        out.push({
+          relPath: ref.rel_path,
+          label: cleanName,
+          badge: "Personnage",
+          badgeClass: "bg-[#121212] text-[#A3A3AD]",
+        });
+        continue;
+      }
       const cleanName = ref.ref_id
-        .replace(/^REF_(PERSO|DECOR)_/i, "")
-        .replace(/_/g, " ");
+        .replace(/^REF_DECOR_/i, "")
+        .replace(/_/g, " ")
+        .trim();
       out.push({
         relPath: ref.rel_path,
         label: cleanName,
-        badge: ref.ref_type === "PERSO" ? "Personnage" : "Décor",
+        badge: "Décor",
+        badgeClass: "bg-[#121212] text-[#A3A3AD]",
       });
     }
 
@@ -91,16 +143,28 @@ export function KeyframeRetouchPanel({
       return;
     }
     setLocalError(null);
-    await onRetouch({
-      instruction_fr: trimmed,
-      reference_paths: selectedPaths,
-      preserve_composition: preserveComposition,
-    });
-    setInstructionFr("");
+    setLocalRetouching(true);
+    try {
+      await onRetouch({
+        instruction_fr: trimmed,
+        reference_paths: selectedPaths,
+        preserve_composition: preserveComposition,
+      });
+      setInstructionFr("");
+    } catch (err) {
+      setLocalError(
+        err instanceof Error ? err.message : "Impossible d'appliquer la retouche.",
+      );
+    } finally {
+      setLocalRetouching(false);
+    }
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] p-2.5">
+    <div
+      aria-busy={busy}
+      className="flex flex-col gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] p-2.5"
+    >
       <button
         type="button"
         aria-expanded={open}
@@ -161,7 +225,7 @@ export function KeyframeRetouchPanel({
                         />
                         <span>{refItem.label}</span>
                       </span>
-                      <span className="rounded bg-[#121212] px-1.5 py-0.5 text-[10px] text-[#A3A3AD]">
+                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${refItem.badgeClass}`}>
                         {refItem.badge}
                       </span>
                     </label>
@@ -189,12 +253,16 @@ export function KeyframeRetouchPanel({
 
           <button
             type="button"
-            disabled={disabled || !hasKeyframe}
+            disabled={disabled || busy || !hasKeyframe}
             onClick={() => void handleApply()}
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40 md:h-8 md:min-h-0"
           >
-            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Appliquer la retouche</span>
+            {busy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{busy ? "Retouche en cours…" : "Appliquer la retouche"}</span>
           </button>
         </div>
       )}

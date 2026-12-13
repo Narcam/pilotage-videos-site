@@ -8,6 +8,7 @@ import {
   Copy,
   FileText,
   Languages,
+  Loader2,
   Lock,
   Save,
   Sparkles,
@@ -257,7 +258,11 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
             les générateurs d'image ou de vidéo.
           </p>
 
-          <form onSubmit={(e) => void handleTranslate(e)} className="mt-3 flex flex-col gap-2.5">
+          <form
+            aria-busy={isTranslating}
+            onSubmit={(e) => void handleTranslate(e)}
+            className="mt-3 flex flex-col gap-2.5"
+          >
             <div className="flex flex-col gap-2 sm:flex-row">
               <label htmlFor="fr-en-input" className="sr-only">
                 Description visuelle en français
@@ -285,9 +290,12 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
               <button
                 type="submit"
                 disabled={isTranslating || !frInput.trim()}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md bg-[#38BDF8] px-3.5 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md bg-[#38BDF8] px-3.5 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
               >
-                {isTranslating ? "Traduction..." : "Traduire en anglais"}
+                {isTranslating && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                )}
+                <span>{isTranslating ? "Traduction en cours…" : "Traduire en anglais"}</span>
               </button>
             </div>
           </form>
