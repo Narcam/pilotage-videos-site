@@ -3,6 +3,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import {
   ChevronLeft,
   ChevronRight,
+  Loader2,
   Music,
   Plus,
   RefreshCw,
@@ -302,9 +303,12 @@ export function AudioTracksPanel({
                         : null
                   : null;
 
+                const isGeneratingTake = busyKey === `mus-gen-${seg.id}`;
+
                 return (
                   <article
                     key={seg.id}
+                    aria-busy={isGeneratingTake}
                     className="flex flex-col gap-3 rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -486,8 +490,16 @@ export function AudioTracksPanel({
                             }
                             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-8 md:min-h-0"
                           >
-                            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Générer une nouvelle prise</span>
+                            {isGeneratingTake ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            <span>
+                              {isGeneratingTake
+                                ? "Génération en cours…"
+                                : "Générer une nouvelle prise"}
+                            </span>
                           </button>
                           <button
                             type="button"

@@ -1,12 +1,14 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { AlertTriangle, Check, Edit3, Music, Plus, Sparkles, Volume2, X } from "lucide-react";
+import { AlertTriangle, Check, Edit3, ImagePlus, Loader2, Music, Plus, Sparkles, Volume2, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import type {
-  EpisodeDetailResponse,
-  EpisodePlan,
-  EpisodeScene,
+import {
+  SceneKeyframesBatch409ErrorSchema,
+  type EpisodeDetailResponse,
+  type EpisodePlan,
+  type EpisodeScene,
 } from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
+import { CompanionHttpError } from "../../lib/companionClient";
 import { WaveformTrack } from "./WaveformTrack";
 
 interface TimelinePanelProps {
@@ -41,8 +43,30 @@ export function TimelinePanel({
   onSelectPlan,
   onSelectAudioTrack,
 }: TimelinePanelProps) {
-  const { createSceneAction, updateSceneAction, createClipAction } = useStudioStore();
+  const {
+    createSceneAction,
+    updateSceneAction,
+    createClipAction,
+    runSceneMissingKeyframesBatch,
+    jobs,
+  } = useStudioStore();
   const [sceneFilter, setSceneFilter] = useState<string>("ALL");
+  const [launchingSceneId, setLaunchingSceneId] = useState<string | null>(null);
+  const [sceneBatchError, setSceneBatchError] = useState<{
+    sceneId: string;
+    message: string;
+  } | null>(null);
+
+  const activeKeyframesBatchJob = useMemo(
+    () =>
+      jobs.find(
+        (j) =>
+          j.action === "scene_keyframes_batch" &&
+          j.metadata?.episode_id === episodeDetail.episode_id &&
+          (j.status === "QUEUED" || j.status === "RUNNING"),
+      ) ?? null,
+    [episodeDetail.episode_id, jobs],
+  );
 
   // Modal + Scène
   const [newSceneOpen, setNewSceneOpen] = useState(false);
@@ -161,6 +185,31 @@ export function TimelinePanel({
     }
   };
 
+  const handleGenerateMissingKeyframes = async (sceneId: string) => {
+    if (readOnly || activeKeyframesBatchJob || launchingSceneId) {
+      return;
+    }
+    setLaunchingSceneId(sceneId);
+    setSceneBatchError(null);
+    try {
+      await runSceneMissingKeyframesBatch(sceneId);
+    } catch (err) {
+      let msg =
+        err instanceof Error && err.message.trim()
+          ? err.message
+          : "Impossible de lancer la génération des images clés manquantes.";
+      if (err instanceof CompanionHttpError && err.details) {
+        const parsed = SceneKeyframesBatch409ErrorSchema.safeParse(err.details);
+        if (parsed.success && parsed.data.message.trim()) {
+          msg = parsed.data.message;
+        }
+      }
+      setSceneBatchError({ sceneId, message: msg });
+    } finally {
+      setLaunchingSceneId(null);
+    }
+  };
+
   const handleCreateClip = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (readOnly) {
@@ -255,10 +304,15 @@ export function TimelinePanel({
       <div className="flex min-w-0 flex-col gap-3">
         {visibleScenes.map((sc) => {
           const scenePlans = activePlans.filter((p) => p.scene_id === sc.scene_id);
+          const missingKeyframesCount = scenePlans.filter(
+            (p) => !p.is_cut && p.statut_sync.toUpperCase() !== "COUPE" && !p.has_keyframe,
+          ).length;
           const isEditing = editingSceneId === sc.scene_id;
+          const isLaunchingThisScene = launchingSceneId === sc.scene_id;
           return (
             <div
               key={sc.scene_id}
+              aria-busy={isLaunchingThisScene}
               className="min-w-0 max-w-full rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-3"
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -308,7 +362,27 @@ export function TimelinePanel({
                   </div>
                 )}
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {!readOnly && !isEditing && missingKeyframesCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={Boolean(activeKeyframesBatchJob) || launchingSceneId !== null}
+                      aria-label={`Générer les images clés manquantes (${missingKeyframesCount}) pour la scène ${sc.scene_id}`}
+                      onClick={() => void handleGenerateMissingKeyframes(sc.scene_id)}
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#F59E0B] bg-[#121212] px-2.5 text-xs font-bold text-[#F59E0B] hover:bg-[#24242A] disabled:opacity-50 md:h-7 md:min-h-0 md:min-w-0"
+                    >
+                      {isLaunchingThisScene ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {isLaunchingThisScene
+                          ? "Génération en cours…"
+                          : `Générer les images clés manquantes (${missingKeyframesCount})`}
+                      </span>
+                    </button>
+                  )}
                   <span className="text-xs text-[#949494]">
                     {scenePlans.length} clip{scenePlans.length > 1 ? "s" : ""}
                   </span>
@@ -328,6 +402,23 @@ export function TimelinePanel({
                   )}
                 </div>
               </div>
+
+              {sceneBatchError && sceneBatchError.sceneId === sc.scene_id && (
+                <div
+                  role="alert"
+                  className="mb-2 flex items-center justify-between gap-2 rounded border border-[#FB7185] bg-[#261318] px-2.5 py-1.5 text-xs text-[#FB7185]"
+                >
+                  <span className="font-semibold">{sceneBatchError.message}</span>
+                  <button
+                    type="button"
+                    aria-label="Fermer le message d'erreur"
+                    onClick={() => setSceneBatchError(null)}
+                    className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border border-[#FB7185]/60 px-1.5 text-[#FB7185] hover:bg-[#3A1B22] md:h-6 md:w-6 md:min-h-0 md:min-w-0"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
 
               <div className="flex max-w-full min-w-0 gap-2 overflow-x-auto pb-1">
                 {scenePlans.map((plan) => {

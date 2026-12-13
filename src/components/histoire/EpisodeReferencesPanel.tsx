@@ -3,12 +3,19 @@ import {
   ChevronLeft,
   ChevronRight,
   ImagePlus,
+  Loader2,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useStudioStore } from "../../hooks/useStudioStore";
-import { resolveCompanionMediaUrl } from "../../lib/companionClient";
+import {
+  appendCacheBustParam,
+  resolveCompanionMediaUrl,
+} from "../../lib/companionClient";
 import { MediaImagePreview } from "../MediaPreview";
+import { ImageLightboxDialog, type LightboxImageItem } from "../ui/ImageLightboxDialog";
+import { DeleteReferenceDialog, type DeleteReferenceTarget } from "./DeleteReferenceDialog";
 
 type RefKind = "PERSO" | "DECOR" | "AUTRE";
 
@@ -36,6 +43,7 @@ export function EpisodeReferencesPanel({
     episodeReferences,
     generateReference,
     updateReference,
+    deleteReference,
   } = useStudioStore();
 
   const [refType, setRefType] = useState<RefKind>("PERSO");
@@ -43,6 +51,16 @@ export function EpisodeReferencesPanel({
   const [descriptionFr, setDescriptionFr] = useState("");
   const [isGenerating, setGenerating] = useState(false);
   const [busyRefId, setBusyRefId] = useState<string | null>(null);
+  const [generatingRefId, setGeneratingRefId] = useState<string | null>(null);
+  const [refRefreshNonces, setRefRefreshNonces] = useState<Record<string, number>>({});
+  const [isDeleting, setDeleting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteReferenceTarget | null>(null);
+  const [lightboxState, setLightboxState] = useState<{
+    title: string;
+    subtitle: string;
+    items: LightboxImageItem[];
+    initialIndex: number;
+  } | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
 
   useEffect(() => {
@@ -86,11 +104,15 @@ export function EpisodeReferencesPanel({
     setGenerating(true);
     setErrorText(null);
     try {
-      await generateReference({
+      const created = await generateReference({
         ref_type: refType,
         name: cleanName,
         description_fr: descriptionFr.trim() || cleanName,
       });
+      setRefRefreshNonces((prev) => ({
+        ...prev,
+        [created.ref_id]: (prev[created.ref_id] ?? 0) + 1,
+      }));
       setRefName("");
       setDescriptionFr("");
     } catch (err) {
@@ -111,6 +133,10 @@ export function EpisodeReferencesPanel({
     setErrorText(null);
     try {
       await updateReference(refId, { active_index: nextIndex });
+      setRefRefreshNonces((prev) => ({
+        ...prev,
+        [refId]: (prev[refId] ?? 0) + 1,
+      }));
     } catch (err) {
       setErrorText(
         err instanceof Error ? err.message : "Impossible de changer d'essai visuel.",
@@ -136,6 +162,7 @@ export function EpisodeReferencesPanel({
 
   const handleRegenerate = async (refId: string, refKind: RefKind) => {
     setBusyRefId(refId);
+    setGeneratingRefId(refId);
     setErrorText(null);
     try {
       await generateReference({
@@ -143,11 +170,38 @@ export function EpisodeReferencesPanel({
         ref_id: refId,
         description_fr: descriptionFr.trim() || undefined,
       });
+      setRefRefreshNonces((prev) => ({
+        ...prev,
+        [refId]: (prev[refId] ?? 0) + 1,
+      }));
     } catch (err) {
       setErrorText(
         err instanceof Error ? err.message : "Impossible de créer un nouvel essai.",
       );
     } finally {
+      setBusyRefId(null);
+      setGeneratingRefId(null);
+    }
+  };
+
+  const handleConfirmDelete = async (versionIndex?: number) => {
+    if (!deleteTarget) {
+      return;
+    }
+    setDeleting(true);
+    setBusyRefId(deleteTarget.refId);
+    setErrorText(null);
+    try {
+      await deleteReference(deleteTarget.refId, versionIndex);
+      setDeleteTarget(null);
+    } catch (err) {
+      setErrorText(
+        err instanceof Error
+          ? err.message
+          : "Impossible de déplacer cette référence dans la Corbeille.",
+      );
+    } finally {
+      setDeleting(false);
       setBusyRefId(null);
     }
   };
@@ -175,6 +229,7 @@ export function EpisodeReferencesPanel({
 
       {!readOnly && (
         <form
+          aria-busy={isGenerating}
           onSubmit={(e) => void handleCreateReference(e)}
           className="mt-4 grid gap-3 rounded-lg border border-[#2C2C34] bg-[#121212] p-4 sm:grid-cols-[160px_200px_minmax(0,1fr)_auto]"
         >
@@ -232,8 +287,12 @@ export function EpisodeReferencesPanel({
               disabled={isGenerating}
               className="inline-flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-1.5 rounded-md bg-[#F59E0B] px-3.5 text-xs font-bold text-[#121212] hover:bg-[#FBBF24] disabled:opacity-50 sm:w-auto md:h-9 md:min-h-0 md:min-w-0"
             >
-              <ImagePlus className="h-4 w-4" aria-hidden="true" />
-              <span>{isGenerating ? "Génération..." : "Générer une référence"}</span>
+              {isGenerating ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ImagePlus className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{isGenerating ? "Génération en cours…" : "Générer une référence"}</span>
             </button>
           </div>
         </form>
@@ -269,8 +328,24 @@ export function EpisodeReferencesPanel({
             const total = rawTotal > 0 ? rawTotal : hasImage ? 1 : 0;
             const activeIdx =
               total > 0 ? Math.max(0, Math.min(ref.active_index, total - 1)) : 0;
-            const isBibleRef = ref.source === "bible";
-            const isValidatedBible = Boolean(ref.validated || isBibleRef);
+            const nonce = refRefreshNonces[ref.ref_id] ?? 0;
+            const cacheToken =
+              nonce > 0 ? `v${activeVer?.version ?? ref.active_version ?? 0}-i${activeIdx}-r${nonce}` : "";
+            const displayUrl =
+              resolvedUrl && cacheToken ? appendCacheBustParam(resolvedUrl, cacheToken) : resolvedUrl;
+
+            const hasPerTrialProvenance =
+              activeVer?.is_bible_canonical !== undefined || activeVer?.source !== undefined;
+            const isCurrentTrialBible = hasPerTrialProvenance
+              ? activeVer?.is_bible_canonical === true || activeVer?.source === "bible"
+              : ref.active_is_bible_canonical === true ||
+                (ref.active_is_bible_canonical === undefined && ref.source === "bible");
+            const hasBibleCanonical =
+              ref.has_bible_canonical === true ||
+              ref.versions.some((v) => v.is_bible_canonical === true || v.source === "bible") ||
+              isCurrentTrialBible;
+            const isValidatedBadge = Boolean(isCurrentTrialBible || ref.validated);
+            const isCardGenerating = generatingRefId === ref.ref_id;
             const displayLabel = ref.ref_id
               .replace(/^REF_PERSO_/, "")
               .replace(/^REF_DECOR_/, "")
@@ -278,16 +353,36 @@ export function EpisodeReferencesPanel({
               .replace(/_/g, " ");
 
             const isHighlighted = highlightedRefId === ref.ref_id;
+            const projectId = selectedProject?.project_id ?? episodeDetail.project_id;
+            const lightboxItems: LightboxImageItem[] =
+              ref.versions.length > 0
+                ? ref.versions.map((ver, idx) => ({
+                    src: resolveCompanionMediaUrl(
+                      ver.media_url ?? ver.rel_path,
+                      projectId,
+                      episodeDetail.episode_id,
+                    ),
+                    alt: `Référence ${displayLabel} — ${ver.label || `Essai ${idx + 1}`}`,
+                    label: ver.label || `Essai ${idx + 1}`,
+                  }))
+                : [
+                    {
+                      src: resolvedUrl,
+                      alt: `Référence ${displayLabel}`,
+                      label: "Essai 1",
+                    },
+                  ];
 
             return (
               <article
                 key={ref.ref_id}
                 data-ref-id={ref.ref_id}
+                aria-busy={isCardGenerating}
                 tabIndex={-1}
                 className={`flex flex-col gap-3 rounded-lg border bg-[#121212] p-3.5 transition-shadow ${
                   isHighlighted
                     ? "border-[#F59E0B] ring-2 ring-[#F59E0B]"
-                    : isBibleRef
+                    : isCurrentTrialBible
                       ? "border-[#34D399]"
                       : "border-[#2C2C34]"
                 }`}
@@ -306,24 +401,37 @@ export function EpisodeReferencesPanel({
                     <p className="truncate text-[11px] text-[#949494]">{ref.ref_id}</p>
                   </div>
 
-                  {isValidatedBible && (
+                  {isValidatedBadge && (
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#34D399] px-2.5 py-0.5 text-[11px] font-bold text-[#121212]">
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
-                        {isBibleRef ? "Validée dans la Bible" : "Validée"}
+                        {isCurrentTrialBible ? "Validée dans la Bible" : "Validée"}
                       </span>
                     </span>
                   )}
                 </div>
 
-                <div className="max-h-56 overflow-hidden rounded-lg">
+                <button
+                  type="button"
+                  aria-label={`Agrandir l'image de ${displayLabel}`}
+                  onClick={() =>
+                    setLightboxState({
+                      title: displayLabel,
+                      subtitle: `${REF_KIND_LABEL[ref.ref_type]} · ${ref.ref_id}`,
+                      items: lightboxItems,
+                      initialIndex: activeIdx,
+                    })
+                  }
+                  className="block max-h-56 w-full overflow-hidden rounded-lg border border-transparent text-left transition-colors hover:border-[#F59E0B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+                >
                   <MediaImagePreview
-                    src={resolvedUrl}
+                    key={`${ref.ref_id}-v${activeVer?.version ?? 0}-i${activeIdx}-r${nonce}`}
+                    src={displayUrl}
                     alt={`Référence ${displayLabel}`}
                     aspectRatio={aspectRatio}
                     fallbackTitle={displayLabel}
                   />
-                </div>
+                </button>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-1">
@@ -359,37 +467,80 @@ export function EpisodeReferencesPanel({
                       type="button"
                       disabled={busyRefId === ref.ref_id}
                       onClick={() => void handleRegenerate(ref.ref_id, ref.ref_type)}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 md:h-7 md:min-h-0 md:min-w-0"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 md:h-7 md:min-h-0 md:min-w-0"
                     >
-                      Nouvel essai
+                      {isCardGenerating && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      )}
+                      <span>{isCardGenerating ? "Génération en cours…" : "Nouvel essai"}</span>
                     </button>
                   )}
                 </div>
 
-                {!readOnly && !isBibleRef && (
-                  <button
-                    type="button"
-                    disabled={busyRefId === ref.ref_id || !hasImage}
-                    onClick={() => void handleToggleValidate(ref.ref_id, ref.validated)}
-                    className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md px-3 text-xs font-bold disabled:opacity-50 md:h-8 md:min-h-0 md:min-w-0 ${
-                      ref.validated
-                        ? "border border-[#34D399] bg-[#13221D] text-[#34D399]"
-                        : "bg-[#38BDF8] text-[#121212] hover:opacity-90"
-                    }`}
-                  >
-                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                    <span>
-                      {ref.validated
-                        ? "Proposée à la Bible en clôture"
-                        : "Valider cette référence"}
-                    </span>
-                  </button>
+                {!readOnly && !isCurrentTrialBible && (
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      disabled={busyRefId === ref.ref_id || !hasImage}
+                      onClick={() => void handleToggleValidate(ref.ref_id, ref.validated)}
+                      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md px-3 text-xs font-bold disabled:opacity-50 md:h-8 md:min-h-0 md:min-w-0 ${
+                        ref.validated
+                          ? "border border-[#34D399] bg-[#13221D] text-[#34D399]"
+                          : "bg-[#38BDF8] text-[#121212] hover:opacity-90"
+                      }`}
+                    >
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {ref.validated
+                          ? "Proposée à la Bible en clôture"
+                          : "Valider cette référence"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Supprimer ${displayLabel}`}
+                      disabled={busyRefId === ref.ref_id || isDeleting}
+                      onClick={() =>
+                        setDeleteTarget({
+                          refId: ref.ref_id,
+                          displayLabel,
+                          activeIndex: activeIdx,
+                          totalVersions: total,
+                          trialOnly: hasBibleCanonical,
+                        })
+                      }
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md border border-[#FB7185]/60 bg-[#24171B] px-3 text-xs font-semibold text-[#FB7185] hover:bg-[#311B21] disabled:opacity-50 md:h-8 md:min-h-0 md:min-w-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Supprimer</span>
+                    </button>
+                  </div>
                 )}
               </article>
             );
           })}
         </div>
       )}
+
+      <ImageLightboxDialog
+        open={Boolean(lightboxState)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setLightboxState(null);
+          }
+        }}
+        title={lightboxState?.title ?? ""}
+        subtitle={lightboxState?.subtitle}
+        items={lightboxState?.items ?? []}
+        initialIndex={lightboxState?.initialIndex ?? 0}
+      />
+
+      <DeleteReferenceDialog
+        target={deleteTarget}
+        busy={isDeleting}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </section>
   );
 }

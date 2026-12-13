@@ -897,7 +897,9 @@ describe("Atelier Montage J5.5b (?fixture=1)", () => {
 
     // Create episode character state variant -> visible & Bible intact notice
     expect(screen.getByText(/Propre à cet épisode — la Bible reste intacte/i)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/^Personnage$/i), { target: { value: "Marc" } });
+    fireEvent.change(screen.getByLabelText(/^Personnage$/i), {
+      target: { value: "REF_PERSO_Marc" },
+    });
     fireEvent.change(screen.getByLabelText(/Nom de variante/i), {
       target: { value: "manteau_mouille" },
     });

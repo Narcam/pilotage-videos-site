@@ -135,7 +135,7 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     expect(container.textContent).not.toMatch(/powershell/i);
   });
 
-  it("supports official episode editing, R/O artefacts, Atelier import, REF_PERSO_ generation/validation, FR->EN & voice tests", async () => {
+  it("supports official episode editing, R/O artefacts, zero Atelier section, REF_PERSO_ generation/validation, FR->EN & voice tests", async () => {
     const { container } = renderHistoireFixtureApp("/histoire");
 
     // 4 editable .md tabs + read-only reports accordion collapsed by default
@@ -166,16 +166,11 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
       expect(screen.getByText("Enregistré")).toBeInTheDocument();
     });
 
-    // Atelier import with confirmation when script already exists
-    const importButtons = screen.getAllByRole("button", {
-      name: /Utiliser ce texte pour l'épisode/i,
-    });
-    fireEvent.click(importButtons[0]!);
-    expect(screen.getByText(/Un récit existe déjà pour cet épisode/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Confirmer l'import/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/Texte importé dans le récit de l'épisode/i)).toBeInTheDocument();
-    });
+    // DEC-07: legacy "Import depuis l'Atelier" section is completely removed
+    expect(
+      screen.queryByRole("button", { name: /Utiliser ce texte pour l'épisode/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Import depuis l'Atelier/i)).not.toBeInTheDocument();
 
     // Reference cards: Bible badge on REF_PERSO_Marc, Essai 1 / 1 (never 0 / 0) on REF_DECOR_PlageGaletsNoirs & direct validation
     const marcCard = screen.getByText("REF_PERSO_Marc").closest("article");
@@ -337,8 +332,8 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    // 3. Clickable character in "Personnages & lieux" opening full .md sheet + jump to visual ref card
-    const entitiesTab = screen.getByRole("tab", { name: /Personnages & lieux/i });
+    // 3. Clickable character in "Personnages, lieux & éléments" opening full .md sheet + jump to visual ref card
+    const entitiesTab = screen.getByRole("tab", { name: /Personnages, lieux & éléments/i });
     fireEvent.mouseDown(entitiesTab);
     fireEvent.click(entitiesTab);
 
@@ -408,7 +403,7 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     renderHistoireFixtureApp("/histoire");
     await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
 
-    const entitiesTab = screen.getByRole("tab", { name: /Personnages & lieux/i });
+    const entitiesTab = screen.getByRole("tab", { name: /Personnages, lieux & éléments/i });
     fireEvent.mouseDown(entitiesTab);
     fireEvent.click(entitiesTab);
     fireEvent.click(await screen.findByRole("button", { name: /Thomas \(48 ans/i }));
