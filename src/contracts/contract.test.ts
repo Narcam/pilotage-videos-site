@@ -6,6 +6,9 @@ import {
   ContractDumpSchema,
   EpisodeImportPreviewResponseSchema,
   EpisodeImportsListResponseSchema,
+  SceneKeyframesBatch409ErrorSchema,
+  SceneKeyframesBatchContractSchema,
+  SceneKeyframesBatchJobSchema,
   ensureZodJitless,
 } from "./companionSchemas";
 import fixtureDump from "./__fixtures__/companion_contract_dump.json";
@@ -43,10 +46,11 @@ const EXPECTED_CONTRACT_KEYS = [
   "cleanup_result",
   "clip_video_trim",
   "image_retouch",
+  "scene_keyframes_batch",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 32 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 33 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -169,6 +173,17 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsed.image_retouch.preserve_composition).toBe(true);
     expect(parsed.image_retouch.reference_paths.length).toBeGreaterThanOrEqual(1);
     expect(parsed.image_retouch.versions.total_versions).toBe(2);
+
+    // Lot 4 REX-PV-11 contract invariants
+    expect(parsed.scene_keyframes_batch.job.action).toBe("scene_keyframes_batch");
+    expect(parsed.scene_keyframes_batch.job.status).toBe("SUCCEEDED");
+    expect(parsed.scene_keyframes_batch.job.metadata.scene_id).toBe("SC01");
+    expect(parsed.scene_keyframes_batch.job.result?.completed).toBe(true);
+    expect(parsed.scene_keyframes_batch.job.result?.generated_count).toBeGreaterThanOrEqual(1);
+    expect(parsed.scene_keyframes_batch.conflict_409.error).toBe("conflict");
+    expect(parsed.scene_keyframes_batch.conflict_409.scene_id).toBe("SC01");
+    expect(parsed.scene_keyframes_batch.conflict_409.eligible_clip_codes).toEqual([]);
+    expect(parsed.scene_keyframes_batch.conflict_409.skipped_plan_ids.length).toBeGreaterThanOrEqual(1);
   });
 
   it("executes live python -m companion.contract_dump when Hub companion is present locally", () => {
@@ -261,5 +276,36 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
       },
     });
     expect(invalidPreview.success).toBe(false);
+  });
+
+  it("rejects malformed scene_keyframes_batch payloads via Zod schemas", () => {
+    ensureZodJitless();
+    const invalidContract = SceneKeyframesBatchContractSchema.safeParse({
+      job: {
+        ...fixtureDump.scene_keyframes_batch.job,
+        action: "wrong_action",
+      },
+      conflict_409: fixtureDump.scene_keyframes_batch.conflict_409,
+    });
+    expect(invalidContract.success).toBe(false);
+
+    const invalidJob = SceneKeyframesBatchJobSchema.safeParse({
+      ...fixtureDump.scene_keyframes_batch.job,
+      metadata: {
+        ...fixtureDump.scene_keyframes_batch.job.metadata,
+        target_count: -1,
+      },
+    });
+    expect(invalidJob.success).toBe(false);
+
+    const invalid409 = SceneKeyframesBatch409ErrorSchema.safeParse({
+      error: "conflict",
+      message: "Aucune image clé manquante",
+      scene_id: "",
+      eligible_clip_codes: [],
+      skipped_plan_ids: [],
+      skipped_reasons: {},
+    });
+    expect(invalid409.success).toBe(false);
   });
 });

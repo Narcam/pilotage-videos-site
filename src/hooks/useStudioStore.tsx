@@ -113,6 +113,7 @@ import {
   runClipLipsync as apiRunClipLipsync,
   runEpisodeLipsyncBatch as apiRunEpisodeLipsyncBatch,
   saveEpisodeStory as apiSaveEpisodeStory,
+  startSceneMissingKeyframesBatch as apiStartSceneMissingKeyframesBatch,
   selectClipLipsyncVersion as apiSelectClipLipsyncVersion,
   selectClipRushVersion as apiSelectClipRushVersion,
   selectKeyframeVersion as apiSelectKeyframeVersion,
@@ -153,6 +154,7 @@ import {
   type RetouchClipKeyframePayload,
   type RunClipLipsyncPayload,
   type RunEpisodeLipsyncBatchPayload,
+  type StartSceneMissingKeyframesBatchPayload,
   type TrimClipVideoPayload,
   type UpdateClipPayload,
   type UpdateDraftUniversePayload,
@@ -265,6 +267,8 @@ function defaultFailedJobMessageFr(action?: string): string {
       return "La génération de l'aperçu vidéo a échoué.";
     case "render_final":
       return "L'assemblage du film final a échoué.";
+    case "scene_keyframes_batch":
+      return "La génération des images clés de la scène a échoué sur votre poste local.";
     default:
       return "Une tâche de fabrication a échoué sur votre poste local.";
   }
@@ -454,6 +458,10 @@ export interface StudioStoreValue {
   renderClipKenBurnsAction: (clipId: string, payload?: RenderClipKenBurnsPayload) => Promise<Job | null>;
   runClipLipsyncAction: (clipId: string, payload?: RunClipLipsyncPayload) => Promise<Job | null>;
   runEpisodeLipsyncBatchAction: (payload?: RunEpisodeLipsyncBatchPayload) => Promise<Job | null>;
+  runSceneMissingKeyframesBatch: (
+    sceneId: string,
+    payload?: StartSceneMissingKeyframesBatchPayload,
+  ) => Promise<Job | null>;
   selectClipLipsyncVersionAction: (clipId: string, versionId: VersionSelectionInput) => Promise<void>;
   // J5b Film final, assemblage 409, clôture 3 issues, Corbeille Windows & réouverture Option A
   filmState: FilmStateResponse | null;
@@ -1170,40 +1178,6 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       timers.clear();
     };
   }, []);
-
-  const cancelActiveJob = useCallback(
-    async (jobId: string) => {
-      if (isFixture) {
-        const pendingTimer = fixtureJobTimersRef.current.get(jobId);
-        if (pendingTimer) {
-          clearTimeout(pendingTimer);
-          fixtureJobTimersRef.current.delete(jobId);
-        }
-        setJobsData((prev) => ({
-          jobs: prev.jobs.map((job) =>
-            job.job_id === jobId
-              ? {
-                  ...job,
-                  status: "CANCELLED",
-                  cancellable: false,
-                  resumable: true,
-                  finished_at: new Date().toISOString(),
-                  lines: [...job.lines, "Annulation demandée par l'utilisateur."],
-                }
-              : job,
-          ),
-        }));
-        return;
-      }
-      if (connectionState !== "connected_pc") {
-        return;
-      }
-      await apiCancelJob(jobId);
-      const fresh = await fetchJobs();
-      setJobsData(fresh);
-    },
-    [connectionState, isFixture],
-  );
 
   const saveDriveFolder = useCallback((rawInput: string) => {
     const parsed = parseDriveFolderInput(rawInput);
@@ -2925,6 +2899,41 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     }
   }, [selectedEpisodeId, selectedProjectId]);
 
+  const cancelActiveJob = useCallback(
+    async (jobId: string) => {
+      if (isFixture) {
+        const pendingTimer = fixtureJobTimersRef.current.get(jobId);
+        if (pendingTimer) {
+          clearTimeout(pendingTimer);
+          fixtureJobTimersRef.current.delete(jobId);
+        }
+        setJobsData((prev) => ({
+          jobs: prev.jobs.map((job) =>
+            job.job_id === jobId
+              ? {
+                  ...job,
+                  status: "CANCELLED",
+                  cancellable: false,
+                  resumable: true,
+                  finished_at: new Date().toISOString(),
+                  lines: [...job.lines, "Annulation demandée par l'utilisateur."],
+                }
+              : job,
+          ),
+        }));
+        return;
+      }
+      if (connectionState !== "connected_pc") {
+        return;
+      }
+      await apiCancelJob(jobId);
+      const fresh = await fetchJobs();
+      setJobsData(fresh);
+      void refreshDetailFromPc();
+    },
+    [connectionState, isFixture, refreshDetailFromPc],
+  );
+
   const activeJobsKey = jobsData.jobs
     .filter((j) => j.status === "QUEUED" || j.status === "RUNNING")
     .map((j) => j.job_id)
@@ -2939,6 +2948,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       "lipsync_local",
       "render_preview",
       "render_final",
+      "scene_keyframes_batch",
     ]);
     const interval = setInterval(() => {
       void fetchJobs()
@@ -5340,6 +5350,229 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     [episodeDetail, fixtureDetailsMap, isFixture, selectedEpisodeId, selectedProjectId],
   );
 
+  const runSceneMissingKeyframesBatch = useCallback(
+    async (
+      sceneId: string,
+      payload: StartSceneMissingKeyframesBatchPayload = {},
+    ): Promise<Job | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      const normalizedSceneId = sceneId.trim().toUpperCase();
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const existingActive = jobsData.jobs.find(
+          (j) =>
+            j.action === "scene_keyframes_batch" &&
+            j.metadata?.episode_id === selectedEpisodeId &&
+            (j.status === "QUEUED" || j.status === "RUNNING"),
+        );
+        if (existingActive) {
+          const msg = `Un lot de génération d'images clés est déjà en cours sur cet épisode (${existingActive.job_id}).`;
+          throw new CompanionHttpError(409, msg, "conflict", {
+            error: "conflict",
+            message: msg,
+            active_job_id: existingActive.job_id,
+            scene_id: normalizedSceneId,
+            eligible_clip_codes: [],
+            skipped_plan_ids: [],
+            skipped_reasons: {},
+          });
+        }
+
+        const targets: EpisodePlan[] = [];
+        const eligibleClipCodes: string[] = [];
+        const eligiblePlanIds: string[] = [];
+        const skippedPlanIds: string[] = [];
+        const skippedReasons: Record<string, string> = {};
+
+        for (const p of current.plans) {
+          if (p.scene_id.trim().toUpperCase() !== normalizedSceneId) {
+            continue;
+          }
+          if (p.is_cut || p.statut_sync.trim().toUpperCase() === "COUPE") {
+            skippedPlanIds.push(p.plan_id);
+            skippedReasons[p.clip_code] = "Clip coupé (exclu du montage).";
+            continue;
+          }
+          if (p.has_keyframe) {
+            skippedPlanIds.push(p.plan_id);
+            skippedReasons[p.clip_code] = "Image clé déjà présente.";
+            continue;
+          }
+          eligibleClipCodes.push(p.clip_code);
+          eligiblePlanIds.push(p.plan_id);
+          targets.push(p);
+        }
+
+        if (targets.length === 0) {
+          const errMsg = `Aucune image clé manquante sur la scène ${normalizedSceneId} : tous les clips actifs possèdent déjà une image clé.`;
+          throw new CompanionHttpError(409, errMsg, "conflict", {
+            error: "conflict",
+            message: errMsg,
+            scene_id: normalizedSceneId,
+            eligible_clip_codes: [],
+            skipped_plan_ids: skippedPlanIds,
+            skipped_reasons: skippedReasons,
+          });
+        }
+
+        const jobId = `job_fixture_kf_batch_${Date.now()}`;
+        trackedSessionJobIdsRef.current.add(jobId);
+        const now = new Date().toISOString();
+        const runningJob: Job = {
+          job_id: jobId,
+          action: "scene_keyframes_batch",
+          kind: "scene_keyframes_batch",
+          status: "RUNNING",
+          resumable: false,
+          cancellable: true,
+          exit_code: null,
+          created_at: now,
+          started_at: now,
+          finished_at: null,
+          lines: [
+            `Lot images clés (${normalizedSceneId}) : ${targets.length} clip(s) à générer (${eligibleClipCodes.join(", ")}), ${skippedPlanIds.length} ignoré(s).`,
+          ],
+          next_line: 1,
+          result: null,
+          error: null,
+          metadata: {
+            kind: "scene_keyframes_batch",
+            mode: "batch",
+            project_id: selectedProjectId,
+            episode_id: selectedEpisodeId,
+            scene_id: normalizedSceneId,
+            target_count: targets.length,
+            completed: 0,
+            total: targets.length,
+            current_clip_id: eligiblePlanIds[0] ?? null,
+            current_clip_code: eligibleClipCodes[0] ?? null,
+            skipped_count: skippedPlanIds.length,
+            eligible_clip_codes: eligibleClipCodes,
+            eligible_plan_ids: eligiblePlanIds,
+            skipped_plan_ids: skippedPlanIds,
+            skipped_reasons: skippedReasons,
+            progress_pct: 40,
+            stage_label: `Image clé 1/${targets.length} (${eligibleClipCodes[0] ?? ""})`,
+          },
+        };
+        setJobsData((prev) => ({ jobs: [runningJob, ...prev.jobs] }));
+
+        const targetIds = new Set(eligiblePlanIds);
+        const targetEpId = selectedEpisodeId;
+        const timer = setTimeout(() => {
+          fixtureJobTimersRef.current.delete(jobId);
+          setFixtureDetailsMap((prevMap) => {
+            const ep = prevMap[targetEpId] ?? current;
+            const nextPlans = ep.plans.map((p) => {
+              if (!targetIds.has(p.plan_id)) {
+                return p;
+              }
+              const slot = p.versions?.keyframe ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              };
+              const nextVer = slot.total_versions + 1;
+              const svgUrl = createCinemaPlaceholderSvg(
+                `${p.clip_code} · Essai ${nextVer}`,
+                p.scene_id,
+                nextVer % 2 === 0 ? "#38BDF8" : "#F59E0B",
+              );
+              const newEntry = {
+                version: nextVer,
+                label: `Essai ${nextVer}`,
+                filename: `v00${nextVer}_${p.plan_id}.png`,
+                rel_path: `_versions/keyframes/${p.plan_id}/v00${nextVer}.png`,
+                sha256: `fixture-kf-batch-${p.plan_id}-${nextVer}`,
+                size_bytes: 3600,
+                created_at: new Date().toISOString(),
+                metadata: { mock_ai: true, scene_id: normalizedSceneId },
+                media_url: svgUrl,
+              };
+              const nextVersions = [...slot.versions, newEntry];
+              return {
+                ...p,
+                has_keyframe: true,
+                keyframe_media_url: svgUrl,
+                stale_rush: p.has_flow_rush ? true : p.stale_rush,
+                versions: {
+                  ...p.versions,
+                  keyframe: {
+                    active_version: nextVer,
+                    active_index: nextVersions.length - 1,
+                    total_versions: nextVersions.length,
+                    sha256: newEntry.sha256,
+                    versions: nextVersions,
+                  },
+                  voice: p.versions?.voice ?? {
+                    active_version: 0,
+                    active_index: 0,
+                    total_versions: 0,
+                    versions: [],
+                  },
+                },
+              };
+            });
+            const updated: EpisodeDetailResponse = {
+              ...ep,
+              plans: nextPlans,
+            };
+            if (targetEpId === selectedEpisodeId) {
+              setEpisodeDetail(updated);
+            }
+            return { ...prevMap, [targetEpId]: updated };
+          });
+          setJobsData((prev) => ({
+            jobs: prev.jobs.map((j) =>
+              j.job_id === jobId
+                ? {
+                    ...j,
+                    status: "SUCCEEDED",
+                    cancellable: false,
+                    exit_code: 0,
+                    finished_at: new Date().toISOString(),
+                    metadata: {
+                      ...j.metadata,
+                      completed: targets.length,
+                      progress_pct: 100,
+                      stage_label: "Terminé",
+                      current_clip_id: null,
+                      current_clip_code: null,
+                    },
+                    lines: [
+                      ...j.lines,
+                      ...eligibleClipCodes.map(
+                        (code, i) => `Image clé générée pour ${code} (${eligiblePlanIds[i] ?? ""}).`,
+                      ),
+                    ],
+                  }
+                : j,
+            ),
+          }));
+        }, 120);
+        fixtureJobTimersRef.current.set(jobId, timer);
+        return runningJob;
+      }
+
+      const job = await apiStartSceneMissingKeyframesBatch(
+        selectedProjectId,
+        selectedEpisodeId,
+        normalizedSceneId,
+        payload,
+      );
+      trackedSessionJobIdsRef.current.add(job.job_id);
+      setJobsData((prev) => ({ jobs: [job, ...prev.jobs.filter((j) => j.job_id !== job.job_id)] }));
+      return job;
+    },
+    [episodeDetail, fixtureDetailsMap, isFixture, jobsData.jobs, selectedEpisodeId, selectedProjectId],
+  );
+
   const selectClipLipsyncVersionAction = useCallback(
     async (clipId: string, versionId: VersionSelectionInput): Promise<void> => {
       if (!selectedProjectId || !selectedEpisodeId) {
@@ -6823,6 +7056,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     renderClipKenBurnsAction,
     runClipLipsyncAction,
     runEpisodeLipsyncBatchAction,
+    runSceneMissingKeyframesBatch,
     selectClipLipsyncVersionAction,
     filmState,
     closureState,

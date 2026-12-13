@@ -549,6 +549,7 @@ export const ContractDumpSchema = z.object({
   cleanup_result: z.lazy(() => CleanupTempResponseSchema),
   clip_video_trim: z.lazy(() => ClipVideoTrimResponseSchema),
   image_retouch: z.lazy(() => ImageRetouchResponseSchema),
+  scene_keyframes_batch: z.lazy(() => SceneKeyframesBatchContractSchema),
 });
 
 export const CallCountersSchema = z.object({
@@ -1798,6 +1799,74 @@ export const CreateEpisodeReferenceVariantResponseSchema = EpisodeReferenceVaria
   variant_entry: EpisodeReferenceVariantSchema.optional(),
 });
 
+// --- Lot 4 (REX-PV-11): Génération en lot incrémental des images clés manquantes d'une scène ---
+
+export const SceneKeyframesBatchErrorItemSchema = z.object({
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  error: z.string().min(1),
+});
+
+export const SceneKeyframesBatchResultSchema = z.object({
+  cancelled: z.boolean().optional(),
+  completed: z.boolean(),
+  partial_failure: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  scene_id: z.string().min(1),
+  total: z.number().int().nonnegative(),
+  generated_count: z.number().int().nonnegative(),
+  failed_count: z.number().int().nonnegative(),
+  cancelled_count: z.number().int().nonnegative(),
+  generated_plan_ids: z.array(z.string()),
+  failed_plan_ids: z.array(z.string()),
+  cancelled_plan_ids: z.array(z.string()),
+  eligible_clip_codes: z.array(z.string()),
+  skipped_plan_ids: z.array(z.string()),
+  skipped_reasons: z.record(z.string(), z.string()),
+  items: z.array(RegenerateKeyframeResponseSchema),
+  errors: z.array(SceneKeyframesBatchErrorItemSchema),
+});
+
+export const SceneKeyframesBatchJobMetadataSchema = JobMetadataSchema.extend({
+  kind: z.literal("scene_keyframes_batch").optional(),
+  mode: z.literal("batch").optional(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  scene_id: z.string().min(1),
+  target_count: z.number().int().nonnegative(),
+  completed: z.number().int().nonnegative().optional(),
+  total: z.number().int().nonnegative().optional(),
+  current_clip_id: z.string().nullable().optional(),
+  current_clip_code: z.string().nullable().optional(),
+  skipped_count: z.number().int().nonnegative().optional(),
+  eligible_clip_codes: z.array(z.string()),
+  eligible_plan_ids: z.array(z.string()).optional(),
+  skipped_plan_ids: z.array(z.string()).optional(),
+  skipped_reasons: z.record(z.string(), z.string()).optional(),
+});
+
+export const SceneKeyframesBatchJobSchema = JobSchema.extend({
+  action: z.literal("scene_keyframes_batch"),
+  metadata: SceneKeyframesBatchJobMetadataSchema,
+  result: SceneKeyframesBatchResultSchema.nullable(),
+});
+
+export const SceneKeyframesBatch409ErrorSchema = z.object({
+  error: z.string().min(1),
+  message: z.string().min(1),
+  active_job_id: z.string().min(1).optional(),
+  scene_id: z.string().min(1),
+  eligible_clip_codes: z.array(z.string()),
+  skipped_plan_ids: z.array(z.string()),
+  skipped_reasons: z.record(z.string(), z.string()),
+});
+
+export const SceneKeyframesBatchContractSchema = z.object({
+  job: SceneKeyframesBatchJobSchema,
+  conflict_409: SceneKeyframesBatch409ErrorSchema,
+});
+
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type MirrorSync = z.infer<typeof MirrorSyncSchema>;
 export type PreflightResponse = z.infer<typeof PreflightResponseSchema>;
@@ -1913,3 +1982,9 @@ export type ImageRetouchResponse = z.infer<typeof ImageRetouchResponseSchema>;
 export type EpisodeReferenceVariant = z.infer<typeof EpisodeReferenceVariantSchema>;
 export type EpisodeReferenceVariantsListResponse = z.infer<typeof EpisodeReferenceVariantsListResponseSchema>;
 export type CreateEpisodeReferenceVariantResponse = z.infer<typeof CreateEpisodeReferenceVariantResponseSchema>;
+export type SceneKeyframesBatchErrorItem = z.infer<typeof SceneKeyframesBatchErrorItemSchema>;
+export type SceneKeyframesBatchResult = z.infer<typeof SceneKeyframesBatchResultSchema>;
+export type SceneKeyframesBatchJobMetadata = z.infer<typeof SceneKeyframesBatchJobMetadataSchema>;
+export type SceneKeyframesBatchJob = z.infer<typeof SceneKeyframesBatchJobSchema>;
+export type SceneKeyframesBatch409Error = z.infer<typeof SceneKeyframesBatch409ErrorSchema>;
+export type SceneKeyframesBatchContract = z.infer<typeof SceneKeyframesBatchContractSchema>;

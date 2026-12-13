@@ -151,6 +151,7 @@ describe("Vue Mobile drive.readonly (consultation_drive) — Parcours complet J6
       /Retirer ce bruitage/i,
       /Prise précédente/i,
       /Variante précédente/i,
+      /Générer les images clés manquantes/i,
     ];
     for (const pattern of forbiddenMontageButtons) {
       expect(screen.queryByRole("button", { name: pattern })).not.toBeInTheDocument();

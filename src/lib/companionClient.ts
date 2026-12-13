@@ -54,6 +54,7 @@ import {
   ReopenEpisodeResponseSchema,
   RestoreClipResponseSchema,
   SaveEpisodeStoryResponseSchema,
+  SceneKeyframesBatchJobSchema,
   SelectClipLipsyncVersionResponseSchema,
   SelectClipRushVersionResponseSchema,
   SelectKeyframeVersionResponseSchema,
@@ -120,6 +121,7 @@ import {
   type ReopenEpisodeResponse,
   type RestoreClipResponse,
   type SaveEpisodeStoryResponse,
+  type SceneKeyframesBatchJob,
   type SelectClipLipsyncVersionResponse,
   type SelectClipRushVersionResponse,
   type SelectKeyframeVersionResponse,
@@ -1867,6 +1869,33 @@ export function createEpisodeReferenceVariant(
   return requestCompanionJson(
     `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/variants`,
     CreateEpisodeReferenceVariantResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+// --- Lot 4 (REX-PV-11): Génération en lot incrémental des images clés manquantes d'une scène ---
+
+export interface StartSceneMissingKeyframesBatchPayload {
+  count?: 1 | 2 | 3;
+  compile_fr_en?: boolean;
+  style_context?: string;
+  mock_ai?: boolean;
+}
+
+export function startSceneMissingKeyframesBatch(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: StartSceneMissingKeyframesBatchPayload = {},
+  customFetch?: typeof fetch,
+): Promise<SceneKeyframesBatchJob> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/generate-missing-keyframes`,
+    SceneKeyframesBatchJobSchema,
     {
       method: "POST",
       body: payload as unknown as Record<string, unknown>,

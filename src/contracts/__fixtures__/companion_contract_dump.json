@@ -4295,5 +4295,183 @@
         }
       ]
     }
+  },
+  "scene_keyframes_batch": {
+    "job": {
+      "job_id": "job_fixture_lot4_scene_keyframes_batch",
+      "action": "scene_keyframes_batch",
+      "kind": "scene_keyframes_batch",
+      "status": "SUCCEEDED",
+      "resumable": false,
+      "cancellable": false,
+      "exit_code": 0,
+      "created_at": "2026-12-08T10:00:00+00:00",
+      "started_at": "2026-12-08T10:00:00+00:00",
+      "finished_at": "2026-12-08T10:00:00+00:00",
+      "lines": [
+        "Lot images clés (SC01) : 2 clip(s) à générer (C001, C002), 0 ignoré(s).",
+        "Image clé générée pour C001 (SC01_PL01).",
+        "Image clé générée pour C002 (SC01_PL02)."
+      ],
+      "next_line": 3,
+      "result": {
+        "completed": true,
+        "partial_failure": false,
+        "project_id": "chasse-brume",
+        "episode_id": "2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole",
+        "scene_id": "SC01",
+        "total": 2,
+        "generated_count": 2,
+        "failed_count": 0,
+        "cancelled_count": 0,
+        "generated_plan_ids": [
+          "SC01_PL01",
+          "SC01_PL02"
+        ],
+        "failed_plan_ids": [],
+        "cancelled_plan_ids": [],
+        "eligible_clip_codes": [
+          "C001",
+          "C002"
+        ],
+        "skipped_plan_ids": [],
+        "skipped_reasons": {},
+        "items": [
+          {
+            "generated": true,
+            "count": 1,
+            "generated_versions": [
+              1
+            ],
+            "project_id": "chasse-brume",
+            "episode_id": "2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole",
+            "plan_id": "SC01_PL01",
+            "clip_code": "C001",
+            "prompt_image_en": "Claire observe le fanal sur le mole., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+            "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01_keyframe.png",
+            "keyframe_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole/02_KEYFRAMES/SC01_PL01_keyframe.png",
+            "stale_rush": false,
+            "version": 1,
+            "sha256": "546345a1e429c552afe929a630fc12ec339bd8c637f536364ed88166b1820b5b",
+            "versions": {
+              "active_version": 1,
+              "active_index": 0,
+              "total_versions": 1,
+              "sha256": "546345a1e429c552afe929a630fc12ec339bd8c637f536364ed88166b1820b5b",
+              "versions": [
+                {
+                  "version": 1,
+                  "label": "Essai 1",
+                  "filename": "v001_546345a1.png",
+                  "rel_path": "_versions/keyframes/SC01_PL01/v001_546345a1.png",
+                  "sha256": "546345a1e429c552afe929a630fc12ec339bd8c637f536364ed88166b1820b5b",
+                  "size_bytes": 1261,
+                  "created_at": "2026-12-08T10:00:00+00:00",
+                  "metadata": {
+                    "plan_id": "SC01_PL01",
+                    "clip_code": "C001",
+                    "provider": "mock",
+                    "model": "mock-imagen",
+                    "aspect_ratio": "9:16",
+                    "width": 64,
+                    "height": 114,
+                    "prompt_en": "Claire observe le fanal sur le mole., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                    "mock_ai": true
+                  },
+                  "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole/_versions/keyframes/SC01_PL01/v001_546345a1.png"
+                }
+              ]
+            }
+          },
+          {
+            "generated": true,
+            "count": 1,
+            "generated_versions": [
+              1
+            ],
+            "project_id": "chasse-brume",
+            "episode_id": "2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole",
+            "plan_id": "SC01_PL02",
+            "clip_code": "C002",
+            "prompt_image_en": "Le Veilleur s'efface dans la dense drifting sea mist., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+            "keyframe_rel_path": "02_KEYFRAMES/SC01_PL02_keyframe.png",
+            "keyframe_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole/02_KEYFRAMES/SC01_PL02_keyframe.png",
+            "stale_rush": false,
+            "version": 1,
+            "sha256": "7a83b064f1be95231a7ec13c1db735dd69670fb58a68cb2f0a5b1a9a2edfe1dd",
+            "versions": {
+              "active_version": 1,
+              "active_index": 0,
+              "total_versions": 1,
+              "sha256": "7a83b064f1be95231a7ec13c1db735dd69670fb58a68cb2f0a5b1a9a2edfe1dd",
+              "versions": [
+                {
+                  "version": 1,
+                  "label": "Essai 1",
+                  "filename": "v001_7a83b064.png",
+                  "rel_path": "_versions/keyframes/SC01_PL02/v001_7a83b064.png",
+                  "sha256": "7a83b064f1be95231a7ec13c1db735dd69670fb58a68cb2f0a5b1a9a2edfe1dd",
+                  "size_bytes": 15740,
+                  "created_at": "2026-12-08T10:00:00+00:00",
+                  "metadata": {
+                    "plan_id": "SC01_PL02",
+                    "clip_code": "C002",
+                    "provider": "mock",
+                    "model": "mock-imagen",
+                    "aspect_ratio": "9:16",
+                    "width": 64,
+                    "height": 114,
+                    "prompt_en": "Le Veilleur s'efface dans la dense drifting sea mist., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark",
+                    "mock_ai": true
+                  },
+                  "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole/_versions/keyframes/SC01_PL02/v001_7a83b064.png"
+                }
+              ]
+            }
+          }
+        ],
+        "errors": []
+      },
+      "error": null,
+      "metadata": {
+        "kind": "scene_keyframes_batch",
+        "mode": "batch",
+        "project_id": "chasse-brume",
+        "episode_id": "2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole",
+        "scene_id": "SC01",
+        "target_count": 2,
+        "completed": 2,
+        "total": 2,
+        "current_clip_id": "SC01_PL02",
+        "skipped_count": 0,
+        "eligible_clip_codes": [
+          "C001",
+          "C002"
+        ],
+        "eligible_plan_ids": [
+          "SC01_PL01",
+          "SC01_PL02"
+        ],
+        "skipped_plan_ids": [],
+        "skipped_reasons": {},
+        "progress_pct": 100,
+        "stage_label": "Terminé",
+        "current_clip_code": "C002"
+      }
+    },
+    "conflict_409": {
+      "error": "conflict",
+      "message": "Aucune image clé manquante sur la scène SC01 : tous les clips actifs possèdent déjà une image clé.",
+      "scene_id": "SC01",
+      "eligible_clip_codes": [],
+      "skipped_plan_ids": [
+        "SC01_PL01",
+        "SC01_PL02"
+      ],
+      "skipped_reasons": {
+        "C001": "Image clé déjà présente.",
+        "C002": "Image clé déjà présente."
+      }
+    }
   }
 }
