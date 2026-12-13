@@ -748,6 +748,8 @@ export const VersionedAssetEntrySchema = z.object({
   created_at: z.string().min(1),
   metadata: z.record(z.string(), z.unknown()),
   media_url: z.string().min(1).optional(),
+  source: z.enum(["bible", "episode"]).optional(),
+  is_bible_canonical: z.boolean().optional(),
 });
 
 export const DraftMoodboardSchema = z.object({
@@ -952,6 +954,8 @@ export const EpisodeReferenceSchema = z.object({
   rel_path: z.string().nullable(),
   media_url: z.string().nullable(),
   source: z.union([z.literal("bible"), z.literal("episode"), z.string()]).optional(),
+  has_bible_canonical: z.boolean().optional(),
+  active_is_bible_canonical: z.boolean().optional(),
   validated: z.boolean().default(false),
   active_version: z.number().int().nonnegative(),
   active_index: z.number().int().nonnegative(),

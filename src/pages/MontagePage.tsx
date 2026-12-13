@@ -416,6 +416,11 @@ export function MontagePage() {
                   alt={`${currentPlan?.clip_code ?? ""} — Image clé`}
                   aspectRatio={aspectRatio}
                   fallbackTitle={`${currentPlan?.clip_code ?? "Plan"} · ${currentPlan?.scene_id ?? ""}`}
+                  emptyMessage={
+                    !readOnly && (!currentPlan?.has_keyframe || !keyframeSrc)
+                      ? "Aucune image clé générée pour ce clip"
+                      : undefined
+                  }
                 />
               )}
             </div>

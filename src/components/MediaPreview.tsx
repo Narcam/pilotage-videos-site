@@ -27,6 +27,7 @@ interface MediaImagePreviewProps {
   alt: string;
   aspectRatio?: string;
   fallbackTitle?: string;
+  emptyMessage?: string;
 }
 
 export function MediaImagePreview({
@@ -36,6 +37,7 @@ export function MediaImagePreview({
   alt,
   aspectRatio = "9 / 16",
   fallbackTitle = "Image clé",
+  emptyMessage,
 }: MediaImagePreviewProps) {
   const fixtureMode = isFixtureModeEnabled();
   const { objectUrl } = useDriveMediaUrl(driveFileId, driveToken);
@@ -54,7 +56,9 @@ export function MediaImagePreview({
       >
         <ImageIcon className="h-7 w-7 text-[#7A7A7A]" aria-hidden="true" />
         <span className="text-xs font-semibold text-[#F2F2F2]">{fallbackTitle}</span>
-        <span className="text-xs text-[#949494]">Aperçu visuel indisponible hors ligne</span>
+        <span className="text-xs text-[#949494]">
+          {emptyMessage ?? "Aperçu visuel indisponible hors ligne"}
+        </span>
       </div>
     );
   }

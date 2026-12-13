@@ -6,6 +6,7 @@ export interface DeleteReferenceTarget {
   displayLabel: string;
   activeIndex: number;
   totalVersions: number;
+  trialOnly?: boolean;
 }
 
 interface DeleteReferenceDialogProps {
@@ -22,6 +23,7 @@ export function DeleteReferenceDialog({
   onConfirm,
 }: DeleteReferenceDialogProps) {
   const hasMultipleTrials = Boolean(target && target.totalVersions > 1);
+  const isTrialOnly = Boolean(target?.trialOnly);
 
   return (
     <Dialog.Root
@@ -58,9 +60,11 @@ export function DeleteReferenceDialog({
           </div>
 
           <Dialog.Description id="delete-ref-description" className="text-sm leading-relaxed text-[#D4D4DC]">
-            {target && hasMultipleTrials
-              ? `Voulez-vous déplacer l'essai affiché (Essai ${target.activeIndex + 1} / ${target.totalVersions}) ou l'ensemble de la référence « ${target.displayLabel} » vers la Corbeille Windows ?`
-              : `Voulez-vous déplacer la référence « ${target?.displayLabel ?? ""} » vers la Corbeille Windows ?`}
+            {target && isTrialOnly
+              ? `Voulez-vous déplacer uniquement cet essai épisode (Essai ${target.activeIndex + 1} / ${target.totalVersions}) de « ${target.displayLabel} » vers la Corbeille Windows ?`
+              : target && hasMultipleTrials
+                ? `Voulez-vous déplacer l'essai affiché (Essai ${target.activeIndex + 1} / ${target.totalVersions}) ou l'ensemble de la référence « ${target.displayLabel} » vers la Corbeille Windows ?`
+                : `Voulez-vous déplacer la référence « ${target?.displayLabel ?? ""} » vers la Corbeille Windows ?`}
             <span className="mt-2 block text-xs text-[#A3A3AD]">
               Les éléments officiels de la Bible restent toujours protégés et inchangés.
             </span>
@@ -75,7 +79,7 @@ export function DeleteReferenceDialog({
             >
               Annuler
             </button>
-            {target && hasMultipleTrials && (
+            {target && (hasMultipleTrials || isTrialOnly) && (
               <button
                 type="button"
                 disabled={busy}
@@ -87,18 +91,20 @@ export function DeleteReferenceDialog({
                   : `Supprimer cet essai (${target.activeIndex + 1} / ${target.totalVersions})`}
               </button>
             )}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void onConfirm(undefined)}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md bg-[#FB7185] px-3.5 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
-            >
-              {busy
-                ? "Suppression..."
-                : hasMultipleTrials
-                  ? "Supprimer toute la référence"
-                  : "Déplacer dans la Corbeille"}
-            </button>
+            {!isTrialOnly && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void onConfirm(undefined)}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md bg-[#FB7185] px-3.5 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
+              >
+                {busy
+                  ? "Suppression..."
+                  : hasMultipleTrials
+                    ? "Supprimer toute la référence"
+                    : "Déplacer dans la Corbeille"}
+              </button>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

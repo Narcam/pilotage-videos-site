@@ -312,18 +312,29 @@ export function ClipInspectorPanel({
     [bible, episodeDetail, episodeReferences, personnage],
   );
 
-  const characterSuggestions = useMemo(() => {
-    const names = new Set<string>();
-    if (personnage.trim()) {
-      names.add(formatCharacterDisplayName(personnage));
-    }
-    for (const ref of episodeReferences) {
-      if (ref.ref_type === "PERSO") {
-        names.add(ref.ref_id.replace(/^REF_PERSO_/i, ""));
-      }
-    }
-    return Array.from(names);
-  }, [episodeReferences, personnage]);
+  const {
+    options: variantCharacterOptions,
+    selectedValue: defaultVariantCharacter,
+  } = useMemo(() => {
+    const rawCurrent =
+      (personnage && personnage.toUpperCase() !== "NARRATEUR" ? personnage : "") ||
+      plan?.personnages_presents.find((p) => p.toUpperCase() !== "NARRATEUR") ||
+      "";
+    const built = buildClipCharacterOptions({
+      bible,
+      episodeDetail,
+      episodeReferences,
+      currentValue: rawCurrent,
+    });
+    const filteredOptions = built.options.filter(
+      (opt) => opt.value !== "" && opt.value !== "NARRATEUR",
+    );
+    const selected =
+      built.selectedValue && built.selectedValue !== "NARRATEUR"
+        ? built.selectedValue
+        : filteredOptions[0]?.value ?? "";
+    return { options: filteredOptions, selectedValue: selected };
+  }, [bible, episodeDetail, episodeReferences, personnage, plan?.personnages_presents]);
 
   const insertVocalCue = (cue: string) => {
     const el = dialogueTextareaRef.current;
@@ -622,6 +633,11 @@ export function ClipInspectorPanel({
                     alt={`${plan.clip_code} — Image clé`}
                     aspectRatio={aspectRatio}
                     fallbackTitle={`${plan.clip_code} · Image clé`}
+                    emptyMessage={
+                      !plan.has_keyframe || keyframeSrc === null
+                        ? "Aucune image clé générée pour ce clip"
+                        : undefined
+                    }
                   />
                 </div>
 
@@ -843,8 +859,8 @@ export function ClipInspectorPanel({
                   isFixture={isFixture}
                   canLoadCompanionMedia={canLoadCompanionMedia}
                   disabled={busyAction !== null}
-                  defaultCharacter={personnage || plan.personnages_presents[0] || ""}
-                  characterSuggestions={characterSuggestions}
+                  defaultCharacter={defaultVariantCharacter}
+                  characterOptions={variantCharacterOptions}
                   variants={episodeReferenceVariants}
                   onCreateVariant={async (variantPayload) => {
                     await runAction(

@@ -1,8 +1,13 @@
 import { Plus, UserCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { EpisodeReferenceVariant } from "../../contracts/companionSchemas";
 import { resolveCompanionMediaUrl } from "../../lib/companionClient";
 import { MediaImagePreview } from "../MediaPreview";
+
+export interface CharacterVariantOption {
+  value: string;
+  label: string;
+}
 
 interface CharacterVariantsPanelProps {
   projectId: string;
@@ -11,7 +16,7 @@ interface CharacterVariantsPanelProps {
   canLoadCompanionMedia: boolean;
   disabled: boolean;
   defaultCharacter: string;
-  characterSuggestions: string[];
+  characterOptions: CharacterVariantOption[];
   variants: EpisodeReferenceVariant[];
   onCreateVariant: (payload: {
     character: string;
@@ -27,14 +32,30 @@ export function CharacterVariantsPanel({
   canLoadCompanionMedia,
   disabled,
   defaultCharacter,
-  characterSuggestions,
+  characterOptions,
   variants,
   onCreateVariant,
 }: CharacterVariantsPanelProps) {
-  const [character, setCharacter] = useState(defaultCharacter || characterSuggestions[0] || "");
+  const [character, setCharacter] = useState(defaultCharacter || characterOptions[0]?.value || "");
   const [variantName, setVariantName] = useState("");
   const [descriptionFr, setDescriptionFr] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (defaultCharacter) {
+      setCharacter(defaultCharacter);
+    } else if (!character && characterOptions[0]?.value) {
+      setCharacter(characterOptions[0].value);
+    }
+  }, [defaultCharacter, characterOptions]);
+
+  const resolvedOptions = useMemo(() => {
+    const trimmed = character.trim();
+    if (!trimmed || characterOptions.some((opt) => opt.value === trimmed)) {
+      return characterOptions;
+    }
+    return [...characterOptions, { value: trimmed, label: trimmed }];
+  }, [character, characterOptions]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -102,26 +123,26 @@ export function CharacterVariantsPanel({
       <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-2 border-t border-[#2C2C34] pt-2">
         <div className="grid grid-cols-2 gap-2">
           <div className="flex flex-col gap-1">
-            <label htmlFor="variant-character-input" className="text-[11px] font-semibold text-[#A3A3AD]">
+            <label htmlFor="variant-character-select" className="text-[11px] font-semibold text-[#A3A3AD]">
               Personnage
             </label>
-            <input
-              id="variant-character-input"
-              list="variant-characters-datalist"
-              type="text"
+            <select
+              id="variant-character-select"
+              aria-label="Personnage"
               value={character}
               onChange={(e) => {
                 setCharacter(e.target.value);
                 if (localError) setLocalError(null);
               }}
-              placeholder="Ex. Claire"
               className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
-            />
-            <datalist id="variant-characters-datalist">
-              {characterSuggestions.map((name) => (
-                <option key={name} value={name} />
+            >
+              <option value="">Sélectionner un personnage…</option>
+              {resolvedOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
               ))}
-            </datalist>
+            </select>
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="variant-slug-input" className="text-[11px] font-semibold text-[#A3A3AD]">
