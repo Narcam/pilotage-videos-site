@@ -5,15 +5,24 @@ import {
   ChevronRight,
   Film,
   Languages,
+  Loader2,
   RefreshCw,
   Save,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { EpisodePlan } from "../../contracts/companionSchemas";
+import type {
+  BibleSummaryResponse,
+  EpisodeDetailResponse,
+  EpisodePlan,
+  EpisodeReference,
+} from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
-import { resolveCompanionMediaUrl } from "../../lib/companionClient";
+import {
+  resolveClipKeyframeMediaUrl,
+  resolveCompanionMediaUrl,
+} from "../../lib/companionClient";
 import { computeFixtureVoiceFit } from "../../lib/fixtureData";
 import { MediaAudioPreview, MediaImagePreview } from "../MediaPreview";
 import { CharacterVariantsPanel } from "./CharacterVariantsPanel";
@@ -74,6 +83,138 @@ function voiceFitBadge(status: "ok" | "tight" | "overflow" | "ken_burns_auto"): 
   }
 }
 
+export interface ClipCharacterOption {
+  value: string;
+  label: string;
+}
+
+function normalizeCharacterKey(raw: string): string {
+  return raw
+    .replace(/^REF_PERSO_/i, "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function formatCharacterDisplayName(rawKeyOrName: string): string {
+  return rawKeyOrName
+    .replace(/^REF_PERSO_/i, "")
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(/_/g, " ")
+    .trim();
+}
+
+export function buildClipCharacterOptions({
+  bible,
+  episodeDetail,
+  episodeReferences,
+  currentValue,
+}: {
+  bible?: BibleSummaryResponse | null;
+  episodeDetail?: EpisodeDetailResponse | null;
+  episodeReferences?: EpisodeReference[];
+  currentValue?: string | null;
+}): {
+  options: ClipCharacterOption[];
+  selectedValue: string;
+} {
+  const options: ClipCharacterOption[] = [
+    { value: "", label: "Aucun / non précisé" },
+    { value: "NARRATEUR", label: "Narrateur (voix off)" },
+  ];
+  const seenKeys = new Set<string>(["narrateur"]);
+
+  const addCandidate = (value: string, label: string) => {
+    const cleanValue = value.trim();
+    const cleanLabel = label.trim() || formatCharacterDisplayName(cleanValue);
+    if (!cleanValue || !cleanLabel) {
+      return;
+    }
+    const normValue = normalizeCharacterKey(cleanValue);
+    const normLabel = normalizeCharacterKey(cleanLabel);
+    if ((normValue && seenKeys.has(normValue)) || (normLabel && seenKeys.has(normLabel))) {
+      return;
+    }
+    if (normValue) {
+      seenKeys.add(normValue);
+    }
+    if (normLabel) {
+      seenKeys.add(normLabel);
+    }
+    options.push({ value: cleanValue, label: cleanLabel });
+  };
+
+  // 3. Personnages canoniques de la Bible (characters puis casting_voix)
+  for (const char of bible?.characters ?? []) {
+    const displayName = formatCharacterDisplayName(char.id);
+    const canonicalValue =
+      (char.ref_id ?? "").trim() ||
+      `REF_PERSO_${displayName.replace(/\s+/g, "_")}`;
+    addCandidate(canonicalValue, displayName);
+  }
+  for (const key of Object.keys(bible?.casting_voix ?? {})) {
+    const trimmedKey = key.trim();
+    if (!trimmedKey || trimmedKey.toUpperCase() === "NARRATEUR") {
+      continue;
+    }
+    const canonicalValue = /^REF_PERSO_/i.test(trimmedKey)
+      ? trimmedKey
+      : `REF_PERSO_${trimmedKey.replace(/\s+/g, "_")}`;
+    addCandidate(canonicalValue, formatCharacterDisplayName(trimmedKey));
+  }
+
+  // 4. Nouveaux personnages propres à l'épisode
+  for (const key of Object.keys(episodeDetail?.casting_voix ?? {})) {
+    const trimmedKey = key.trim();
+    if (!trimmedKey || trimmedKey.toUpperCase() === "NARRATEUR") {
+      continue;
+    }
+    const canonicalValue = /^REF_PERSO_/i.test(trimmedKey)
+      ? trimmedKey
+      : `REF_PERSO_${trimmedKey.replace(/\s+/g, "_")}`;
+    addCandidate(canonicalValue, formatCharacterDisplayName(trimmedKey));
+  }
+  for (const ref of episodeReferences ?? []) {
+    if (ref.ref_id.includes("__")) {
+      continue;
+    }
+    if (ref.ref_type === "PERSO" || /^REF_PERSO_/i.test(ref.ref_id)) {
+      addCandidate(ref.ref_id, formatCharacterDisplayName(ref.ref_id));
+    }
+  }
+  for (const imgPath of episodeDetail?.reference_images ?? []) {
+    const filename = imgPath.split(/[\\/]/).pop() ?? "";
+    const stem = filename.replace(/\.[^.]+$/, "");
+    if (!stem.includes("__") && /^REF_PERSO_/i.test(stem)) {
+      addCandidate(stem, formatCharacterDisplayName(stem));
+    }
+  }
+
+  // 5. Résolution / conservation de la valeur actuelle
+  const trimmedCurrent = (currentValue ?? "").trim();
+  if (!trimmedCurrent) {
+    return { options, selectedValue: "" };
+  }
+  const exactMatch = options.find((opt) => opt.value === trimmedCurrent);
+  if (exactMatch) {
+    return { options, selectedValue: exactMatch.value };
+  }
+  const normCurrent = normalizeCharacterKey(trimmedCurrent);
+  const normalizedMatch = options.find(
+    (opt) =>
+      opt.value !== "" &&
+      (normalizeCharacterKey(opt.value) === normCurrent ||
+        normalizeCharacterKey(opt.label) === normCurrent),
+  );
+  if (normalizedMatch) {
+    return { options, selectedValue: normalizedMatch.value };
+  }
+
+  options.push({ value: trimmedCurrent, label: trimmedCurrent });
+  return { options, selectedValue: trimmedCurrent };
+}
+
 export function ClipInspectorPanel({
   projectId,
   episodeId,
@@ -88,6 +229,8 @@ export function ClipInspectorPanel({
 }: ClipInspectorPanelProps) {
   const {
     isFixture,
+    bible,
+    episodeDetail,
     episodeReferences,
     episodeReferenceVariants,
     translateFrToEn,
@@ -115,6 +258,7 @@ export function ClipInspectorPanel({
   const [ambientVolumePct, setAmbientVolumePct] = useState<number>(0);
 
   const [activeTab, setActiveTab] = useState<"video" | "media" | "sheet">("video");
+  const [kfRefreshNonce, setKfRefreshNonce] = useState(0);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [warningMsg, setWarningMsg] = useState<string | null>(null);
@@ -157,10 +301,21 @@ export function ClipInspectorPanel({
     });
   }, [dialogue, dureeCible, niveau, plan]);
 
+  const { options: characterOptions, selectedValue: selectedPersonnageValue } = useMemo(
+    () =>
+      buildClipCharacterOptions({
+        bible,
+        episodeDetail,
+        episodeReferences,
+        currentValue: personnage,
+      }),
+    [bible, episodeDetail, episodeReferences, personnage],
+  );
+
   const characterSuggestions = useMemo(() => {
     const names = new Set<string>();
     if (personnage.trim()) {
-      names.add(personnage.trim());
+      names.add(formatCharacterDisplayName(personnage));
     }
     for (const ref of episodeReferences) {
       if (ref.ref_type === "PERSO") {
@@ -201,12 +356,13 @@ export function ClipInspectorPanel({
   const kfTotal = kfSlot?.total_versions ?? (plan.has_keyframe ? 1 : 0);
   const kfIndex = kfSlot?.active_index ?? 0;
 
-  const keyframeSource = isFixture
-    ? plan.keyframe_media_url
-    : canLoadCompanionMedia
-      ? plan.keyframe_media_url ?? plan.keyframe_rel_path
-      : null;
-  const keyframeSrc = resolveCompanionMediaUrl(keyframeSource, projectId, episodeId);
+  const keyframeSrc = resolveClipKeyframeMediaUrl(plan, projectId, episodeId, {
+    isFixture,
+    canLoadCompanionMedia,
+    cacheBust: kfRefreshNonce > 0 ? `r${kfRefreshNonce}` : null,
+  });
+  const isGeneratingKeyframe =
+    busyAction === "regen-kf" || busyAction === "regen-kf-batch";
 
   const voiceSlot = plan.versions?.voice;
   const voiceTotal = voiceSlot?.total_versions ?? (plan.audio_rel_paths.length > 0 ? 1 : 0);
@@ -258,7 +414,7 @@ export function ClipInspectorPanel({
           description_fr: descriptionFr,
           prompt_image_en: promptImageEn.trim() || null,
           dialogue,
-          personnage: personnage.trim() || null,
+          personnage: selectedPersonnageValue || null,
           emotion_vocale: emotionVocale.trim() || null,
           niveau_fabrication: niveau,
           duree_cible_sec: niveau === "KEN_BURNS_2D" ? "auto" : dureeCible,
@@ -445,7 +601,10 @@ export function ClipInspectorPanel({
             )}
 
             {activeTab === "media" && (
-              <div className="flex flex-col gap-2.5 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
+              <div
+                aria-busy={isGeneratingKeyframe}
+                className="flex flex-col gap-2.5 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#F2F2F2]">Image clé &amp; essais</span>
                   {plan.stale_rush && (
@@ -458,6 +617,7 @@ export function ClipInspectorPanel({
 
                 <div className="mx-auto w-full max-w-[180px]">
                   <MediaImagePreview
+                    key={`${plan.plan_id}-kf-${kfIndex}-${kfSlot?.active_version ?? 0}-${kfRefreshNonce}`}
                     src={keyframeSrc}
                     alt={`${plan.clip_code} — Image clé`}
                     aspectRatio={aspectRatio}
@@ -473,19 +633,25 @@ export function ClipInspectorPanel({
                       onClick={() =>
                         void runAction(
                           "regen-kf",
-                          () =>
-                            regenerateKeyframeAction(plan.plan_id, {
+                          async () => {
+                            await regenerateKeyframeAction(plan.plan_id, {
                               description_fr: descriptionFr,
                               prompt_image_en: promptImageEn.trim() || undefined,
                               compile_fr_en: !promptImageEn.trim(),
                               count: 1,
-                            }),
+                            });
+                            setKfRefreshNonce((n) => n + 1);
+                          },
                           "Nouvel essai d'image clé généré",
                         )
                       }
                       className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#F59E0B] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-8 md:min-h-0"
                     >
-                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      {busyAction === "regen-kf" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
                       <span>Régénérer l&apos;image clé</span>
                     </button>
 
@@ -495,19 +661,25 @@ export function ClipInspectorPanel({
                       onClick={() =>
                         void runAction(
                           "regen-kf-batch",
-                          () =>
-                            regenerateKeyframeAction(plan.plan_id, {
+                          async () => {
+                            await regenerateKeyframeAction(plan.plan_id, {
                               description_fr: descriptionFr,
                               prompt_image_en: promptImageEn.trim() || undefined,
                               compile_fr_en: !promptImageEn.trim(),
                               count: 3,
-                            }),
+                            });
+                            setKfRefreshNonce((n) => n + 1);
+                          },
                           "3 propositions d'image clé générées",
                         )
                       }
                       className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#F59E0B] bg-[#121212] px-2.5 text-xs font-bold text-[#F59E0B] hover:bg-[#24242A] disabled:opacity-50 md:h-8 md:min-h-0"
                     >
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      {busyAction === "regen-kf-batch" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
                       <span>Générer 3 propositions</span>
                     </button>
                   </div>
@@ -519,11 +691,12 @@ export function ClipInspectorPanel({
                         aria-label="Image clé précédente"
                         disabled={kfTotal <= 1 || busyAction !== null}
                         onClick={() =>
-                          void runAction("step-kf", () =>
-                            selectKeyframeVersionAction(plan.plan_id, {
+                          void runAction("step-kf", async () => {
+                            await selectKeyframeVersionAction(plan.plan_id, {
                               active_index: (kfIndex - 1 + kfTotal) % kfTotal,
-                            }),
-                          )
+                            });
+                            setKfRefreshNonce((n) => n + 1);
+                          })
                         }
                         className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
                       >
@@ -537,11 +710,12 @@ export function ClipInspectorPanel({
                         aria-label="Image clé suivante"
                         disabled={kfTotal <= 1 || busyAction !== null}
                         onClick={() =>
-                          void runAction("step-kf", () =>
-                            selectKeyframeVersionAction(plan.plan_id, {
+                          void runAction("step-kf", async () => {
+                            await selectKeyframeVersionAction(plan.plan_id, {
                               active_index: (kfIndex + 1) % kfTotal,
-                            }),
-                          )
+                            });
+                            setKfRefreshNonce((n) => n + 1);
+                          })
                         }
                         className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
                       >
@@ -550,6 +724,17 @@ export function ClipInspectorPanel({
                     </div>
                   )}
                 </div>
+
+                {isGeneratingKeyframe && (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-center gap-1.5 rounded-md border border-[#F59E0B]/60 bg-[#121212] px-2.5 py-1.5 text-xs font-semibold text-[#F59E0B]"
+                  >
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                    <span>Génération en cours…</span>
+                  </p>
+                )}
 
                 <div className="border-t border-[#2C2C34] pt-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -563,7 +748,7 @@ export function ClipInspectorPanel({
                             regenerateVoiceAction(plan.plan_id, {
                               text_fr: dialogue,
                               dialogue,
-                              personnage: personnage.trim() || undefined,
+                              personnage: selectedPersonnageValue || undefined,
                               emotion_vocale: emotionVocale.trim() || undefined,
                             }),
                           "Nouvelle prise de voix générée",
@@ -645,6 +830,7 @@ export function ClipInspectorPanel({
                       "retouch-kf",
                       async () => {
                         await retouchClipKeyframeAction(plan.plan_id, retouchPayload);
+                        setKfRefreshNonce((n) => n + 1);
                       },
                       "Retouche appliquée à l'image clé",
                     );
@@ -754,14 +940,19 @@ export function ClipInspectorPanel({
                       <label htmlFor="clip-personnage" className="text-xs font-semibold text-[#A3A3AD]">
                         Personnage
                       </label>
-                      <input
+                      <select
                         id="clip-personnage"
-                        type="text"
-                        value={personnage}
+                        aria-label="Personnage"
+                        value={selectedPersonnageValue}
                         onChange={(e) => setPersonnage(e.target.value)}
-                        placeholder="Ex. Claire"
                         className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
-                      />
+                      >
+                        {characterOptions.map((opt) => (
+                          <option key={opt.value || "__none__"} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <div className="flex flex-col gap-1">
                       <label htmlFor="clip-emotion" className="text-xs font-semibold text-[#A3A3AD]">

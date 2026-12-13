@@ -90,6 +90,7 @@ import {
   type EpisodeImportExecutedResponse,
   type EpisodeImportPreviewResponse,
   type EpisodeImportsListResponse,
+  type EpisodePlan,
   type EpisodeReferenceVariantsListResponse,
   type EpisodeReferencesListResponse,
   type EpisodeSfxCreateResponse,
@@ -229,6 +230,79 @@ export function resolveCompanionMediaUrl(
     return `${baseUrl}${mediaUrlOrRel}`;
   }
   return buildCompanionMediaUrl(projectId, episodeId, mediaUrlOrRel, baseUrl);
+}
+
+export function appendCacheBustParam(url: string, token: string): string {
+  if (!token || url.startsWith("data:") || url.startsWith("blob:")) {
+    return url;
+  }
+  const hashIndex = url.indexOf("#");
+  const base = hashIndex >= 0 ? url.slice(0, hashIndex) : url;
+  const hash = hashIndex >= 0 ? url.slice(hashIndex) : "";
+  const encoded = encodeURIComponent(token);
+  const vParamRegex = /([?&])v=[^&]*/;
+  if (vParamRegex.test(base)) {
+    return `${base.replace(vParamRegex, `$1v=${encoded}`)}${hash}`;
+  }
+  const separator = base.includes("?") ? "&" : "?";
+  return `${base}${separator}v=${encoded}${hash}`;
+}
+
+export function resolveClipKeyframeMediaUrl(
+  plan: Pick<EpisodePlan, "keyframe_media_url" | "keyframe_rel_path" | "versions">,
+  projectId: string,
+  episodeId: string,
+  options?: {
+    isFixture?: boolean;
+    canLoadCompanionMedia?: boolean;
+    cacheBust?: string | number | null;
+    baseUrl?: string;
+  },
+): string | null {
+  const isFixture = options?.isFixture ?? false;
+  const canLoadCompanionMedia = options?.canLoadCompanionMedia ?? true;
+  const kfSlot = plan.versions?.keyframe;
+  const kfIndex = kfSlot?.active_index ?? 0;
+  const activeEntry = kfSlot?.versions?.[kfIndex];
+
+  const rawSource = isFixture
+    ? activeEntry?.media_url ?? plan.keyframe_media_url
+    : canLoadCompanionMedia
+      ? activeEntry?.media_url ?? plan.keyframe_media_url ?? plan.keyframe_rel_path
+      : null;
+
+  const resolved = resolveCompanionMediaUrl(
+    rawSource,
+    projectId,
+    episodeId,
+    options?.baseUrl,
+  );
+  if (!resolved) {
+    return null;
+  }
+
+  const tokenParts: string[] = [];
+  const activeVersion = activeEntry?.version ?? kfSlot?.active_version;
+  if (typeof activeVersion === "number" && activeVersion > 0) {
+    tokenParts.push(`v${activeVersion}`);
+  }
+  if (kfSlot && kfSlot.total_versions > 0) {
+    tokenParts.push(`i${kfIndex}`);
+  }
+  const sha = activeEntry?.sha256 ?? kfSlot?.sha256;
+  if (sha) {
+    tokenParts.push(sha.slice(0, 12));
+  }
+  if (
+    options?.cacheBust !== undefined &&
+    options.cacheBust !== null &&
+    String(options.cacheBust).trim() !== ""
+  ) {
+    tokenParts.push(String(options.cacheBust).trim());
+  }
+
+  const token = tokenParts.join("-");
+  return token ? appendCacheBustParam(resolved, token) : resolved;
 }
 
 export function resolveDraftMediaUrl(
