@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
+import { VideoSnapshotSchema } from "../contracts/companionSchemas";
 import { StudioProvider } from "../hooks/useStudioStore";
+import { snapshotToEpisodeDetailResponse } from "../lib/driveAdapters";
 
 function renderMobileFixtureApp(initialRoute = "/histoire") {
   return render(
@@ -178,4 +180,101 @@ describe("Vue Mobile drive.readonly (consultation_drive) — Parcours complet J6
     expect(domText).not.toContain("€");
     expect(domText).not.toMatch(/powershell/i);
   }, 15000);
+
+  it("parses and adapts an imported episode in Mobile Drive snapshot (takes: [], bruitages_sfx, source_external_id) strictly read-only", () => {
+    const rawSnapshot = {
+      schema_version: "1.0",
+      generated_at: "2026-12-10T10:00:00+00:00",
+      companion_version: "0.1.0",
+      projects: [
+        {
+          project_id: "chasse-brume",
+          display_name: "Le Chasse-Brume",
+          mode: "serie",
+          default_ratio: "9:16",
+          bible_exists: true,
+          lock: { project_id: "chasse-brume", status: "IDLE" },
+          episodes: [
+            {
+              episode_id: "2026-12-10_Le_Chasse_Brume_Ep03_Le_Signal",
+              episode_dir: "2026-12-10_Le_Chasse_Brume_Ep03_Le_Signal",
+              source_external_id: "ep03-signal-du-mole",
+              episode_number: 3,
+              title: "Épisode 3 — Le Signal du Môle",
+              has_bible_draft_dir: true,
+              is_legacy_without_bible_draft: false,
+              final_video_rel_path: null,
+              can_assemble_final: false,
+              music_segments: [
+                {
+                  id: "mus_01",
+                  label: "Le môle",
+                  start_scene_id: "SC01",
+                  end_scene_id: "SC01",
+                  prompt_fr: "Nappe grave analogique",
+                  volume: 65,
+                  active_take_index: 0,
+                  takes: [],
+                },
+              ],
+              plans: [
+                {
+                  index_1based: 1,
+                  index_c: "C001",
+                  clip_code: "C001",
+                  plan_id: "SC01_PL01",
+                  source_external_id: "sc01-pl01-signal",
+                  scene_id: "SC01",
+                  acte: 1,
+                  titre: "Signal lointain",
+                  statut_sync: "CALIBRE_MOTS",
+                  is_cut: false,
+                  cadrage_lip_sync: "FACE_CAM_LIPSYNC",
+                  face_side: "center",
+                  palier_flow_sec: 6,
+                  duree_estimee_sec: 6,
+                  duree_rush_reelle_sec: null,
+                  duree_audio_reelle_sec: null,
+                  description_visuelle: "Claire observe le fanal.",
+                  elements_presents: ["fanal-cuivre"],
+                  voix_off: null,
+                  dialogues: [],
+                  bruitages_sfx: "Clapotis régulier contre la pierre.",
+                  continuite_sfx: "nouveau_son",
+                  intention_musicale: "Entrée douce de la nappe.",
+                  keyframe_rel_path: null,
+                  has_keyframe: false,
+                  flow_rush_rel_path: null,
+                  has_flow_rush: false,
+                  stale_rush: false,
+                  lipsync_required: false,
+                  lipsync_rel_path: null,
+                  has_lipsync: false,
+                  lipsync_qc_png_rel_path: null,
+                  lipsync_qc_verdict: null,
+                  audio_rel_paths: [],
+                  sfx_rel_path: null,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const parsed = VideoSnapshotSchema.parse(rawSnapshot);
+    const detail = snapshotToEpisodeDetailResponse(
+      parsed,
+      "chasse-brume",
+      "2026-12-10_Le_Chasse_Brume_Ep03_Le_Signal",
+    );
+    expect(detail).not.toBeNull();
+    expect(detail?.source_external_id).toBe("ep03-signal-du-mole");
+    expect(detail?.episode_number).toBe(3);
+    expect(detail?.music_segments[0]?.start_scene).toBe("SC01");
+    expect(detail?.music_segments[0]?.takes).toEqual([]);
+    expect(detail?.plans[0]?.bruitages_sfx).toBe("Clapotis régulier contre la pierre.");
+    expect(detail?.plans[0]?.intention_musicale).toBe("Entrée douce de la nappe.");
+    expect(detail?.plans[0]?.elements_presents).toEqual(["fanal-cuivre"]);
+  });
 });

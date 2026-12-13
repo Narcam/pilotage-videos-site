@@ -4,6 +4,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ContractDumpSchema,
+  EpisodeImportPreviewResponseSchema,
+  EpisodeImportsListResponseSchema,
   ensureZodJitless,
 } from "./companionSchemas";
 import fixtureDump from "./__fixtures__/companion_contract_dump.json";
@@ -19,7 +21,7 @@ const EXPECTED_CONTRACT_KEYS = [
   "jobs",
   "error",
   "draft_universes",
-  "atelier_exports",
+  "episode_imports",
   "compile_fr_en",
   "references",
   "voice_test",
@@ -72,8 +74,15 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsed.draft_universes.moodboard.total_versions).toBe(1);
     expect(parsed.draft_universes.validated.validated).toBe(true);
     expect(parsed.draft_universes.validated.relay_prompt).toContain("@ag-bible-keeper");
-    expect(parsed.atelier_exports.list.files.length).toBeGreaterThan(0);
-    expect(parsed.atelier_exports.imported.imported).toBe(true);
+    expect(parsed.episode_imports.list.configured).toBe(true);
+    expect(parsed.episode_imports.list.files.length).toBeGreaterThan(0);
+    expect(parsed.episode_imports.list.imports.length).toBe(
+      parsed.episode_imports.list.files.length,
+    );
+    expect(parsed.episode_imports.preview.dry_run).toBe(true);
+    expect(parsed.episode_imports.preview.valid).toBe(true);
+    expect(parsed.episode_imports.imported.imported).toBe(true);
+    expect(parsed.episode_imports.imported.copied_draft_files.length).toBeGreaterThan(0);
     expect(parsed.compile_fr_en.prompt_en.length).toBeGreaterThan(0);
     expect(parsed.compile_fr_en.used_fallback).toBe(true);
     expect(parsed.references.patched.reference.validated).toBe(true);
@@ -182,5 +191,75 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
 
     expect(Object.keys(parsedLive)).toHaveLength(EXPECTED_CONTRACT_KEYS.length);
     expect(parsedLive).toEqual(ContractDumpSchema.parse(fixtureDump));
+  });
+
+  it("rejects malformed episode_imports payloads via Zod schemas", () => {
+    ensureZodJitless();
+    const invalidList = EpisodeImportsListResponseSchema.safeParse({
+      project_id: "chasse-brume",
+      configured: true,
+      available: true,
+      files: [
+        {
+          filename: "bad.studio.json",
+          rel_path: "bad.studio.json",
+          valid: true,
+          validation_error: null,
+          external_id: "bad-ep",
+          numero: 0,
+          titre: "Bad",
+          exported_at: null,
+          duree_cible_sec: -5,
+          ratio_indicatif: "9:16",
+          ratio_mismatch_warning: null,
+          warnings: [],
+          already_imported: false,
+          conflict_reason: null,
+          scenes_count: 1,
+          plans_count: 1,
+          manual_draft_targets: [
+            {
+              entity_id: "e1",
+              nom: "Objet",
+              category: "inconnue",
+              ref_id: "REF_1",
+              source_rel_path: "references_brouillon/x.png",
+              target_dir: "00_BRIEF_ET_LORE/references",
+              target_filename: "REF_1.png",
+              target_rel_path: "00_BRIEF_ET_LORE/references/REF_1.png",
+            },
+          ],
+        },
+      ],
+      imports: [],
+    });
+    expect(invalidList.success).toBe(false);
+
+    const invalidPreview = EpisodeImportPreviewResponseSchema.safeParse({
+      dry_run: false,
+      valid: true,
+      mode: "manual",
+      project_id: "chasse-brume",
+      filename: null,
+      source_external_id: "ep03",
+      numero: 3,
+      titre: "Test",
+      ratio_image: "9:16",
+      ratio_indicatif: "9:16",
+      ratio_warning: null,
+      already_imported: false,
+      conflict_kind: null,
+      conflict_reason: null,
+      manual_draft_instructions: [],
+      summary: {
+        scenes_count: 1,
+        plans_count: 1,
+        music_segments_count: 0,
+        personnages_count: 1,
+        lieux_count: 1,
+        elements_count: 0,
+      },
+    });
+    expect(invalidPreview.success).toBe(false);
   });
 });

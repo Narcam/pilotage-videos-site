@@ -155,6 +155,8 @@ export const EpisodeSummarySchema = z.object({
   episode_id: z.string().min(1),
   episode_dir: z.string().nullable(),
   episode_code: z.string().nullable(),
+  source_external_id: z.string().nullable().optional(),
+  episode_number: z.number().int().positive().nullable().optional(),
   title: z.string().min(1),
   created_date: z.string().nullable(),
   episode_status: EpisodeStatusSchema,
@@ -228,6 +230,7 @@ export const ClipVersionsBundleSchema = z.object({
 
 export const EpisodeSceneSchema = z.object({
   scene_id: z.string().min(1),
+  source_external_id: z.string().nullable().optional(),
   acte: z.number().int().positive(),
   titre: z.string().min(1),
   atmosphere: z.string().default(""),
@@ -250,19 +253,27 @@ export const MusicTakeSchema = z.object({
   created_at: z.string().min(1),
 });
 
-export const MusicSegmentSchema = z.object({
-  id: z.string().min(1),
-  label: z.string().min(1),
-  start_scene: z.string().min(1),
-  end_scene: z.string().min(1),
-  start_scene_id: z.string().min(1),
-  end_scene_id: z.string().min(1),
-  volume: z.number().min(0).max(100),
-  prompt_fr: z.string().default(""),
-  prompt_en: z.string().default(""),
-  active_take_index: z.number().int().nonnegative(),
-  takes: z.array(MusicTakeSchema),
-});
+export const MusicSegmentSchema = z
+  .object({
+    id: z.string().min(1),
+    label: z.string().min(1),
+    start_scene: z.string().min(1).optional(),
+    end_scene: z.string().min(1).optional(),
+    start_scene_id: z.string().min(1),
+    end_scene_id: z.string().min(1),
+    volume: z.number().min(0).max(100).default(65),
+    prompt_fr: z.string().nullable().optional(),
+    prompt_en: z.string().nullable().optional(),
+    active_take_index: z.number().int().nonnegative().default(0),
+    takes: z.array(MusicTakeSchema).default([]),
+  })
+  .transform((seg) => ({
+    ...seg,
+    start_scene: seg.start_scene ?? seg.start_scene_id,
+    end_scene: seg.end_scene ?? seg.end_scene_id,
+    prompt_fr: seg.prompt_fr ?? "",
+    prompt_en: seg.prompt_en ?? "",
+  }));
 
 export const SfxScopeSchema = z.enum(["clip", "scene", "multi_scenes"]);
 
@@ -294,8 +305,10 @@ export const EpisodePlanSchema = z.object({
   index_c: z.string().regex(/^C\d{3,}[A-Z]?$/),
   clip_code: z.string().regex(/^C\d{3,}[A-Z]?$/),
   plan_id: z.string().min(1),
+  source_external_id: z.string().nullable().optional(),
   scene_id: z.string().min(1),
   acte: z.number().int().positive(),
+  titre: z.string().nullable().optional(),
   statut_sync: z.string().min(1),
   is_cut: z.boolean(),
   niveau_fabrication: z.enum(["ANIMATION_FLOW", "LIPSYNC_LOCAL", "KEN_BURNS_2D"]),
@@ -313,15 +326,20 @@ export const EpisodePlanSchema = z.object({
   palier_flow_sec: z.number().int().nullable(),
   description_visuelle: z.string(),
   description_fr: z.string().optional(),
+  prompt_visuel_fr: z.string().nullable().optional(),
   prompt_image_en: z.string().nullable().optional(),
   prompt_video_en: z.string().nullable().optional(),
   personnages_presents: z.array(z.string()).default([]),
   personnage: z.string().nullable().optional(),
   decor_id: z.string().nullable().optional(),
+  elements_presents: z.array(z.string()).optional(),
   dialogue: z.string().default(""),
   emotion_vocale: z.string().nullable().optional(),
   voix_off: z.string().nullable(),
   dialogues: z.array(DialogueEntrySchema),
+  bruitages_sfx: z.string().nullable().optional(),
+  continuite_sfx: z.string().nullable().optional(),
+  intention_musicale: z.string().nullable().optional(),
   voice_fit: VoiceFitSchema.optional(),
   has_keyframe: z.boolean(),
   keyframe_rel_path: z.string().nullable(),
@@ -367,6 +385,8 @@ export const EpisodeDetailResponseSchema = z.object({
   project_id: z.string().min(1),
   episode_id: z.string().min(1),
   episode_dir: z.string().nullable(),
+  source_external_id: z.string().nullable().optional(),
+  episode_number: z.number().int().positive().nullable().optional(),
   title: z.string().min(1),
   episode_status: EpisodeStatusSchema,
   local_media_missing: z.boolean(),
@@ -507,7 +527,7 @@ export const ContractDumpSchema = z.object({
   jobs: JobsListResponseSchema,
   error: ApiErrorSchema,
   draft_universes: z.lazy(() => DraftUniversesContractSchema),
-  atelier_exports: z.lazy(() => AtelierExportsContractSchema),
+  episode_imports: z.lazy(() => EpisodeImportsContractSchema),
   compile_fr_en: z.lazy(() => CompileFrToEnResponseSchema),
   references: z.lazy(() => ReferencesContractSchema),
   voice_test: z.lazy(() => VoiceTestResponseSchema),
@@ -545,8 +565,10 @@ export const VideoSnapshotPlanSchema = z.object({
   index_c: z.string().regex(/^C\d{3,}[A-Z]?$/),
   clip_code: z.string().regex(/^C\d{3,}[A-Z]?$/).optional(),
   plan_id: z.string().min(1),
+  source_external_id: z.string().nullable().optional(),
   scene_id: z.string().min(1),
   acte: z.number().int().positive(),
+  titre: z.string().nullable().optional(),
   statut_sync: z.string().min(1),
   is_cut: z.boolean(),
   niveau_fabrication: z
@@ -566,15 +588,20 @@ export const VideoSnapshotPlanSchema = z.object({
   duree_audio_sec: z.number().nonnegative().nullable().optional(),
   description_visuelle: z.string(),
   description_fr: z.string().optional(),
+  prompt_visuel_fr: z.string().nullable().optional(),
   prompt_image_en: z.string().nullable().optional(),
   prompt_video_en: z.string().nullable().optional(),
   personnages_presents: z.array(z.string()).optional(),
   personnage: z.string().nullable().optional(),
   decor_id: z.string().nullable().optional(),
+  elements_presents: z.array(z.string()).optional(),
   dialogue: z.string().optional(),
   emotion_vocale: z.string().nullable().optional(),
   voix_off: z.string().nullable(),
   dialogues: z.array(DialogueEntrySchema),
+  bruitages_sfx: z.string().nullable().optional(),
+  continuite_sfx: z.string().nullable().optional(),
+  intention_musicale: z.string().nullable().optional(),
   voice_fit: VoiceFitSchema.optional(),
   keyframe_rel_path: z.string().nullable(),
   keyframe_media_url: z.string().nullable().optional(),
@@ -603,6 +630,8 @@ export const VideoSnapshotEpisodeSchema = z.object({
   episode_id: z.string().min(1),
   episode_dir: z.string().nullable(),
   episode_code: z.string().nullable().optional(),
+  source_external_id: z.string().nullable().optional(),
+  episode_number: z.number().int().positive().nullable().optional(),
   created_date: z.string().nullable().optional(),
   title: z.string().min(1),
   current_phase: z.string().min(1).optional(),
@@ -784,7 +813,7 @@ export const ValidatedDraftProjectSchema = z.object({
   archived: z.boolean(),
   bible_root: z.string().min(1),
   staging_bible_root: z.string().min(1),
-  atelier_exports_dir: z.string().nullable(),
+  episode_imports_dir: z.string().nullable(),
   work_media_root: z.string().min(1),
   drive_mirror_root: z.string().min(1),
   default_ratio: z.string().min(1),
@@ -808,37 +837,99 @@ export const DraftUniversesContractSchema = z.object({
   list: z.array(DraftUniverseSchema),
 });
 
-export const AtelierExportFileSchema = z.object({
+export const EpisodeImportDraftTargetSchema = z.object({
+  entity_id: z.string().min(1),
+  nom: z.string().min(1),
+  category: z.enum(["personnage", "decor", "element"]),
+  ref_id: z.string().min(1),
+  source_rel_path: z.string().min(1),
+  target_dir: z.string().min(1),
+  target_filename: z.string().min(1),
+  target_rel_path: z.string().min(1),
+});
+
+export const EpisodeImportFileItemSchema = z.object({
   filename: z.string().min(1),
   rel_path: z.string().min(1),
-  ext: z.string().min(1),
-  size_bytes: z.number().int().nonnegative(),
-  updated_at: z.string().min(1),
-  preview: z.string(),
+  valid: z.boolean(),
+  validation_error: z.string().nullable(),
+  external_id: z.string().nullable(),
+  numero: z.number().int().positive().nullable(),
+  titre: z.string().min(1),
+  exported_at: z.string().nullable(),
+  duree_cible_sec: z.number().positive().nullable(),
+  ratio_indicatif: z.string().nullable(),
+  ratio_mismatch_warning: z.string().nullable(),
+  warnings: z.array(z.string()),
+  already_imported: z.boolean(),
+  conflict_reason: z.string().nullable(),
+  scenes_count: z.number().int().nonnegative(),
+  plans_count: z.number().int().nonnegative(),
+  manual_draft_targets: z.array(EpisodeImportDraftTargetSchema),
 });
 
-export const AtelierExportsListResponseSchema = z.object({
+export const EpisodeImportsListResponseSchema = z.object({
   project_id: z.string().min(1),
-  atelier_exports_dir: z.string().nullable(),
+  configured: z.boolean(),
   available: z.boolean(),
-  files: z.array(AtelierExportFileSchema),
+  files: z.array(EpisodeImportFileItemSchema),
+  imports: z.array(EpisodeImportFileItemSchema),
 });
 
-export const ImportAtelierExportResponseSchema = z.object({
-  imported: z.boolean(),
+export const EpisodeImportPreviewSummarySchema = z.object({
+  scenes_count: z.number().int().nonnegative(),
+  plans_count: z.number().int().nonnegative(),
+  music_segments_count: z.number().int().nonnegative(),
+  personnages_count: z.number().int().nonnegative(),
+  lieux_count: z.number().int().nonnegative(),
+  elements_count: z.number().int().nonnegative(),
+});
+
+export const EpisodeImportPreviewResponseSchema = z.object({
+  dry_run: z.literal(true),
+  valid: z.boolean(),
+  mode: z.enum(["auto", "manual"]),
+  project_id: z.string().min(1),
+  filename: z.string().nullable(),
+  source_external_id: z.string().min(1),
+  numero: z.number().int().positive(),
+  titre: z.string().min(1),
+  ratio_image: z.string().min(1),
+  ratio_indicatif: z.string().min(1),
+  ratio_warning: z.string().nullable(),
+  already_imported: z.boolean(),
+  conflict_kind: z.string().nullable(),
+  conflict_reason: z.string().nullable(),
+  manual_draft_instructions: z.array(EpisodeImportDraftTargetSchema),
+  summary: EpisodeImportPreviewSummarySchema,
+});
+
+export const EpisodeImportExecutedSummarySchema = z.object({
+  scenes_count: z.number().int().nonnegative(),
+  plans_count: z.number().int().nonnegative(),
+  music_segments_count: z.number().int().nonnegative(),
+});
+
+export const EpisodeImportExecutedResponseSchema = z.object({
+  imported: z.literal(true),
+  mode: z.enum(["auto", "manual"]),
   project_id: z.string().min(1),
   episode_id: z.string().min(1),
-  source_rel_path: z.string().min(1),
-  target_rel_path: z.string().min(1),
-  previous_backup: VersionedAssetEntrySchema.nullable(),
-  version: z.number().int().positive(),
-  sha256: z.string().min(1),
-  content: z.string(),
+  episode_dir: z.string().min(1),
+  source_external_id: z.string().min(1),
+  numero: z.number().int().positive(),
+  ratio_image: z.string().min(1),
+  ratio_warning: z.string().nullable(),
+  manual_draft_instructions: z.array(EpisodeImportDraftTargetSchema),
+  copied_draft_files: z.array(z.string()),
+  summary: EpisodeImportExecutedSummarySchema,
+  lock: ProjectLockEntrySchema,
 });
 
-export const AtelierExportsContractSchema = z.object({
-  list: AtelierExportsListResponseSchema,
-  imported: ImportAtelierExportResponseSchema,
+export const EpisodeImportsContractSchema = z.object({
+  list: EpisodeImportsListResponseSchema,
+  preview: EpisodeImportPreviewResponseSchema,
+  imported: EpisodeImportExecutedResponseSchema,
 });
 
 export const CompileFrToEnResponseSchema = z.object({
@@ -1742,9 +1833,12 @@ export type DraftUniversesListResponse = z.infer<typeof DraftUniversesListRespon
 export type DeleteDraftUniverseResponse = z.infer<typeof DeleteDraftUniverseResponseSchema>;
 export type DraftMoodboardGenerateResponse = z.infer<typeof DraftMoodboardGenerateResponseSchema>;
 export type ValidateDraftUniverseResponse = z.infer<typeof ValidateDraftUniverseResponseSchema>;
-export type AtelierExportFile = z.infer<typeof AtelierExportFileSchema>;
-export type AtelierExportsListResponse = z.infer<typeof AtelierExportsListResponseSchema>;
-export type ImportAtelierExportResponse = z.infer<typeof ImportAtelierExportResponseSchema>;
+export type EpisodeImportDraftTarget = z.infer<typeof EpisodeImportDraftTargetSchema>;
+export type EpisodeImportFileItem = z.infer<typeof EpisodeImportFileItemSchema>;
+export type EpisodeImportsListResponse = z.infer<typeof EpisodeImportsListResponseSchema>;
+export type EpisodeImportPreviewResponse = z.infer<typeof EpisodeImportPreviewResponseSchema>;
+export type EpisodeImportExecutedResponse = z.infer<typeof EpisodeImportExecutedResponseSchema>;
+export type EpisodeImportsContract = z.infer<typeof EpisodeImportsContractSchema>;
 export type CompileFrToEnResponse = z.infer<typeof CompileFrToEnResponseSchema>;
 export type EpisodeReference = z.infer<typeof EpisodeReferenceSchema>;
 export type EpisodeReferencesListResponse = z.infer<typeof EpisodeReferencesListResponseSchema>;

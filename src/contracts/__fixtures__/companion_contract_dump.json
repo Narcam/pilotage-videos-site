@@ -117,6 +117,8 @@
         "episode_id": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
         "episode_dir": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
         "episode_code": "Ep01",
+        "source_external_id": null,
+        "episode_number": null,
         "title": "Le Chasse Brume Ep01 Plage Galets Noirs",
         "created_date": "2026-11-25",
         "episode_status": "Publié (synchronisé Bible)",
@@ -134,6 +136,8 @@
     "project_id": "chasse-brume",
     "episode_id": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
     "episode_dir": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+    "source_external_id": null,
+    "episode_number": null,
     "title": "Le Chasse Brume Ep01 Plage Galets Noirs",
     "episode_status": "Publié (synchronisé Bible)",
     "local_media_missing": false,
@@ -224,6 +228,7 @@
         "index_c": "C002",
         "clip_code": "C002",
         "plan_id": "SC03_PL05",
+        "source_external_id": null,
         "scene_id": "SC03",
         "acte": 3,
         "statut_sync": "COUPE",
@@ -248,6 +253,9 @@
         "personnages_presents": [],
         "personnage": null,
         "decor_id": null,
+        "elements_presents": [],
+        "bruitages_sfx": null,
+        "intention_musicale": null,
         "dialogue": "",
         "emotion_vocale": null,
         "voix_off": null,
@@ -314,6 +322,7 @@
         "index_c": "C001",
         "clip_code": "C001",
         "plan_id": "SC01_PL01",
+        "source_external_id": null,
         "scene_id": "SC01",
         "acte": 1,
         "statut_sync": "OK",
@@ -340,6 +349,9 @@
         ],
         "personnage": "REF_PERSO_Claire",
         "decor_id": null,
+        "elements_presents": [],
+        "bruitages_sfx": null,
+        "intention_musicale": null,
         "dialogue": "Écoutez.",
         "emotion_vocale": null,
         "voix_off": null,
@@ -409,6 +421,7 @@
         "index_c": "C002",
         "clip_code": "C002",
         "plan_id": "SC03_PL05",
+        "source_external_id": null,
         "scene_id": "SC03",
         "acte": 3,
         "statut_sync": "COUPE",
@@ -433,6 +446,9 @@
         "personnages_presents": [],
         "personnage": null,
         "decor_id": null,
+        "elements_presents": [],
+        "bruitages_sfx": null,
+        "intention_musicale": null,
         "dialogue": "",
         "emotion_vocale": null,
         "voix_off": null,
@@ -503,8 +519,8 @@
       "status": "SYNCED",
       "bible_exists": true,
       "mirror_exists": true,
-      "hub_file_count": 4,
-      "mirror_file_count": 4,
+      "hub_file_count": 7,
+      "mirror_file_count": 7,
       "missing_in_mirror": [],
       "extra_in_mirror": [],
       "modified_files": [],
@@ -525,9 +541,22 @@
     ],
     "characters": [],
     "locations": [],
+    "elements": [
+      {
+        "id": "Lanterne",
+        "rel_path": "05_Elements/Lanterne.md",
+        "ref_id": "REF_AUTRE_Lanterne",
+        "image_rel_path": "05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+        "media_url": "/api/projects/chasse-brume/bible/media/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+        "content": "# Lanterne\nLanterne de cuivre ([visuel](./REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png)).\n"
+      }
+    ],
     "visual_refs": {
       "personnages": [],
-      "decors": []
+      "decors": [],
+      "elements": [
+        "REF_AUTRE_Lanterne.png"
+      ]
     },
     "casting_voix": {
       "REF_PERSO_Claire": {
@@ -745,7 +774,7 @@
         "archived": false,
         "bible_root": "<FIXTURE_ROOT>/Les_Cites_De_Verre/Bible",
         "staging_bible_root": "<FIXTURE_ROOT>/Les_Cites_De_Verre/_STAGING_BIBLE",
-        "atelier_exports_dir": null,
+        "episode_imports_dir": null,
         "work_media_root": "<FIXTURE_ROOT>/work/Videos/Les Cités de Verre",
         "drive_mirror_root": "<FIXTURE_ROOT>/drive/Les Cités de Verre/Bible",
         "default_ratio": "16:9"
@@ -849,43 +878,156 @@
       }
     ]
   },
-  "atelier_exports": {
+  "episode_imports": {
     "list": {
       "project_id": "chasse-brume",
-      "atelier_exports_dir": "<FIXTURE_ROOT>/drive/Le Chasse Brume/Atelier_Drive/Exports_Atelier/Exports_F23",
+      "configured": true,
       "available": true,
       "files": [
         {
-          "filename": "ep02_synopsis_atelier.md",
-          "rel_path": "ep02_synopsis_atelier.md",
-          "ext": ".md",
-          "size_bytes": 73,
-          "updated_at": "2026-12-08T10:00:00+00:00",
-          "preview": "# Épisode 2 — La Cloche Engloutie\n\nUne brume dense recouvre le phare.\n"
+          "filename": "ep02-contract-demo.studio.json",
+          "rel_path": "ep02-contract-demo.studio.json",
+          "valid": true,
+          "validation_error": null,
+          "external_id": "ep02-contract-demo",
+          "numero": 2,
+          "titre": "Épisode 2 — Le Signal du Môle",
+          "exported_at": "2026-12-08T10:00:00+00:00",
+          "duree_cible_sec": 10.0,
+          "ratio_indicatif": "9:16",
+          "ratio_mismatch_warning": null,
+          "warnings": [],
+          "already_imported": false,
+          "conflict_reason": null,
+          "scenes_count": 1,
+          "plans_count": 2,
+          "manual_draft_targets": [
+            {
+              "entity_id": "veilleur",
+              "nom": "Le Veilleur",
+              "category": "personnage",
+              "ref_id": "REF_PERSO_LeVeilleur",
+              "source_rel_path": "references_brouillon/veilleur.png",
+              "target_dir": "00_BRIEF_ET_LORE/references",
+              "target_filename": "REF_PERSO_LeVeilleur.png",
+              "target_rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_LeVeilleur.png"
+            }
+          ]
+        }
+      ],
+      "imports": [
+        {
+          "filename": "ep02-contract-demo.studio.json",
+          "rel_path": "ep02-contract-demo.studio.json",
+          "valid": true,
+          "validation_error": null,
+          "external_id": "ep02-contract-demo",
+          "numero": 2,
+          "titre": "Épisode 2 — Le Signal du Môle",
+          "exported_at": "2026-12-08T10:00:00+00:00",
+          "duree_cible_sec": 10.0,
+          "ratio_indicatif": "9:16",
+          "ratio_mismatch_warning": null,
+          "warnings": [],
+          "already_imported": false,
+          "conflict_reason": null,
+          "scenes_count": 1,
+          "plans_count": 2,
+          "manual_draft_targets": [
+            {
+              "entity_id": "veilleur",
+              "nom": "Le Veilleur",
+              "category": "personnage",
+              "ref_id": "REF_PERSO_LeVeilleur",
+              "source_rel_path": "references_brouillon/veilleur.png",
+              "target_dir": "00_BRIEF_ET_LORE/references",
+              "target_filename": "REF_PERSO_LeVeilleur.png",
+              "target_rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_LeVeilleur.png"
+            }
+          ]
         }
       ]
     },
+    "preview": {
+      "dry_run": true,
+      "valid": true,
+      "mode": "auto",
+      "project_id": "chasse-brume",
+      "filename": "ep02-contract-demo.studio.json",
+      "source_external_id": "ep02-contract-demo",
+      "numero": 2,
+      "titre": "Épisode 2 — Le Signal du Môle",
+      "ratio_image": "9:16",
+      "ratio_indicatif": "9:16",
+      "ratio_warning": null,
+      "already_imported": false,
+      "conflict_kind": null,
+      "conflict_reason": null,
+      "manual_draft_instructions": [
+        {
+          "entity_id": "veilleur",
+          "nom": "Le Veilleur",
+          "category": "personnage",
+          "ref_id": "REF_PERSO_LeVeilleur",
+          "source_rel_path": "references_brouillon/veilleur.png",
+          "target_dir": "00_BRIEF_ET_LORE/references",
+          "target_filename": "REF_PERSO_LeVeilleur.png",
+          "target_rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_LeVeilleur.png"
+        }
+      ],
+      "summary": {
+        "scenes_count": 1,
+        "plans_count": 2,
+        "music_segments_count": 1,
+        "personnages_count": 2,
+        "lieux_count": 1,
+        "elements_count": 1
+      }
+    },
     "imported": {
       "imported": true,
+      "mode": "auto",
       "project_id": "chasse-brume",
-      "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
-      "source_rel_path": "ep02_synopsis_atelier.md",
-      "target_rel_path": "00_BRIEF_ET_LORE/script_narratif.md",
-      "previous_backup": {
-        "version": 1,
-        "label": "Essai 1",
-        "filename": "v001_8d4735d2.md",
-        "rel_path": "_versions/story/script_narratif/v001_8d4735d2.md",
-        "sha256": "8d4735d2f1673527c1d02f1d6c35003a802242311e41af77455eeeee9b0828f0",
-        "size_bytes": 43,
-        "created_at": "2026-12-08T10:00:00+00:00",
-        "metadata": {
-          "reason": "pre_atelier_import_backup"
+      "episode_id": "2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole",
+      "episode_dir": "2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole",
+      "source_external_id": "ep02-contract-demo",
+      "numero": 2,
+      "ratio_image": "9:16",
+      "ratio_warning": null,
+      "manual_draft_instructions": [
+        {
+          "entity_id": "veilleur",
+          "nom": "Le Veilleur",
+          "category": "personnage",
+          "ref_id": "REF_PERSO_LeVeilleur",
+          "source_rel_path": "references_brouillon/veilleur.png",
+          "target_dir": "00_BRIEF_ET_LORE/references",
+          "target_filename": "REF_PERSO_LeVeilleur.png",
+          "target_rel_path": "00_BRIEF_ET_LORE/references/REF_PERSO_LeVeilleur.png"
         }
+      ],
+      "copied_draft_files": [
+        "00_BRIEF_ET_LORE/references/REF_PERSO_LeVeilleur.png"
+      ],
+      "summary": {
+        "scenes_count": 1,
+        "plans_count": 2,
+        "music_segments_count": 1
       },
-      "version": 2,
-      "sha256": "3fa32aa19a5768edff82405492ddbe10d07c491cfd593dfdf65aa5ef628ddab6",
-      "content": "# Épisode 2 — La Cloche Engloutie\n\nUne brume dense recouvre le phare.\n"
+      "lock": {
+        "project_id": "chasse-brume",
+        "status": "IN_PROGRESS",
+        "bible_root": "<FIXTURE_ROOT>/bible/Le_Chasse_Brume/Bible",
+        "episode_id": "2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole",
+        "episode_dir": "2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole",
+        "current_phase": "00",
+        "staging_lot_path": null,
+        "locked_at": "2026-12-08T10:00:00+00:00",
+        "updated_at": "2026-12-08T10:00:00+00:00",
+        "last_completed_episode": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+        "last_merged_lot": null,
+        "note": "Production démarrée (2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole, phase 00)"
+      }
     }
   },
   "compile_fr_en": {
@@ -981,10 +1123,47 @@
         ]
       }
     },
+    "deleted": {
+      "deleted": true,
+      "ref_id": "REF_AUTRE_BoussoleTemp",
+      "recycled_paths": [
+        "02_ASSETS_VISUELS/02a_REFERENCES/REF_AUTRE_BoussoleTemp.png",
+        "_versions/references/REF_AUTRE_BoussoleTemp"
+      ],
+      "remaining_variants": []
+    },
     "list": {
       "project_id": "chasse-brume",
       "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
       "references": [
+        {
+          "ref_id": "REF_AUTRE_Lanterne",
+          "ref_type": "AUTRE",
+          "rel_path": "bible/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+          "media_url": "/api/projects/chasse-brume/bible/media/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+          "source": "bible",
+          "validated": true,
+          "active_version": 1,
+          "active_index": 0,
+          "total_versions": 1,
+          "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+          "versions": [
+            {
+              "version": 1,
+              "label": "Bible",
+              "filename": "REF_AUTRE_Lanterne.png",
+              "rel_path": "bible/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+              "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+              "size_bytes": 8,
+              "created_at": "2026-12-08T10:00:00+00:00",
+              "metadata": {
+                "source": "bible"
+              },
+              "media_url": "/api/projects/chasse-brume/bible/media/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+              "source": "bible"
+            }
+          ]
+        },
         {
           "ref_id": "REF_PERSO_Gardien",
           "ref_type": "PERSO",
@@ -1051,7 +1230,7 @@
     "generated_at": "2026-12-08T10:00:00+00:00",
     "project_count": 2,
     "episode_count": 2,
-    "sha256": "339a76482807ba3d5dd4171afce3fcf48c5cc05ab8c18962835c79bea9b7bcad",
+    "sha256": "3e844b5dbe3bd42e5ce366ab07287b61a9709d0c5a4c5ec040eb356602bc5fff",
     "snapshot": {
       "schema_version": "1.0",
       "generated_at": "2026-12-08T10:00:00+00:00",
@@ -1100,6 +1279,7 @@
             },
             "characters_count": 0,
             "locations_count": 0,
+            "elements_count": 1,
             "casting_keys": [
               "REF_PERSO_Claire"
             ],
@@ -1107,14 +1287,40 @@
               "status": "SYNCED",
               "bible_exists": true,
               "mirror_exists": true,
-              "hub_file_count": 4,
-              "mirror_file_count": 4,
+              "hub_file_count": 7,
+              "mirror_file_count": 7,
               "missing_in_mirror": [],
               "extra_in_mirror": [],
               "modified_files": [],
               "checked_at": "2026-12-08T10:00:00+00:00"
             }
           },
+          "visual_refs": {
+            "personnages": [],
+            "decors": [],
+            "elements": [
+              {
+                "ref_id": "REF_AUTRE_Lanterne",
+                "label": "Lanterne",
+                "category": "element",
+                "source": "bible",
+                "rel_path": "05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                "mirror_rel_path": "05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                "variants": []
+              }
+            ]
+          },
+          "elements": [
+            {
+              "ref_id": "REF_AUTRE_Lanterne",
+              "label": "Lanterne",
+              "category": "element",
+              "source": "bible",
+              "rel_path": "05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+              "mirror_rel_path": "05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+              "variants": []
+            }
+          ],
           "bible": {
             "project_id": "chasse-brume",
             "read_only": true,
@@ -1125,8 +1331,8 @@
               "status": "SYNCED",
               "bible_exists": true,
               "mirror_exists": true,
-              "hub_file_count": 4,
-              "mirror_file_count": 4,
+              "hub_file_count": 7,
+              "mirror_file_count": 7,
               "missing_in_mirror": [],
               "extra_in_mirror": [],
               "modified_files": [],
@@ -1147,9 +1353,22 @@
             ],
             "characters": [],
             "locations": [],
+            "elements": [
+              {
+                "id": "Lanterne",
+                "rel_path": "05_Elements/Lanterne.md",
+                "ref_id": "REF_AUTRE_Lanterne",
+                "image_rel_path": "05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                "media_url": "/api/projects/chasse-brume/bible/media/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                "content": "# Lanterne\nLanterne de cuivre ([visuel](./REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png)).\n"
+              }
+            ],
             "visual_refs": {
               "personnages": [],
-              "decors": []
+              "decors": [],
+              "elements": [
+                "REF_AUTRE_Lanterne.png"
+              ]
             },
             "casting_voix": {
               "REF_PERSO_Claire": {
@@ -1172,6 +1391,8 @@
               "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
               "episode_dir": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
               "episode_code": null,
+              "source_external_id": null,
+              "episode_number": null,
               "title": "Le Chasse Brume La Cloche Engloutie",
               "created_date": "2026-12-08",
               "episode_status": "En cours",
@@ -1239,6 +1460,7 @@
                   "index_c": "C001",
                   "clip_code": "C001",
                   "plan_id": "SC01_PL01",
+                  "source_external_id": null,
                   "scene_id": "SC01",
                   "acte": 1,
                   "statut_sync": "CALIBRE_MOTS",
@@ -1263,6 +1485,9 @@
                   "personnages_presents": [],
                   "personnage": null,
                   "decor_id": null,
+                  "elements_presents": [],
+                  "bruitages_sfx": null,
+                  "intention_musicale": null,
                   "dialogue": "",
                   "emotion_vocale": null,
                   "voix_off": null,
@@ -1348,8 +1573,8 @@
                   "rel_path": "00_BRIEF_ET_LORE/script_narratif.md",
                   "readonly": false,
                   "exists": true,
-                  "content": "# Épisode 2 — La Cloche Engloutie\n\nUne brume dense recouvre le phare.\n",
-                  "total_versions": 2
+                  "content": "# Script narratif — La Cloche Engloutie\n\n",
+                  "total_versions": 0
                 },
                 "prompts_flow_music": {
                   "filename": "prompts_flow_music.md",
@@ -1361,6 +1586,34 @@
                 }
               },
               "references": [
+                {
+                  "ref_id": "REF_AUTRE_Lanterne",
+                  "ref_type": "AUTRE",
+                  "rel_path": "bible/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                  "media_url": "/api/projects/chasse-brume/bible/media/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                  "source": "bible",
+                  "validated": true,
+                  "active_version": 1,
+                  "active_index": 0,
+                  "total_versions": 1,
+                  "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+                  "versions": [
+                    {
+                      "version": 1,
+                      "label": "Bible",
+                      "filename": "REF_AUTRE_Lanterne.png",
+                      "rel_path": "bible/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                      "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+                      "size_bytes": 8,
+                      "created_at": "2026-12-08T10:00:00+00:00",
+                      "metadata": {
+                        "source": "bible"
+                      },
+                      "media_url": "/api/projects/chasse-brume/bible/media/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                      "source": "bible"
+                    }
+                  ]
+                },
                 {
                   "ref_id": "REF_PERSO_Gardien",
                   "ref_type": "PERSO",
@@ -1457,6 +1710,8 @@
               "episode_id": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
               "episode_dir": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
               "episode_code": "Ep01",
+              "source_external_id": null,
+              "episode_number": null,
               "title": "Le Chasse Brume Ep01 Plage Galets Noirs",
               "created_date": "2026-11-25",
               "episode_status": "Publié (synchronisé Bible)",
@@ -1551,6 +1806,7 @@
                   "index_c": "C001",
                   "clip_code": "C001",
                   "plan_id": "SC01_PL01",
+                  "source_external_id": null,
                   "scene_id": "SC01",
                   "acte": 1,
                   "statut_sync": "OK",
@@ -1577,6 +1833,9 @@
                   ],
                   "personnage": "REF_PERSO_Claire",
                   "decor_id": null,
+                  "elements_presents": [],
+                  "bruitages_sfx": null,
+                  "intention_musicale": null,
                   "dialogue": "Écoutez.",
                   "emotion_vocale": null,
                   "voix_off": null,
@@ -1646,6 +1905,7 @@
                   "index_c": "C002",
                   "clip_code": "C002",
                   "plan_id": "SC03_PL05",
+                  "source_external_id": null,
                   "scene_id": "SC03",
                   "acte": 3,
                   "statut_sync": "COUPE",
@@ -1670,6 +1930,9 @@
                   "personnages_presents": [],
                   "personnage": null,
                   "decor_id": null,
+                  "elements_presents": [],
+                  "bruitages_sfx": null,
+                  "intention_musicale": null,
                   "dialogue": "",
                   "emotion_vocale": null,
                   "voix_off": null,
@@ -1735,6 +1998,7 @@
                   "index_c": "C002",
                   "clip_code": "C002",
                   "plan_id": "SC03_PL05",
+                  "source_external_id": null,
                   "scene_id": "SC03",
                   "acte": 3,
                   "statut_sync": "COUPE",
@@ -1759,6 +2023,9 @@
                   "personnages_presents": [],
                   "personnage": null,
                   "decor_id": null,
+                  "elements_presents": [],
+                  "bruitages_sfx": null,
+                  "intention_musicale": null,
                   "dialogue": "",
                   "emotion_vocale": null,
                   "voix_off": null,
@@ -1855,7 +2122,36 @@
                   "total_versions": 0
                 }
               },
-              "references": [],
+              "references": [
+                {
+                  "ref_id": "REF_AUTRE_Lanterne",
+                  "ref_type": "AUTRE",
+                  "rel_path": "bible/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                  "media_url": "/api/projects/chasse-brume/bible/media/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                  "source": "bible",
+                  "validated": true,
+                  "active_version": 1,
+                  "active_index": 0,
+                  "total_versions": 1,
+                  "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+                  "versions": [
+                    {
+                      "version": 1,
+                      "label": "Bible",
+                      "filename": "REF_AUTRE_Lanterne.png",
+                      "rel_path": "bible/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                      "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+                      "size_bytes": 8,
+                      "created_at": "2026-12-08T10:00:00+00:00",
+                      "metadata": {
+                        "source": "bible"
+                      },
+                      "media_url": "/api/projects/chasse-brume/bible/media/05_Elements/REFERENCES_VISUELLES/REF_AUTRE_Lanterne.png",
+                      "source": "bible"
+                    }
+                  ]
+                }
+              ],
               "film_state": {
                 "project_id": "chasse-brume",
                 "episode_id": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
@@ -1965,6 +2261,7 @@
             "schema": null,
             "characters_count": 0,
             "locations_count": 0,
+            "elements_count": 0,
             "casting_keys": [],
             "mirror_sync": {
               "status": "UNKNOWN",
@@ -1978,6 +2275,12 @@
               "checked_at": "2026-12-08T10:00:00+00:00"
             }
           },
+          "visual_refs": {
+            "personnages": [],
+            "decors": [],
+            "elements": []
+          },
+          "elements": [],
           "bible": {
             "project_id": "cites-verre",
             "read_only": true,
@@ -1999,9 +2302,11 @@
             "univers_docs": [],
             "characters": [],
             "locations": [],
+            "elements": [],
             "visual_refs": {
               "personnages": [],
-              "decors": []
+              "decors": [],
+              "elements": []
             },
             "casting_voix": {},
             "episodes_index": []
@@ -2231,6 +2536,7 @@
       "scenes": [
         {
           "scene_id": "SC01",
+          "source_external_id": null,
           "acte": 1,
           "titre": "Scène 1",
           "atmosphere": "",
@@ -2244,6 +2550,7 @@
         },
         {
           "scene_id": "SC02",
+          "source_external_id": null,
           "acte": 2,
           "titre": "Le Phare",
           "atmosphere": "Brume et embruns",
@@ -2271,6 +2578,7 @@
       "scenes": [
         {
           "scene_id": "SC01",
+          "source_external_id": null,
           "acte": 1,
           "titre": "Scène 1",
           "atmosphere": "",
@@ -2284,6 +2592,7 @@
         },
         {
           "scene_id": "SC02",
+          "source_external_id": null,
           "acte": 2,
           "titre": "Le Phare",
           "atmosphere": "Brume dense et vent salé",
@@ -2790,6 +3099,7 @@
       "index_c": "C001A",
       "clip_code": "C001A",
       "plan_id": "SC01_PL01A",
+      "source_external_id": null,
       "scene_id": "SC01",
       "acte": 1,
       "statut_sync": "CALIBRE_MOTS",
@@ -2814,6 +3124,9 @@
       "personnages_presents": [],
       "personnage": null,
       "decor_id": null,
+      "elements_presents": [],
+      "bruitages_sfx": null,
+      "intention_musicale": null,
       "dialogue": "La brume cache quelque chose sous les galets.",
       "emotion_vocale": "murmuré et tendu",
       "voix_off": null,
@@ -3032,6 +3345,7 @@
         "index_c": "C001A",
         "clip_code": "C001A",
         "plan_id": "SC01_PL01A",
+        "source_external_id": null,
         "scene_id": "SC01",
         "acte": 1,
         "statut_sync": "CALIBRE_MOTS",
@@ -3056,6 +3370,9 @@
         "personnages_presents": [],
         "personnage": null,
         "decor_id": null,
+        "elements_presents": [],
+        "bruitages_sfx": null,
+        "intention_musicale": null,
         "dialogue": "La brume cache quelque chose sous les galets.",
         "emotion_vocale": "murmuré et tendu",
         "voix_off": null,
@@ -3382,16 +3699,16 @@
     "can_reopen": false,
     "reopen_mode_candidate": null,
     "temp_inventory": {
-      "file_count": 17,
-      "total_bytes": 51354,
+      "file_count": 16,
+      "total_bytes": 51311,
       "categories": {
         "scenes_cache": {
           "file_count": 1,
           "total_bytes": 83
         },
         "inactive_versions": {
-          "file_count": 16,
-          "total_bytes": 51271
+          "file_count": 15,
+          "total_bytes": 51228
         }
       },
       "files": [
@@ -3399,11 +3716,6 @@
           "rel_path": "04_RUSHS_PRETS_FLOW/scenes_cache/SC01_abc123def456.mp4",
           "category": "scenes_cache",
           "size_bytes": 83
-        },
-        {
-          "rel_path": "_versions/story/script_narratif/v001_8d4735d2.md",
-          "category": "inactive_versions",
-          "size_bytes": 43
         },
         {
           "rel_path": "_versions/storyboard/master_storyboard/v001_75dc803e.json",
@@ -3531,20 +3843,15 @@
       "method": "contract_stub"
     },
     "remaining_temp_inventory": {
-      "file_count": 16,
-      "total_bytes": 51271,
+      "file_count": 15,
+      "total_bytes": 51228,
       "categories": {
         "inactive_versions": {
-          "file_count": 16,
-          "total_bytes": 51271
+          "file_count": 15,
+          "total_bytes": 51228
         }
       },
       "files": [
-        {
-          "rel_path": "_versions/story/script_narratif/v001_8d4735d2.md",
-          "category": "inactive_versions",
-          "size_bytes": 43
-        },
         {
           "rel_path": "_versions/storyboard/master_storyboard/v001_75dc803e.json",
           "category": "inactive_versions",
@@ -3697,6 +4004,7 @@
       "index_c": "C001A",
       "clip_code": "C001A",
       "plan_id": "SC01_PL01A",
+      "source_external_id": null,
       "scene_id": "SC01",
       "acte": 1,
       "statut_sync": "CALIBRE_MOTS",
@@ -3721,6 +4029,9 @@
       "personnages_presents": [],
       "personnage": null,
       "decor_id": null,
+      "elements_presents": [],
+      "bruitages_sfx": null,
+      "intention_musicale": null,
       "dialogue": "La brume cache quelque chose sous les galets.",
       "emotion_vocale": "murmuré et tendu",
       "voix_off": null,

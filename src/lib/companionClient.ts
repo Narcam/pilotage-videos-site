@@ -1,6 +1,5 @@
 import {
   AddSfxToLibraryResponseSchema,
-  AtelierExportsListResponseSchema,
   BibleSummaryResponseSchema,
   CleanupTempResponseSchema,
   ClipVideoTrimResponseSchema,
@@ -21,6 +20,9 @@ import {
   DraftUniversesListResponseSchema,
   EpisodeDetailResponseSchema,
   EpisodeDuplicateResponseSchema,
+  EpisodeImportExecutedResponseSchema,
+  EpisodeImportPreviewResponseSchema,
+  EpisodeImportsListResponseSchema,
   EpisodeReferenceVariantsListResponseSchema,
   EpisodeReferencesListResponseSchema,
   EpisodeSfxCreateResponseSchema,
@@ -35,7 +37,6 @@ import {
   GenerateEpisodeReferenceResponseSchema,
   HealthResponseSchema,
   ImageRetouchResponseSchema,
-  ImportAtelierExportResponseSchema,
   ImportClipRushResponseSchema,
   JobSchema,
   JobsListResponseSchema,
@@ -65,7 +66,6 @@ import {
   VoiceTestResponseSchema,
   WaveformResponseSchema,
   type AddSfxToLibraryResponse,
-  type AtelierExportsListResponse,
   type BibleSummaryResponse,
   type CleanupTempResponse,
   type ClipVideoTrimResponse,
@@ -86,6 +86,9 @@ import {
   type DraftUniversesListResponse,
   type EpisodeDetailResponse,
   type EpisodeDuplicateResponse,
+  type EpisodeImportExecutedResponse,
+  type EpisodeImportPreviewResponse,
+  type EpisodeImportsListResponse,
   type EpisodeReferenceVariantsListResponse,
   type EpisodeReferencesListResponse,
   type EpisodeSfxCreateResponse,
@@ -100,7 +103,6 @@ import {
   type GenerateEpisodeReferenceResponse,
   type HealthResponse,
   type ImageRetouchResponse,
-  type ImportAtelierExportResponse,
   type ImportClipRushResponse,
   type Job,
   type JobsListResponse,
@@ -719,32 +721,66 @@ export function createEpisode(
   );
 }
 
-export function listAtelierExports(
+export type ImportEpisodeRequest =
+  | {
+      mode: "auto";
+      filename?: string;
+      rel_path?: string;
+      dry_run?: boolean;
+      preview?: boolean;
+    }
+  | {
+      mode: "manual";
+      payload: Record<string, unknown>;
+      dry_run?: boolean;
+      preview?: boolean;
+    };
+
+export function listEpisodeImports(
   projectId: string,
   customFetch?: typeof fetch,
-): Promise<AtelierExportsListResponse> {
+): Promise<EpisodeImportsListResponse> {
   return requestCompanionJson(
-    `/api/projects/${encodeURIComponent(projectId)}/atelier-exports`,
-    AtelierExportsListResponseSchema,
+    `/api/projects/${encodeURIComponent(projectId)}/episode-imports`,
+    EpisodeImportsListResponseSchema,
     { customFetch },
   );
 }
 
-export function importAtelierExport(
+export function importEpisode(
   projectId: string,
-  episodeId: string,
-  payload: { rel_path: string },
+  payload: ImportEpisodeRequest & { dry_run: true },
   customFetch?: typeof fetch,
-): Promise<ImportAtelierExportResponse> {
-  return requestCompanionJson(
-    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/import-atelier`,
-    ImportAtelierExportResponseSchema,
-    {
+): Promise<EpisodeImportPreviewResponse>;
+export function importEpisode(
+  projectId: string,
+  payload: ImportEpisodeRequest & { preview: true },
+  customFetch?: typeof fetch,
+): Promise<EpisodeImportPreviewResponse>;
+export function importEpisode(
+  projectId: string,
+  payload: ImportEpisodeRequest,
+  customFetch?: typeof fetch,
+): Promise<EpisodeImportPreviewResponse | EpisodeImportExecutedResponse>;
+export function importEpisode(
+  projectId: string,
+  payload: ImportEpisodeRequest,
+  customFetch?: typeof fetch,
+): Promise<EpisodeImportPreviewResponse | EpisodeImportExecutedResponse> {
+  const path = `/api/projects/${encodeURIComponent(projectId)}/episodes/import`;
+  const body = payload as unknown as Record<string, unknown>;
+  if (payload.dry_run || payload.preview) {
+    return requestCompanionJson(path, EpisodeImportPreviewResponseSchema, {
       method: "POST",
-      body: payload as unknown as Record<string, unknown>,
+      body,
       customFetch,
-    },
-  );
+    });
+  }
+  return requestCompanionJson(path, EpisodeImportExecutedResponseSchema, {
+    method: "POST",
+    body,
+    customFetch,
+  });
 }
 
 export function getEpisodeStory(
