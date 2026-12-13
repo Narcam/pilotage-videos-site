@@ -500,4 +500,139 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
     );
     expect(url).toContain("?v=v1-i0-aaaaaaaaaaaa-r3");
   });
+
+  it("affiche 'Aucune image clé générée pour ce clip' (et non 'hors ligne') quand !readOnly et !plan.has_keyframe", async () => {
+    const baseDetail = buildMockEpisodeDetail();
+    const detailWithoutKeyframe: EpisodeDetailResponse = {
+      ...baseDetail,
+      plans: [
+        {
+          ...baseDetail.plans[0]!,
+          has_keyframe: false,
+          keyframe_rel_path: null,
+          keyframe_media_url: null,
+          versions: {
+            ...baseDetail.plans[0]!.versions!,
+            keyframe: {
+              active_version: 0,
+              active_index: 0,
+              total_versions: 0,
+              sha256: null,
+              versions: [],
+            },
+          },
+        },
+      ],
+    };
+    const mockBible = buildMockBible();
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const method = (init?.method ?? "GET").toUpperCase();
+
+      if (url.endsWith("/api/health")) return jsonResponse(fixtureDump.health);
+      if (url.includes("/api/preflight")) return jsonResponse(fixtureDump.preflight);
+      if (url.endsWith("/api/projects")) return jsonResponse(fixtureDump.projects);
+      if (url.endsWith("/episodes")) return jsonResponse(fixtureDump.episodes);
+      if (url.includes("/episodes/") && url.endsWith("/film")) return jsonResponse(fixtureDump.film_state);
+      if (url.includes("/episodes/") && url.endsWith("/closure")) return jsonResponse(fixtureDump.closure_state);
+      if (url.includes("/references/variants")) {
+        return jsonResponse({
+          project_id: detailWithoutKeyframe.project_id,
+          episode_id: detailWithoutKeyframe.episode_id,
+          variants_dir_rel_path: "00_BRIEF_ET_LORE/references/variants",
+          variants: [],
+        });
+      }
+      if (url.includes("/references")) {
+        return jsonResponse({
+          project_id: detailWithoutKeyframe.project_id,
+          episode_id: detailWithoutKeyframe.episode_id,
+          references: [],
+        });
+      }
+      if (url.includes("/episodes/") && method === "GET" && !url.includes("/bible")) {
+        return jsonResponse(detailWithoutKeyframe);
+      }
+      if (url.endsWith("/bible")) return jsonResponse(mockBible);
+      if (url.endsWith("/api/sfx/library")) return jsonResponse(fixtureDump.sfx_library.library);
+      if (url.includes("/api/flow-inbox")) return jsonResponse(fixtureDump.flow_inbox);
+      if (url.endsWith("/api/jobs")) return jsonResponse({ jobs: [] });
+
+      return jsonResponse({ error: "not_found" }, 404);
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+    renderMontageApp();
+
+    await screen.findByText(/SC01_PL01 \(C001\)/i);
+    fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
+
+    expect(
+      screen.getAllByText("Aucune image clé générée pour ce clip").length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("Aperçu visuel indisponible hors ligne")).not.toBeInTheDocument();
+  });
+
+  it("affiche un vrai <select> Personnage (et non <input>) dans Image & Voix → Variantes d'état", async () => {
+    const currentDetail = buildMockEpisodeDetail();
+    const mockBible = buildMockBible();
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const method = (init?.method ?? "GET").toUpperCase();
+
+      if (url.endsWith("/api/health")) return jsonResponse(fixtureDump.health);
+      if (url.includes("/api/preflight")) return jsonResponse(fixtureDump.preflight);
+      if (url.endsWith("/api/projects")) return jsonResponse(fixtureDump.projects);
+      if (url.endsWith("/episodes")) return jsonResponse(fixtureDump.episodes);
+      if (url.includes("/episodes/") && url.endsWith("/film")) return jsonResponse(fixtureDump.film_state);
+      if (url.includes("/episodes/") && url.endsWith("/closure")) return jsonResponse(fixtureDump.closure_state);
+      if (url.includes("/references/variants")) {
+        return jsonResponse({
+          project_id: currentDetail.project_id,
+          episode_id: currentDetail.episode_id,
+          variants_dir_rel_path: "00_BRIEF_ET_LORE/references/variants",
+          variants: [],
+        });
+      }
+      if (url.includes("/references")) {
+        return jsonResponse({
+          project_id: currentDetail.project_id,
+          episode_id: currentDetail.episode_id,
+          references: [],
+        });
+      }
+      if (url.includes("/episodes/") && method === "GET" && !url.includes("/bible")) {
+        return jsonResponse(currentDetail);
+      }
+      if (url.endsWith("/bible")) return jsonResponse(mockBible);
+      if (url.endsWith("/api/sfx/library")) return jsonResponse(fixtureDump.sfx_library.library);
+      if (url.includes("/api/flow-inbox")) return jsonResponse(fixtureDump.flow_inbox);
+      if (url.endsWith("/api/jobs")) return jsonResponse({ jobs: [] });
+
+      return jsonResponse({ error: "not_found" }, 404);
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+    renderMontageApp();
+
+    await screen.findByText(/SC01_PL01 \(C001\)/i);
+    fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
+
+    const variantSelect = screen.getByLabelText("Personnage") as HTMLSelectElement;
+    expect(variantSelect.tagName).toBe("SELECT");
+
+    const optionValues = Array.from(variantSelect.options).map((o) => o.value);
+    expect(optionValues).not.toContain("NARRATEUR");
+    expect(optionValues).toEqual([
+      "",
+      "REF_PERSO_Claire",
+      "REF_PERSO_Helene",
+      "REF_PERSO_Marc",
+      "REF_PERSO_Gardien",
+      "VieuxPecheur_Ep00",
+    ]);
+    expect(variantSelect.value).toBe("VieuxPecheur_Ep00");
+  });
 });

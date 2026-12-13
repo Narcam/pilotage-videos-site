@@ -2480,11 +2480,21 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             description_fr: input.description_fr ?? "",
           },
           media_url: imgUrl,
+          source: "episode" as const,
+          is_bible_canonical: false,
         };
+        const hasBibleCanonical = Boolean(
+          existing?.has_bible_canonical ||
+            existing?.source === "bible" ||
+            existing?.versions.some((v) => v.is_bible_canonical || v.source === "bible"),
+        );
         const updatedRef: EpisodeReference = existing
           ? {
               ...existing,
               media_url: imgUrl,
+              source: "episode",
+              has_bible_canonical: hasBibleCanonical,
+              active_is_bible_canonical: false,
               active_version: nextVer,
               active_index: existing.versions.length,
               total_versions: nextVer,
@@ -2496,6 +2506,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               rel_path: `00_BRIEF_ET_LORE/references/${refId}.png`,
               media_url: imgUrl,
               source: "episode",
+              has_bible_canonical: false,
+              active_is_bible_canonical: false,
               validated: false,
               active_version: 1,
               active_index: 0,
@@ -2544,17 +2556,27 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         let nextIndex = target.active_index;
         let nextVersion = target.active_version;
         let nextMediaUrl = target.media_url;
+        let nextSource = target.source;
+        let nextActiveIsBible = target.active_is_bible_canonical;
         if (typeof patch.active_index === "number" && target.versions.length > 0) {
           nextIndex = Math.max(0, Math.min(patch.active_index, target.versions.length - 1));
           const chosen = target.versions[nextIndex];
           nextVersion = chosen?.version ?? nextVersion;
           nextMediaUrl = chosen?.media_url ?? nextMediaUrl;
+          if (chosen && (chosen.is_bible_canonical !== undefined || chosen.source !== undefined)) {
+            const chosenIsBible =
+              chosen.is_bible_canonical === true || chosen.source === "bible";
+            nextActiveIsBible = chosenIsBible;
+            nextSource = chosenIsBible ? "bible" : "episode";
+          }
         }
         const updatedRef: EpisodeReference = {
           ...target,
           active_index: nextIndex,
           active_version: nextVersion,
           media_url: nextMediaUrl,
+          source: nextSource,
+          active_is_bible_canonical: nextActiveIsBible,
           validated: patch.validated ?? target.validated,
         };
         const nextRefs = existingList.map((r) => (r.ref_id === refId ? updatedRef : r));
@@ -2591,7 +2613,23 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         if (!target) {
           throw new Error(`Référence introuvable : ${refId}`);
         }
-        if (target.source === "bible") {
+        const targetEntry =
+          versionIndex !== undefined &&
+          versionIndex >= 0 &&
+          versionIndex < target.versions.length
+            ? target.versions[versionIndex]
+            : undefined;
+        const isDeletingBibleCanonical =
+          versionIndex === undefined
+            ? Boolean(target.has_bible_canonical || target.source === "bible")
+            : Boolean(
+                targetEntry?.is_bible_canonical === true ||
+                  targetEntry?.source === "bible" ||
+                  (targetEntry?.is_bible_canonical === undefined &&
+                    targetEntry?.source === undefined &&
+                    target.source === "bible"),
+              );
+        if (isDeletingBibleCanonical) {
           throw new Error("Les références de la Bible officielle sont en lecture seule.");
         }
         if (
