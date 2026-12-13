@@ -20,6 +20,7 @@ import type {
   CompanionProject,
   CompileFrToEnResponse,
   CreateEpisodeResponse,
+  DeleteEpisodeReferenceResponse,
   DraftUniverse,
   EpisodeDetailResponse,
   EpisodeDuplicateResponse,
@@ -67,6 +68,7 @@ import {
   createScene as apiCreateScene,
   deleteClipRushVersion as apiDeleteClipRushVersion,
   deleteDraftUniverse as apiDeleteDraftUniverse,
+  deleteEpisodeReference as apiDeleteEpisodeReference,
   deleteEpisodeSfx as apiDeleteEpisodeSfx,
   deleteMusicSegment as apiDeleteMusicSegment,
   discardClip as apiDiscardClip,
@@ -380,6 +382,10 @@ export interface StudioStoreValue {
     refId: string,
     patch: { active_version?: number; active_index?: number; validated?: boolean },
   ) => Promise<EpisodeReference>;
+  deleteReference: (
+    refId: string,
+    versionIndex?: number,
+  ) => Promise<DeleteEpisodeReferenceResponse>;
   runVoiceTest: (input: GenerateVoiceTestPayload) => Promise<VoiceTestResponse>;
   toggleProjectArchived: (projectId: string, archived: boolean) => Promise<void>;
   triggerSyncBibleMirror: (projectId: string) => Promise<Job | null>;
@@ -500,7 +506,8 @@ function makeEmptyBible(projectId: string, displayName: string, mode: string): B
     ],
     characters: [],
     locations: [],
-    visual_refs: { personnages: [], decors: [] },
+    elements: [],
+    visual_refs: { personnages: [], decors: [], elements: [] },
     casting_voix: {},
     episodes_index: [],
   };
@@ -2272,6 +2279,88 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         prev.map((r) => (r.ref_id === refId ? res.reference : r)),
       );
       return res.reference;
+    },
+    [fixtureRefsMap, isFixture, selectedEpisodeId, selectedProjectId],
+  );
+
+  const deleteReference = useCallback(
+    async (
+      refId: string,
+      versionIndex?: number,
+    ): Promise<DeleteEpisodeReferenceResponse> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        throw new Error("Aucun épisode sélectionné.");
+      }
+      if (isFixture) {
+        const existingList = fixtureRefsMap[selectedEpisodeId] ?? [];
+        const target = existingList.find((r) => r.ref_id === refId);
+        if (!target) {
+          throw new Error(`Référence introuvable : ${refId}`);
+        }
+        if (target.source === "bible") {
+          throw new Error("Les références de la Bible officielle sont en lecture seule.");
+        }
+        if (
+          versionIndex !== undefined &&
+          target.versions.length > 1 &&
+          versionIndex >= 0 &&
+          versionIndex < target.versions.length
+        ) {
+          const removedEntry = target.versions[versionIndex];
+          const remaining = target.versions.filter((_, idx) => idx !== versionIndex);
+          const nextIndex = Math.max(0, Math.min(target.active_index, remaining.length - 1));
+          const activeEntry = remaining[nextIndex];
+          const updatedRef: EpisodeReference = {
+            ...target,
+            active_index: nextIndex,
+            active_version: activeEntry?.version ?? 0,
+            total_versions: remaining.length,
+            media_url: activeEntry?.media_url ?? target.media_url,
+            sha256: activeEntry?.sha256 ?? target.sha256,
+            versions: remaining,
+          };
+          const nextRefs = existingList.map((r) => (r.ref_id === refId ? updatedRef : r));
+          setFixtureRefsMap((prev) => ({ ...prev, [selectedEpisodeId]: nextRefs }));
+          setEpisodeReferences(nextRefs);
+          return {
+            deleted: true,
+            ref_id: refId,
+            version_index: versionIndex,
+            recycled_paths: removedEntry ? [removedEntry.rel_path] : [],
+            remaining_variants: remaining.map((v) => v.rel_path),
+            reference: updatedRef,
+          };
+        }
+        const nextRefs = existingList.filter((r) => r.ref_id !== refId);
+        setFixtureRefsMap((prev) => ({ ...prev, [selectedEpisodeId]: nextRefs }));
+        setEpisodeReferences(nextRefs);
+        return {
+          deleted: true,
+          ref_id: refId,
+          recycled_paths: target.rel_path ? [target.rel_path] : [],
+          remaining_variants: [],
+          reference: null,
+        };
+      }
+
+      const res = await apiDeleteEpisodeReference(
+        selectedProjectId,
+        selectedEpisodeId,
+        refId,
+        versionIndex,
+      );
+      try {
+        const refreshed = await apiListEpisodeReferences(selectedProjectId, selectedEpisodeId);
+        setEpisodeReferences(refreshed.references);
+      } catch {
+        setEpisodeReferences((prev) => {
+          if (res.reference) {
+            return prev.map((r) => (r.ref_id === refId ? res.reference! : r));
+          }
+          return prev.filter((r) => r.ref_id !== refId);
+        });
+      }
+      return res;
     },
     [fixtureRefsMap, isFixture, selectedEpisodeId, selectedProjectId],
   );
@@ -6374,6 +6463,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     translateFrToEn,
     generateReference,
     updateReference,
+    deleteReference,
     runVoiceTest,
     toggleProjectArchived,
     triggerSyncBibleMirror,

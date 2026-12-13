@@ -14,6 +14,7 @@ import {
   CreateSceneResponseSchema,
   DeleteClipRushVersionResponseSchema,
   DeleteDraftUniverseResponseSchema,
+  DeleteEpisodeReferenceResponseSchema,
   DiscardClipResponseSchema,
   DraftMoodboardGenerateResponseSchema,
   DraftUniverseSchema,
@@ -78,6 +79,7 @@ import {
   type CreateSceneResponse,
   type DeleteClipRushVersionResponse,
   type DeleteDraftUniverseResponse,
+  type DeleteEpisodeReferenceResponse,
   type DiscardClipResponse,
   type DraftMoodboardGenerateResponse,
   type DraftUniverse,
@@ -842,6 +844,27 @@ export function updateEpisodeReference(
     {
       method: "PATCH",
       body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteEpisodeReference(
+  projectId: string,
+  episodeId: string,
+  refId: string,
+  versionIndex?: number,
+  customFetch?: typeof fetch,
+): Promise<DeleteEpisodeReferenceResponse> {
+  const qs =
+    versionIndex !== undefined
+      ? `?version_index=${encodeURIComponent(String(versionIndex))}`
+      : "";
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/${encodeURIComponent(refId)}${qs}`,
+    DeleteEpisodeReferenceResponseSchema,
+    {
+      method: "DELETE",
       customFetch,
     },
   );

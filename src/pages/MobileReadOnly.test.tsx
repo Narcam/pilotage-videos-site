@@ -80,6 +80,7 @@ describe("Vue Mobile drive.readonly (consultation_drive) — Parcours complet J6
       /Générer un essai voix finale/i,
       /Essai précédent/i,
       /Essai suivant/i,
+      /Supprimer/i,
     ];
     for (const pattern of forbiddenHistoireButtons) {
       expect(screen.queryByRole("button", { name: pattern })).not.toBeInTheDocument();

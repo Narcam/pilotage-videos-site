@@ -22,8 +22,11 @@ import {
   StoryDocumentsPanel,
 } from "../components/histoire/StoryDocumentsPanel";
 import { VoiceTestPanel } from "../components/histoire/VoiceTestPanel";
+import { ImageLightboxDialog } from "../components/ui/ImageLightboxDialog";
 import { useStudioStore } from "../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../lib/companionClient";
+
+type EntityRefKind = "PERSO" | "DECOR" | "AUTRE";
 
 interface BibleReaderModalState {
   title: string;
@@ -32,7 +35,7 @@ interface BibleReaderModalState {
   refId?: string | null;
   mediaUrl?: string | null;
   entityName?: string;
-  refType?: "PERSO" | "DECOR";
+  refType?: EntityRefKind;
 }
 
 function entityDisplayName(id: string): string {
@@ -70,9 +73,10 @@ export function HistoirePage() {
   const [keeperCopied, setKeeperCopied] = useState(false);
   const [isBibleCollapsed, setBibleCollapsed] = useState(false);
   const [activeReaderModal, setActiveReaderModal] = useState<BibleReaderModalState | null>(null);
+  const [isBibleLightboxOpen, setBibleLightboxOpen] = useState(false);
   const [highlightedRefId, setHighlightedRefId] = useState<string | null>(null);
   const [refPrefill, setRefPrefill] = useState<{
-    refType: "PERSO" | "DECOR";
+    refType: EntityRefKind;
     name: string;
     nonce: number;
   } | null>(null);
@@ -137,13 +141,13 @@ export function HistoirePage() {
   const handleOpenEntityModal = (
     entity: {
       id: string;
-      rel_path: string;
+      rel_path?: string | null;
       content?: string | null;
       ref_id?: string | null;
       media_url?: string | null;
     },
     categoryLabel: string,
-    refType: "PERSO" | "DECOR",
+    refType: EntityRefKind,
   ) => {
     const matchedRef = entity.ref_id
       ? episodeReferences.find((item) => item.ref_id === entity.ref_id)
@@ -154,7 +158,7 @@ export function HistoirePage() {
       resolveEntityMedia(matchedRef?.media_url);
     setActiveReaderModal({
       title: entity.id,
-      subtitle: `${categoryLabel} · ${entity.rel_path}`,
+      subtitle: entity.rel_path ? `${categoryLabel} · ${entity.rel_path}` : categoryLabel,
       content: entity.content?.trim() || "Fiche détaillée consultable sur le poste local.",
       refId: entity.ref_id ?? null,
       mediaUrl,
@@ -324,7 +328,8 @@ export function HistoirePage() {
                     value="entites"
                     className="min-h-[44px] min-w-[44px] rounded-md border border-[#2C2C34] bg-[#121212] px-3 text-xs font-semibold text-[#A3A3AD] data-[state=active]:border-[#F59E0B] data-[state=active]:bg-[#F59E0B] data-[state=active]:font-bold data-[state=active]:text-[#121212] md:h-8 md:min-h-0 md:min-w-0"
                   >
-                    Personnages &amp; lieux ({bible.characters.length + bible.locations.length})
+                    Personnages, lieux &amp; éléments (
+                    {bible.characters.length + bible.locations.length + bible.elements.length})
                   </Tabs.Trigger>
                   <Tabs.Trigger
                     value="casting"
@@ -383,7 +388,7 @@ export function HistoirePage() {
                 </Tabs.Content>
 
                 <Tabs.Content value="entites" className="pt-4">
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-4 md:grid-cols-3">
                     <div className="rounded-lg border border-[#2C2C34] bg-[#121212] p-4">
                       <h2 className="text-sm font-bold text-[#F2F2F2]">Personnages</h2>
                       {bible.characters.length === 0 ? (
@@ -422,6 +427,37 @@ export function HistoirePage() {
                                 className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
                               >
                                 <span className="truncate">{loc.id}</span>
+                                <span className="shrink-0 text-[11px] font-semibold text-[#F59E0B]">
+                                  Lire la fiche
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div className="rounded-lg border border-[#2C2C34] bg-[#121212] p-4">
+                      <h2 className="text-sm font-bold text-[#F2F2F2]">
+                        Autres éléments (objets, animaux…)
+                      </h2>
+                      {bible.elements.length === 0 ? (
+                        <p className="mt-2 text-xs text-[#A3A3AD]">
+                          Aucun autre élément répertorié dans l'univers pour le moment. Les objets
+                          ou animaux récurrents apparaîtront ici dès leur ajout à la Bible.
+                        </p>
+                      ) : (
+                        <ul className="mt-2 flex flex-col gap-1.5 text-xs text-[#A3A3AD]">
+                          {bible.elements.map((elem) => (
+                            <li key={elem.ref_id ?? elem.id}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleOpenEntityModal(elem, "Autre élément", "AUTRE")
+                                }
+                                className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
+                              >
+                                <span className="truncate">{elem.id}</span>
                                 <span className="shrink-0 text-[11px] font-semibold text-[#F59E0B]">
                                   Lire la fiche
                                 </span>
@@ -562,6 +598,7 @@ export function HistoirePage() {
         open={Boolean(activeReaderModal)}
         onOpenChange={(open) => {
           if (!open) {
+            setBibleLightboxOpen(false);
             setActiveReaderModal(null);
           }
         }}
@@ -597,17 +634,28 @@ export function HistoirePage() {
 
             <div className="max-h-[70vh] overflow-y-auto rounded-lg border border-[#2C2C34] bg-[#121212] p-4 text-sm leading-relaxed text-[#F2F2F2]">
               {activeReaderModal?.mediaUrl && (
-                <img
-                  src={activeReaderModal.mediaUrl}
-                  alt={`Visuel canonique de ${activeReaderModal.entityName ?? activeReaderModal.title}`}
-                  className="mx-auto mb-4 block max-h-64 w-full max-w-full rounded-md border border-[#2C2C34] bg-[#0B0B0D] object-contain"
-                />
+                <button
+                  type="button"
+                  aria-label={`Agrandir l'image de ${activeReaderModal.entityName ?? activeReaderModal.title}`}
+                  onClick={() => setBibleLightboxOpen(true)}
+                  className="group relative mx-auto mb-4 block w-full overflow-hidden rounded-md border border-[#2C2C34] bg-[#0B0B0D] transition-colors hover:border-[#F59E0B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+                >
+                  <img
+                    src={activeReaderModal.mediaUrl}
+                    alt={`Visuel canonique de ${activeReaderModal.entityName ?? activeReaderModal.title}`}
+                    className="mx-auto block max-h-64 w-full max-w-full object-contain"
+                  />
+                  <span className="mt-1 inline-flex items-center gap-1 pb-1.5 text-[11px] font-semibold text-[#F59E0B]">
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Agrandir l'image</span>
+                  </span>
+                </button>
               )}
               <div className="whitespace-pre-wrap">{activeReaderModal?.content}</div>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {activeReaderModal?.refType && episodeDetail && (
+              {!isReadOnly && activeReaderModal?.refType && episodeDetail && (
                 <button
                   type="button"
                   onClick={handleGenerateVisuals}
@@ -629,6 +677,24 @@ export function HistoirePage() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+
+      <ImageLightboxDialog
+        open={Boolean(activeReaderModal?.mediaUrl && isBibleLightboxOpen)}
+        onOpenChange={setBibleLightboxOpen}
+        title={activeReaderModal?.entityName ?? activeReaderModal?.title ?? "Aperçu"}
+        subtitle={activeReaderModal?.subtitle}
+        items={
+          activeReaderModal?.mediaUrl
+            ? [
+                {
+                  src: activeReaderModal.mediaUrl,
+                  alt: `Visuel canonique de ${activeReaderModal.entityName ?? activeReaderModal.title}`,
+                  label: activeReaderModal.title,
+                },
+              ]
+            : []
+        }
+      />
     </div>
   );
 }

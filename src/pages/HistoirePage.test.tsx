@@ -337,8 +337,8 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    // 3. Clickable character in "Personnages & lieux" opening full .md sheet + jump to visual ref card
-    const entitiesTab = screen.getByRole("tab", { name: /Personnages & lieux/i });
+    // 3. Clickable character in "Personnages, lieux & éléments" opening full .md sheet + jump to visual ref card
+    const entitiesTab = screen.getByRole("tab", { name: /Personnages, lieux & éléments/i });
     fireEvent.mouseDown(entitiesTab);
     fireEvent.click(entitiesTab);
 
@@ -408,7 +408,7 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     renderHistoireFixtureApp("/histoire");
     await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
 
-    const entitiesTab = screen.getByRole("tab", { name: /Personnages & lieux/i });
+    const entitiesTab = screen.getByRole("tab", { name: /Personnages, lieux & éléments/i });
     fireEvent.mouseDown(entitiesTab);
     fireEvent.click(entitiesTab);
     fireEvent.click(await screen.findByRole("button", { name: /Thomas \(48 ans/i }));

@@ -398,6 +398,24 @@ export const EpisodeDetailResponseSchema = z.object({
   references: z.array(z.lazy(() => EpisodeReferenceSchema)).optional(),
 });
 
+export const BibleEntitySchema = z.object({
+  id: z.string().min(1),
+  rel_path: z.string().min(1),
+  content: z.string().nullable().optional(),
+  ref_id: z.string().nullable().optional(),
+  image_rel_path: z.string().nullable().optional(),
+  media_url: z.string().nullable().optional(),
+});
+
+export const BibleElementSchema = z.object({
+  id: z.string().min(1),
+  rel_path: z.string().nullable().optional(),
+  content: z.string().nullable().optional(),
+  ref_id: z.string().nullable().optional(),
+  image_rel_path: z.string().nullable().optional(),
+  media_url: z.string().nullable().optional(),
+});
+
 export const BibleSummaryResponseSchema = z.object({
   project_id: z.string().min(1),
   read_only: z.literal(true),
@@ -420,29 +438,13 @@ export const BibleSummaryResponseSchema = z.object({
       content: z.string().nullable().optional(),
     }),
   ),
-  characters: z.array(
-    z.object({
-      id: z.string().min(1),
-      rel_path: z.string().min(1),
-      content: z.string().nullable().optional(),
-      ref_id: z.string().nullable().optional(),
-      image_rel_path: z.string().nullable().optional(),
-      media_url: z.string().nullable().optional(),
-    }),
-  ),
-  locations: z.array(
-    z.object({
-      id: z.string().min(1),
-      rel_path: z.string().min(1),
-      content: z.string().nullable().optional(),
-      ref_id: z.string().nullable().optional(),
-      image_rel_path: z.string().nullable().optional(),
-      media_url: z.string().nullable().optional(),
-    }),
-  ),
+  characters: z.array(BibleEntitySchema),
+  locations: z.array(BibleEntitySchema),
+  elements: z.array(BibleElementSchema).default([]),
   visual_refs: z.object({
     personnages: z.array(z.string()),
     decors: z.array(z.string()),
+    elements: z.array(z.string()).default([]),
   }),
   casting_voix: z.record(z.string(), z.unknown()),
   episodes_index: z.array(z.record(z.string(), z.unknown())),
@@ -643,6 +645,16 @@ export const VideoSnapshotEpisodeSchema = z.object({
   plans: z.array(VideoSnapshotPlanSchema).default([]),
 });
 
+export const BibleVisualRefItemSchema = z.object({
+  ref_id: z.string().min(1),
+  label: z.string().min(1),
+  category: z.enum(["personnage", "decor", "element"]),
+  source: z.enum(["bible", "episode"]).default("bible"),
+  rel_path: z.string().nullable().optional(),
+  mirror_rel_path: z.string().nullable().optional(),
+  variants: z.array(z.string()).default([]),
+});
+
 export const VideoSnapshotBibleSummarySchema = z.object({
   schema: z
     .object({
@@ -653,6 +665,7 @@ export const VideoSnapshotBibleSummarySchema = z.object({
     .nullable(),
   characters_count: z.number().int().nonnegative(),
   locations_count: z.number().int().nonnegative(),
+  elements_count: z.number().int().nonnegative().default(0),
   casting_keys: z.array(z.string()),
   mirror_sync: MirrorSyncSchema,
 });
@@ -672,6 +685,14 @@ export const VideoSnapshotProjectSchema = z.object({
   bible_mirror_sync_ok: z.boolean().default(true),
   mirror_sync_status: MirrorSyncStatusSchema.default("UNKNOWN"),
   lock: ProjectLockEntrySchema.nullable(),
+  visual_refs: z
+    .object({
+      personnages: z.array(BibleVisualRefItemSchema).default([]),
+      decors: z.array(BibleVisualRefItemSchema).default([]),
+      elements: z.array(BibleVisualRefItemSchema).default([]),
+    })
+    .optional(),
+  elements: z.array(BibleVisualRefItemSchema).default([]).optional(),
   bible_summary: VideoSnapshotBibleSummarySchema.optional(),
   bible: BibleSummaryResponseSchema.nullable().optional(),
   episodes: z.array(VideoSnapshotEpisodeSchema),
@@ -864,9 +885,19 @@ export const PatchEpisodeReferenceResponseSchema = z.object({
   reference: EpisodeReferenceSchema,
 });
 
+export const DeleteEpisodeReferenceResponseSchema = z.object({
+  deleted: z.boolean(),
+  ref_id: z.string().min(1),
+  version_index: z.number().int().nonnegative().nullable().optional(),
+  recycled_paths: z.array(z.string()),
+  remaining_variants: z.array(z.string()),
+  reference: EpisodeReferenceSchema.nullable().optional(),
+});
+
 export const ReferencesContractSchema = z.object({
   generated: GenerateEpisodeReferenceResponseSchema,
   patched: PatchEpisodeReferenceResponseSchema,
+  deleted: DeleteEpisodeReferenceResponseSchema.optional(),
   list: EpisodeReferencesListResponseSchema,
 });
 
@@ -1694,6 +1725,9 @@ export type SfxScope = z.infer<typeof SfxScopeSchema>;
 export type EpisodeSfxItem = z.infer<typeof EpisodeSfxItemSchema>;
 export type EpisodePlan = z.infer<typeof EpisodePlanSchema>;
 export type EpisodeDetailResponse = z.infer<typeof EpisodeDetailResponseSchema>;
+export type BibleEntity = z.infer<typeof BibleEntitySchema>;
+export type BibleElement = z.infer<typeof BibleElementSchema>;
+export type BibleVisualRefItem = z.infer<typeof BibleVisualRefItemSchema>;
 export type BibleSummaryResponse = z.infer<typeof BibleSummaryResponseSchema>;
 export type JobMetadata = z.infer<typeof JobMetadataSchema>;
 export type Job = z.infer<typeof JobSchema>;
@@ -1716,6 +1750,7 @@ export type EpisodeReference = z.infer<typeof EpisodeReferenceSchema>;
 export type EpisodeReferencesListResponse = z.infer<typeof EpisodeReferencesListResponseSchema>;
 export type GenerateEpisodeReferenceResponse = z.infer<typeof GenerateEpisodeReferenceResponseSchema>;
 export type PatchEpisodeReferenceResponse = z.infer<typeof PatchEpisodeReferenceResponseSchema>;
+export type DeleteEpisodeReferenceResponse = z.infer<typeof DeleteEpisodeReferenceResponseSchema>;
 export type VoiceTestResponse = z.infer<typeof VoiceTestResponseSchema>;
 export type SnapshotExportResponse = z.infer<typeof SnapshotExportResponseSchema>;
 export type PatchProjectArchivedResponse = z.infer<typeof PatchProjectArchivedResponseSchema>;

@@ -1,5 +1,7 @@
 import type {
+  BibleElement,
   BibleSummaryResponse,
+  BibleVisualRefItem,
   EpisodeDetailResponse,
   EpisodePlan,
   EpisodeReference,
@@ -329,6 +331,31 @@ export function snapshotToEpisodeReferences(
   return ep.references ?? [];
 }
 
+function mapVisualRefElements(items: BibleVisualRefItem[] | undefined): BibleElement[] {
+  if (!items || items.length === 0) {
+    return [];
+  }
+  return items.map((item) => ({
+    id: item.label || item.ref_id,
+    rel_path: item.rel_path ?? null,
+    ref_id: item.ref_id,
+    image_rel_path: item.mirror_rel_path ?? item.rel_path ?? null,
+    media_url: null,
+    content: null,
+  }));
+}
+
+function visualRefFilename(item: BibleVisualRefItem): string {
+  const raw = item.mirror_rel_path ?? item.rel_path;
+  if (raw) {
+    const file = raw.split("/").pop();
+    if (file) {
+      return file;
+    }
+  }
+  return `${item.ref_id}.png`;
+}
+
 export function snapshotToBibleResponse(
   snapshot: VideoSnapshot,
   projectId: string,
@@ -337,11 +364,25 @@ export function snapshotToBibleResponse(
   if (!proj) {
     return null;
   }
+  const snapshotElements = proj.visual_refs?.elements ?? proj.elements ?? [];
   if (proj.bible) {
+    const elements =
+      proj.bible.elements && proj.bible.elements.length > 0
+        ? proj.bible.elements
+        : mapVisualRefElements(snapshotElements);
+    const visualRefElements =
+      proj.bible.visual_refs.elements && proj.bible.visual_refs.elements.length > 0
+        ? proj.bible.visual_refs.elements
+        : snapshotElements.map(visualRefFilename);
     return {
       ...proj.bible,
       project_id: proj.bible.project_id || proj.project_id,
       read_only: true,
+      elements,
+      visual_refs: {
+        ...proj.bible.visual_refs,
+        elements: visualRefElements,
+      },
     };
   }
 
@@ -376,7 +417,12 @@ export function snapshotToBibleResponse(
     univers_docs: [],
     characters: [],
     locations: [],
-    visual_refs: { personnages: [], decors: [] },
+    elements: mapVisualRefElements(snapshotElements),
+    visual_refs: {
+      personnages: [],
+      decors: [],
+      elements: snapshotElements.map(visualRefFilename),
+    },
     casting_voix: fallbackCasting,
     episodes_index: proj.episodes.map((ep) => ({
       id: ep.episode_id,
