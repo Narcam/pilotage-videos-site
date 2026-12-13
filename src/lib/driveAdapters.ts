@@ -1,5 +1,7 @@
 import type {
+  BibleElement,
   BibleSummaryResponse,
+  BibleVisualRefItem,
   EpisodeDetailResponse,
   EpisodePlan,
   EpisodeReference,
@@ -29,8 +31,10 @@ function mapSnapshotPlan(p: SnapshotPlanInput): EpisodePlan {
     index_c: p.index_c,
     clip_code: p.clip_code ?? p.index_c,
     plan_id: p.plan_id,
+    source_external_id: p.source_external_id ?? null,
     scene_id: p.scene_id,
     acte: p.acte,
+    titre: p.titre ?? null,
     statut_sync: p.statut_sync,
     is_cut: p.is_cut,
     niveau_fabrication: p.niveau_fabrication,
@@ -48,15 +52,20 @@ function mapSnapshotPlan(p: SnapshotPlanInput): EpisodePlan {
     palier_flow_sec: p.palier_flow_sec,
     description_visuelle: p.description_visuelle,
     description_fr: p.description_fr ?? p.description_visuelle,
+    prompt_visuel_fr: p.prompt_visuel_fr ?? null,
     prompt_image_en: p.prompt_image_en ?? null,
     prompt_video_en: p.prompt_video_en ?? null,
     personnages_presents: p.personnages_presents ?? [],
     personnage: p.personnage ?? null,
     decor_id: p.decor_id ?? null,
+    elements_presents: p.elements_presents ?? [],
     dialogue: p.dialogue ?? p.dialogues[0]?.replique ?? p.voix_off ?? "",
     emotion_vocale: p.emotion_vocale ?? null,
     voix_off: p.voix_off,
     dialogues: p.dialogues,
+    bruitages_sfx: p.bruitages_sfx ?? null,
+    continuite_sfx: p.continuite_sfx ?? null,
+    intention_musicale: p.intention_musicale ?? null,
     voice_fit: p.voice_fit,
     has_keyframe: p.has_keyframe,
     keyframe_rel_path: p.keyframe_rel_path,
@@ -205,6 +214,8 @@ export function snapshotToEpisodesResponse(
       episode_id: ep.episode_id,
       episode_dir: ep.episode_dir ?? null,
       episode_code: ep.episode_code ?? null,
+      source_external_id: ep.source_external_id ?? null,
+      episode_number: ep.episode_number ?? null,
       title: ep.title,
       created_date: ep.created_date ?? null,
       episode_status: ep.episode_status,
@@ -266,6 +277,8 @@ export function snapshotToEpisodeDetailResponse(
     project_id: proj.project_id,
     episode_id: ep.episode_id,
     episode_dir: ep.episode_dir,
+    source_external_id: ep.source_external_id ?? null,
+    episode_number: ep.episode_number ?? null,
     title: ep.title,
     episode_status: ep.episode_status,
     local_media_missing: ep.local_media_missing,
@@ -329,6 +342,31 @@ export function snapshotToEpisodeReferences(
   return ep.references ?? [];
 }
 
+function mapVisualRefElements(items: BibleVisualRefItem[] | undefined): BibleElement[] {
+  if (!items || items.length === 0) {
+    return [];
+  }
+  return items.map((item) => ({
+    id: item.label || item.ref_id,
+    rel_path: item.rel_path ?? null,
+    ref_id: item.ref_id,
+    image_rel_path: item.mirror_rel_path ?? item.rel_path ?? null,
+    media_url: null,
+    content: null,
+  }));
+}
+
+function visualRefFilename(item: BibleVisualRefItem): string {
+  const raw = item.mirror_rel_path ?? item.rel_path;
+  if (raw) {
+    const file = raw.split("/").pop();
+    if (file) {
+      return file;
+    }
+  }
+  return `${item.ref_id}.png`;
+}
+
 export function snapshotToBibleResponse(
   snapshot: VideoSnapshot,
   projectId: string,
@@ -337,11 +375,25 @@ export function snapshotToBibleResponse(
   if (!proj) {
     return null;
   }
+  const snapshotElements = proj.visual_refs?.elements ?? proj.elements ?? [];
   if (proj.bible) {
+    const elements =
+      proj.bible.elements && proj.bible.elements.length > 0
+        ? proj.bible.elements
+        : mapVisualRefElements(snapshotElements);
+    const visualRefElements =
+      proj.bible.visual_refs.elements && proj.bible.visual_refs.elements.length > 0
+        ? proj.bible.visual_refs.elements
+        : snapshotElements.map(visualRefFilename);
     return {
       ...proj.bible,
       project_id: proj.bible.project_id || proj.project_id,
       read_only: true,
+      elements,
+      visual_refs: {
+        ...proj.bible.visual_refs,
+        elements: visualRefElements,
+      },
     };
   }
 
@@ -376,7 +428,12 @@ export function snapshotToBibleResponse(
     univers_docs: [],
     characters: [],
     locations: [],
-    visual_refs: { personnages: [], decors: [] },
+    elements: mapVisualRefElements(snapshotElements),
+    visual_refs: {
+      personnages: [],
+      decors: [],
+      elements: snapshotElements.map(visualRefFilename),
+    },
     casting_voix: fallbackCasting,
     episodes_index: proj.episodes.map((ep) => ({
       id: ep.episode_id,

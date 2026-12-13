@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useStudioStore } from "../hooks/useStudioStore";
 import { CompanionHttpError } from "../lib/companionClient";
+import { EpisodeImportTab } from "./EpisodeImportTab";
 
 interface NewProjectDialogProps {
   open: boolean;
@@ -314,6 +315,7 @@ export function NewEpisodeDialog({ open, onOpenChange }: NewEpisodeDialogProps) 
   const navigate = useNavigate();
   const { selectedProject, episodes, createNewEpisode } = useStudioStore();
 
+  const [activeTab, setActiveTab] = useState<"blank" | "import">("blank");
   const [title, setTitle] = useState("");
   const [customId, setCustomId] = useState("");
   const [initialText, setInitialText] = useState("");
@@ -333,6 +335,7 @@ export function NewEpisodeDialog({ open, onOpenChange }: NewEpisodeDialogProps) 
   useEffect(() => {
     if (open) {
       const nextNum = episodes.length + 1;
+      setActiveTab("blank");
       setTitle(`Ép. ${nextNum} — Nouvel épisode`);
       setCustomId("");
       setInitialText("");
@@ -410,6 +413,50 @@ export function NewEpisodeDialog({ open, onOpenChange }: NewEpisodeDialogProps) 
             </Dialog.Close>
           </div>
 
+          <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Mode de création de l'épisode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "blank"}
+              onClick={() => {
+                setActiveTab("blank");
+                setErrorState(null);
+              }}
+              className={`min-h-[44px] min-w-[44px] rounded-lg border px-3 py-2 text-xs font-bold transition-colors md:h-9 md:min-h-0 ${
+                activeTab === "blank"
+                  ? "border-[#F59E0B] bg-[#F59E0B] text-[#121212]"
+                  : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:bg-[#24242A]"
+              }`}
+            >
+              Créer un épisode vierge
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "import"}
+              onClick={() => {
+                setActiveTab("import");
+                setErrorState(null);
+              }}
+              className={`min-h-[44px] min-w-[44px] rounded-lg border px-3 py-2 text-xs font-bold transition-colors md:h-9 md:min-h-0 ${
+                activeTab === "import"
+                  ? "border-[#F59E0B] bg-[#F59E0B] text-[#121212]"
+                  : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:bg-[#24242A]"
+              }`}
+            >
+              Importer un épisode
+            </button>
+          </div>
+
+          {activeTab === "import" ? (
+            <EpisodeImportTab
+              onImported={() => {
+                onOpenChange(false);
+                void navigate("/histoire");
+              }}
+              onCancel={() => onOpenChange(false)}
+            />
+          ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-3.5">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="new-ep-title" className="text-xs font-semibold text-[#A3A3AD]">
@@ -468,7 +515,7 @@ export function NewEpisodeDialog({ open, onOpenChange }: NewEpisodeDialogProps) 
                 rows={3}
                 value={initialText}
                 onChange={(e) => setInitialText(e.target.value)}
-                placeholder="Collez ici un début de récit ou laissez vide pour importer depuis l'Atelier..."
+                placeholder="Collez ici un début de récit ou laissez vide pour le rédiger ensuite..."
                 className="w-full rounded-md border border-[#7A7A7A] bg-[#121212] p-2.5 text-xs text-[#F2F2F2]"
               />
             </div>
@@ -515,6 +562,7 @@ export function NewEpisodeDialog({ open, onOpenChange }: NewEpisodeDialogProps) 
               </button>
             </div>
           </form>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -71,6 +71,16 @@ export function MontageHeader({
       j.metadata?.episode_id === episodeDetail.episode_id &&
       (j.status === "QUEUED" || j.status === "RUNNING"),
   );
+  const activeKeyframesBatchJob = jobs.find(
+    (j) =>
+      j.action === "scene_keyframes_batch" &&
+      j.metadata?.episode_id === episodeDetail.episode_id &&
+      (j.status === "QUEUED" || j.status === "RUNNING"),
+  );
+  const keyframesBatchSceneId =
+    typeof activeKeyframesBatchJob?.metadata?.scene_id === "string"
+      ? activeKeyframesBatchJob.metadata.scene_id
+      : null;
 
   const handleBatchLipsync = async () => {
     if (readOnly) {
@@ -307,6 +317,19 @@ export function MontageHeader({
             job={activeBatchJob}
             title="Synchronisation en cours…"
             accent="violet"
+            onCancel={(jobId) => void cancelActiveJob(jobId)}
+          />
+        )}
+
+        {!readOnly && activeKeyframesBatchJob && (
+          <JobProgressCard
+            job={activeKeyframesBatchJob}
+            title={
+              keyframesBatchSceneId
+                ? `Génération des images clés (${keyframesBatchSceneId})…`
+                : "Génération des images clés de la scène…"
+            }
+            accent="amber"
             onCancel={(jobId) => void cancelActiveJob(jobId)}
           />
         )}

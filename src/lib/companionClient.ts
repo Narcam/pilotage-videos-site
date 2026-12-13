@@ -1,6 +1,5 @@
 import {
   AddSfxToLibraryResponseSchema,
-  AtelierExportsListResponseSchema,
   BibleSummaryResponseSchema,
   CleanupTempResponseSchema,
   ClipVideoTrimResponseSchema,
@@ -14,12 +13,16 @@ import {
   CreateSceneResponseSchema,
   DeleteClipRushVersionResponseSchema,
   DeleteDraftUniverseResponseSchema,
+  DeleteEpisodeReferenceResponseSchema,
   DiscardClipResponseSchema,
   DraftMoodboardGenerateResponseSchema,
   DraftUniverseSchema,
   DraftUniversesListResponseSchema,
   EpisodeDetailResponseSchema,
   EpisodeDuplicateResponseSchema,
+  EpisodeImportExecutedResponseSchema,
+  EpisodeImportPreviewResponseSchema,
+  EpisodeImportsListResponseSchema,
   EpisodeReferenceVariantsListResponseSchema,
   EpisodeReferencesListResponseSchema,
   EpisodeSfxCreateResponseSchema,
@@ -34,7 +37,6 @@ import {
   GenerateEpisodeReferenceResponseSchema,
   HealthResponseSchema,
   ImageRetouchResponseSchema,
-  ImportAtelierExportResponseSchema,
   ImportClipRushResponseSchema,
   JobSchema,
   JobsListResponseSchema,
@@ -52,6 +54,7 @@ import {
   ReopenEpisodeResponseSchema,
   RestoreClipResponseSchema,
   SaveEpisodeStoryResponseSchema,
+  SceneKeyframesBatchJobSchema,
   SelectClipLipsyncVersionResponseSchema,
   SelectClipRushVersionResponseSchema,
   SelectKeyframeVersionResponseSchema,
@@ -64,7 +67,6 @@ import {
   VoiceTestResponseSchema,
   WaveformResponseSchema,
   type AddSfxToLibraryResponse,
-  type AtelierExportsListResponse,
   type BibleSummaryResponse,
   type CleanupTempResponse,
   type ClipVideoTrimResponse,
@@ -78,12 +80,16 @@ import {
   type CreateSceneResponse,
   type DeleteClipRushVersionResponse,
   type DeleteDraftUniverseResponse,
+  type DeleteEpisodeReferenceResponse,
   type DiscardClipResponse,
   type DraftMoodboardGenerateResponse,
   type DraftUniverse,
   type DraftUniversesListResponse,
   type EpisodeDetailResponse,
   type EpisodeDuplicateResponse,
+  type EpisodeImportExecutedResponse,
+  type EpisodeImportPreviewResponse,
+  type EpisodeImportsListResponse,
   type EpisodeReferenceVariantsListResponse,
   type EpisodeReferencesListResponse,
   type EpisodeSfxCreateResponse,
@@ -98,7 +104,6 @@ import {
   type GenerateEpisodeReferenceResponse,
   type HealthResponse,
   type ImageRetouchResponse,
-  type ImportAtelierExportResponse,
   type ImportClipRushResponse,
   type Job,
   type JobsListResponse,
@@ -116,6 +121,7 @@ import {
   type ReopenEpisodeResponse,
   type RestoreClipResponse,
   type SaveEpisodeStoryResponse,
+  type SceneKeyframesBatchJob,
   type SelectClipLipsyncVersionResponse,
   type SelectClipRushVersionResponse,
   type SelectKeyframeVersionResponse,
@@ -717,32 +723,66 @@ export function createEpisode(
   );
 }
 
-export function listAtelierExports(
+export type ImportEpisodeRequest =
+  | {
+      mode: "auto";
+      filename?: string;
+      rel_path?: string;
+      dry_run?: boolean;
+      preview?: boolean;
+    }
+  | {
+      mode: "manual";
+      payload: Record<string, unknown>;
+      dry_run?: boolean;
+      preview?: boolean;
+    };
+
+export function listEpisodeImports(
   projectId: string,
   customFetch?: typeof fetch,
-): Promise<AtelierExportsListResponse> {
+): Promise<EpisodeImportsListResponse> {
   return requestCompanionJson(
-    `/api/projects/${encodeURIComponent(projectId)}/atelier-exports`,
-    AtelierExportsListResponseSchema,
+    `/api/projects/${encodeURIComponent(projectId)}/episode-imports`,
+    EpisodeImportsListResponseSchema,
     { customFetch },
   );
 }
 
-export function importAtelierExport(
+export function importEpisode(
   projectId: string,
-  episodeId: string,
-  payload: { rel_path: string },
+  payload: ImportEpisodeRequest & { dry_run: true },
   customFetch?: typeof fetch,
-): Promise<ImportAtelierExportResponse> {
-  return requestCompanionJson(
-    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/import-atelier`,
-    ImportAtelierExportResponseSchema,
-    {
+): Promise<EpisodeImportPreviewResponse>;
+export function importEpisode(
+  projectId: string,
+  payload: ImportEpisodeRequest & { preview: true },
+  customFetch?: typeof fetch,
+): Promise<EpisodeImportPreviewResponse>;
+export function importEpisode(
+  projectId: string,
+  payload: ImportEpisodeRequest,
+  customFetch?: typeof fetch,
+): Promise<EpisodeImportPreviewResponse | EpisodeImportExecutedResponse>;
+export function importEpisode(
+  projectId: string,
+  payload: ImportEpisodeRequest,
+  customFetch?: typeof fetch,
+): Promise<EpisodeImportPreviewResponse | EpisodeImportExecutedResponse> {
+  const path = `/api/projects/${encodeURIComponent(projectId)}/episodes/import`;
+  const body = payload as unknown as Record<string, unknown>;
+  if (payload.dry_run || payload.preview) {
+    return requestCompanionJson(path, EpisodeImportPreviewResponseSchema, {
       method: "POST",
-      body: payload as unknown as Record<string, unknown>,
+      body,
       customFetch,
-    },
-  );
+    });
+  }
+  return requestCompanionJson(path, EpisodeImportExecutedResponseSchema, {
+    method: "POST",
+    body,
+    customFetch,
+  });
 }
 
 export function getEpisodeStory(
@@ -842,6 +882,27 @@ export function updateEpisodeReference(
     {
       method: "PATCH",
       body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteEpisodeReference(
+  projectId: string,
+  episodeId: string,
+  refId: string,
+  versionIndex?: number,
+  customFetch?: typeof fetch,
+): Promise<DeleteEpisodeReferenceResponse> {
+  const qs =
+    versionIndex !== undefined
+      ? `?version_index=${encodeURIComponent(String(versionIndex))}`
+      : "";
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/${encodeURIComponent(refId)}${qs}`,
+    DeleteEpisodeReferenceResponseSchema,
+    {
+      method: "DELETE",
       customFetch,
     },
   );
@@ -1808,6 +1869,33 @@ export function createEpisodeReferenceVariant(
   return requestCompanionJson(
     `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/variants`,
     CreateEpisodeReferenceVariantResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+// --- Lot 4 (REX-PV-11): Génération en lot incrémental des images clés manquantes d'une scène ---
+
+export interface StartSceneMissingKeyframesBatchPayload {
+  count?: 1 | 2 | 3;
+  compile_fr_en?: boolean;
+  style_context?: string;
+  mock_ai?: boolean;
+}
+
+export function startSceneMissingKeyframesBatch(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: StartSceneMissingKeyframesBatchPayload = {},
+  customFetch?: typeof fetch,
+): Promise<SceneKeyframesBatchJob> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/generate-missing-keyframes`,
+    SceneKeyframesBatchJobSchema,
     {
       method: "POST",
       body: payload as unknown as Record<string, unknown>,

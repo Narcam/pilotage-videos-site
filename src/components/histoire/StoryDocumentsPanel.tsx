@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
-  FileInput,
   FileText,
   Languages,
   Lock,
@@ -49,9 +48,7 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
   const {
     selectedProject,
     episodeDetail,
-    atelierExports,
     episodeStory,
-    importFromAtelier,
     saveStoryDocument,
     translateFrToEn,
   } = useStudioStore();
@@ -61,10 +58,6 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
   const [savedFlag, setSavedFlag] = useState<string | null>(null);
   const [isSavingDoc, setSavingDoc] = useState(false);
   const [docError, setDocError] = useState<string | null>(null);
-
-  const [pendingImportPath, setPendingImportPath] = useState<string | null>(null);
-  const [isImporting, setImporting] = useState(false);
-  const [importFeedback, setImportFeedback] = useState<string | null>(null);
 
   const [isRelayModalOpen, setRelayModalOpen] = useState(false);
   const [relayCopied, setRelayCopied] = useState(false);
@@ -85,8 +78,6 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
     setDraftTexts(next);
     setSavedFlag(null);
     setDocError(null);
-    setPendingImportPath(null);
-    setImportFeedback(null);
   }, [episodeDetail?.episode_id, episodeStory]);
 
   if (!episodeDetail) {
@@ -111,33 +102,6 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
     } finally {
       setSavingDoc(false);
     }
-  };
-
-  const executeImport = async (relPath: string) => {
-    setImporting(true);
-    setImportFeedback(null);
-    setDocError(null);
-    try {
-      await importFromAtelier(relPath);
-      setPendingImportPath(null);
-      setActiveTab("script_narratif");
-      setImportFeedback("Texte importé dans le récit de l'épisode (version précédente sauvegardée).");
-    } catch (err) {
-      setDocError(
-        err instanceof Error ? err.message : "Impossible d'importer ce texte de l'Atelier.",
-      );
-    } finally {
-      setImporting(false);
-    }
-  };
-
-  const handleRequestImport = (relPath: string) => {
-    const existingScript = (draftTexts.script_narratif ?? "").trim();
-    if (existingScript.length > 0) {
-      setPendingImportPath(relPath);
-      return;
-    }
-    void executeImport(relPath);
   };
 
   const handleTranslate = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -170,90 +134,6 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      {atelierExports && atelierExports.available && atelierExports.files.length > 0 && (
-        <section
-          aria-label="Import depuis l'Atelier"
-          className="rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <FileInput className="h-5 w-5 text-[#34D399]" aria-hidden="true" />
-              <div>
-                <h2 className="text-base font-bold text-[#F2F2F2]">
-                  Import depuis l'Atelier ({atelierExports.files.length})
-                </h2>
-                <p className="text-xs text-[#A3A3AD]">
-                  Textes détectés dans votre dossier d'exports d'écriture, prêts à alimenter le récit.
-                </p>
-              </div>
-            </div>
-            <span className="rounded-full bg-[#34D399] px-2.5 py-0.5 text-[11px] font-bold text-[#121212]">
-              Nouveaux textes disponibles
-            </span>
-          </div>
-
-          <ul className="mt-4 flex flex-col gap-2.5">
-            {atelierExports.files.map((file) => (
-              <li
-                key={file.rel_path}
-                className="flex flex-col gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] p-3.5 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-[#F2F2F2]">{file.filename}</p>
-                  <p className="mt-1 line-clamp-2 text-xs text-[#A3A3AD]">{file.preview}</p>
-                </div>
-
-                {!readOnly && (
-                  <button
-                    type="button"
-                    disabled={isImporting}
-                    onClick={() => handleRequestImport(file.rel_path)}
-                    className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-3 text-xs font-bold text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#2C2C34] disabled:opacity-50 md:h-8 md:min-h-0 md:min-w-0"
-                  >
-                    <span>Utiliser ce texte pour l'épisode</span>
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-
-          {pendingImportPath && !readOnly && (
-            <div
-              role="alert"
-              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F59E0B] bg-[#241E12] p-3 text-xs"
-            >
-              <span className="text-[#F2F2F2]">
-                Un récit existe déjà pour cet épisode. Confirmer le remplacement ? L'ancien texte
-                sera conservé dans l'historique des versions.
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isImporting}
-                  onClick={() => void executeImport(pendingImportPath)}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md bg-[#F59E0B] px-3 text-xs font-bold text-[#121212] md:h-8 md:min-h-0 md:min-w-0"
-                >
-                  {isImporting ? "Import..." : "Confirmer l'import"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPendingImportPath(null)}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md border border-[#7A7A7A] bg-[#24242A] px-3 text-xs font-semibold text-[#F2F2F2] md:h-8 md:min-h-0 md:min-w-0"
-                >
-                  Annuler
-                </button>
-              </div>
-            </div>
-          )}
-
-          {importFeedback && (
-            <p role="status" className="mt-2 text-xs font-semibold text-[#34D399]">
-              {importFeedback}
-            </p>
-          )}
-        </section>
-      )}
-
       <section
         aria-label="Documents de l'épisode"
         className="rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-5"
