@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { AlertTriangle, Check, Edit3, ImagePlus, Music, Plus, Sparkles, Volume2, X } from "lucide-react";
+import { AlertTriangle, Check, Edit3, ImagePlus, Loader2, Music, Plus, Sparkles, Volume2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   SceneKeyframesBatch409ErrorSchema,
@@ -308,9 +308,11 @@ export function TimelinePanel({
             (p) => !p.is_cut && p.statut_sync.toUpperCase() !== "COUPE" && !p.has_keyframe,
           ).length;
           const isEditing = editingSceneId === sc.scene_id;
+          const isLaunchingThisScene = launchingSceneId === sc.scene_id;
           return (
             <div
               key={sc.scene_id}
+              aria-busy={isLaunchingThisScene}
               className="min-w-0 max-w-full rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-3"
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -369,9 +371,15 @@ export function TimelinePanel({
                       onClick={() => void handleGenerateMissingKeyframes(sc.scene_id)}
                       className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#F59E0B] bg-[#121212] px-2.5 text-xs font-bold text-[#F59E0B] hover:bg-[#24242A] disabled:opacity-50 md:h-7 md:min-h-0 md:min-w-0"
                     >
-                      <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isLaunchingThisScene ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
                       <span>
-                        Générer les images clés manquantes ({missingKeyframesCount})
+                        {isLaunchingThisScene
+                          ? "Génération en cours…"
+                          : `Générer les images clés manquantes (${missingKeyframesCount})`}
                       </span>
                     </button>
                   )}

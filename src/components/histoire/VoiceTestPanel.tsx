@@ -1,4 +1,4 @@
-import { Mic, Play, Square, Volume2 } from "lucide-react";
+import { Loader2, Mic, Play, Square, Volume2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../../lib/companionClient";
@@ -284,6 +284,7 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
   return (
     <section
       aria-label="Tests de voix"
+      aria-busy={isGeneratingGemini}
       className="rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-5"
     >
       <div className="flex items-center gap-2 border-b border-[#2C2C34] pb-3">
@@ -356,10 +357,14 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
             onClick={() => void handleGeminiVoiceTest()}
             className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#34D399] px-4 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
           >
-            <Volume2 className="h-4 w-4" aria-hidden="true" />
+            {isGeneratingGemini ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+            )}
             <span>
               {isGeneratingGemini
-                ? "Génération en cours..."
+                ? "Génération en cours…"
                 : "Générer un essai voix finale (Gemini)"}
             </span>
           </button>

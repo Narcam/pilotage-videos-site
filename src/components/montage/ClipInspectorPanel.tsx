@@ -25,7 +25,10 @@ import {
 } from "../../lib/companionClient";
 import { computeFixtureVoiceFit } from "../../lib/fixtureData";
 import { MediaAudioPreview, MediaImagePreview } from "../MediaPreview";
-import { CharacterVariantsPanel } from "./CharacterVariantsPanel";
+import {
+  CharacterVariantsPanel,
+  formatVariantRefIdLabel,
+} from "./CharacterVariantsPanel";
 import { ClipVideoPanel, type VideoCompareMode } from "./ClipVideoPanel";
 import { KeyframeRetouchPanel } from "./KeyframeRetouchPanel";
 import { fabricationDisplayLabel } from "./TimelinePanel";
@@ -552,6 +555,22 @@ export function ClipInspectorPanel({
             onCompareModeChange={onCompareModeChange}
           />
 
+          {episodeReferenceVariants.length > 0 && (
+            <CharacterVariantsPanel
+              projectId={projectId}
+              episodeId={episodeId}
+              isFixture={isFixture}
+              canLoadCompanionMedia={canLoadCompanionMedia}
+              disabled={true}
+              readOnly={true}
+              defaultCharacter={defaultVariantCharacter}
+              characterOptions={variantCharacterOptions}
+              variants={episodeReferenceVariants}
+              activeVariantRefIds={plan.variantes_personnages ?? []}
+              onCreateVariant={async () => {}}
+            />
+          )}
+
           <p className="rounded-lg border border-[#38BDF8] bg-[#1B1B20] p-3 text-xs text-[#38BDF8]">
             Consultation en lecture seule : les actions d'édition sont disponibles sur le poste local.
           </p>
@@ -640,6 +659,15 @@ export function ClipInspectorPanel({
                     }
                   />
                 </div>
+
+                {(plan.variantes_personnages ?? []).length > 0 && (
+                  <p className="rounded-md border border-[#38BDF8]/40 bg-[#121212] px-2.5 py-1.5 text-[11px] font-semibold text-[#38BDF8]">
+                    Variante active sur ce clip :{" "}
+                    {(plan.variantes_personnages ?? [])
+                      .map((id) => formatVariantRefIdLabel(id))
+                      .join(" · ")}
+                  </p>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -752,7 +780,10 @@ export function ClipInspectorPanel({
                   </p>
                 )}
 
-                <div className="border-t border-[#2C2C34] pt-2.5">
+                <div
+                  aria-busy={busyAction === "regen-voice"}
+                  className="border-t border-[#2C2C34] pt-2.5"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
@@ -772,8 +803,16 @@ export function ClipInspectorPanel({
                       }
                       className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#34D399] bg-[#121212] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
                     >
-                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Régénérer la voix</span>
+                      {busyAction === "regen-voice" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {busyAction === "regen-voice"
+                          ? "Génération de la voix en cours…"
+                          : "Régénérer la voix"}
+                      </span>
                     </button>
 
                     {voiceTotal > 0 && (
@@ -839,6 +878,7 @@ export function ClipInspectorPanel({
                 <KeyframeRetouchPanel
                   hasKeyframe={plan.has_keyframe}
                   disabled={busyAction !== null}
+                  isRetouching={busyAction === "retouch-kf"}
                   episodeReferences={episodeReferences}
                   episodeVariants={episodeReferenceVariants}
                   onRetouch={async (retouchPayload) => {
@@ -859,9 +899,19 @@ export function ClipInspectorPanel({
                   isFixture={isFixture}
                   canLoadCompanionMedia={canLoadCompanionMedia}
                   disabled={busyAction !== null}
+                  readOnly={false}
+                  isCreating={busyAction === "create-variant"}
                   defaultCharacter={defaultVariantCharacter}
                   characterOptions={variantCharacterOptions}
                   variants={episodeReferenceVariants}
+                  activeVariantRefIds={plan.variantes_personnages ?? []}
+                  onToggleClipVariant={(nextVariants) =>
+                    runAction("toggle-variant", () =>
+                      updateClipAction(plan.plan_id, {
+                        variantes_personnages: nextVariants,
+                      }),
+                    )
+                  }
                   onCreateVariant={async (variantPayload) => {
                     await runAction(
                       "create-variant",
@@ -884,7 +934,10 @@ export function ClipInspectorPanel({
                 >
                   <h3 className="text-xs font-bold text-[#F2F2F2]">Fiche créative du clip</h3>
 
-                  <div className="flex flex-col gap-1">
+                  <div
+                    aria-busy={busyAction === "translate"}
+                    className="flex flex-col gap-1"
+                  >
                     <label htmlFor="clip-desc-fr" className="text-xs font-semibold text-[#A3A3AD]">
                       Description visuelle
                     </label>
@@ -901,8 +954,16 @@ export function ClipInspectorPanel({
                       onClick={() => void handleTranslate()}
                       className="inline-flex min-h-[44px] items-center justify-center gap-1.5 self-start rounded-md border border-[#38BDF8] bg-[#121212] px-2.5 text-xs font-semibold text-[#38BDF8] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
                     >
-                      <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Traduire en consigne visuelle (FR → EN)</span>
+                      {busyAction === "translate" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {busyAction === "translate"
+                          ? "Traduction en cours…"
+                          : "Traduire en consigne visuelle (FR → EN)"}
+                      </span>
                     </button>
                   </div>
 
