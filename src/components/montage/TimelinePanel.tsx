@@ -9,6 +9,7 @@ import {
 } from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { CompanionHttpError } from "../../lib/companionClient";
+import { formatReadableRefLabel } from "../histoire/refFormatters";
 import { WaveformTrack } from "./WaveformTrack";
 
 interface TimelinePanelProps {
@@ -554,7 +555,10 @@ export function TimelinePanel({
                   }`}
                 >
                   <span className="truncate text-[11px] font-bold text-[#F2F2F2]">
-                    {plan.clip_code} · {plan.personnage || plan.dialogues[0]?.locuteur || "Voix-off"}
+                    {plan.clip_code} ·{" "}
+                    {formatReadableRefLabel(
+                      plan.personnage || plan.dialogues[0]?.locuteur || "NARRATEUR",
+                    )}
                   </span>
                   <WaveformTrack
                     label={`Forme d'onde voix ${plan.clip_code}`}
@@ -630,9 +634,12 @@ export function TimelinePanel({
               <span className="text-xs text-[#949494]">Aucun bruitage placé sur cet épisode.</span>
             ) : (
               activeSfxItems.map((sfx) => {
+                const targetPlan = sfx.clip_id
+                  ? activePlans.find((p) => p.plan_id === sfx.clip_id || p.clip_code === sfx.clip_id)
+                  : undefined;
                 const scopeBadge =
                   sfx.scope === "clip"
-                    ? sfx.clip_id ?? "Clip"
+                    ? targetPlan?.clip_code ?? "Clip"
                     : sfx.scope === "scene"
                       ? sfx.start_scene_id
                       : `${sfx.start_scene_id} → ${sfx.end_scene_id}`;

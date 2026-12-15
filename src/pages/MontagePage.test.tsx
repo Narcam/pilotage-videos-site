@@ -100,7 +100,7 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
 
     // Select C004 (speaking clip with rush)
     fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
-    expect(screen.getByText(/SC01_PL04 \(C004\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Clip 4 \(C004\)/i)).toBeInTheDocument();
 
     // Switch to Fiche & réglages tab
     fireEvent.click(screen.getByRole("tab", { name: /Fiche & réglages/i }));
@@ -149,7 +149,7 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
 
     // Regenerate keyframe -> 2 / 2 & badge "Vidéo à rafraîchir"
-    fireEvent.click(screen.getByRole("button", { name: /Régénérer l'image clé/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Générer l'image clé$/i }));
     await waitFor(() => {
       expect(screen.getByText("Image 2 / 2")).toBeInTheDocument();
       expect(screen.getAllByText(/Vidéo à rafraîchir/i).length).toBeGreaterThan(0);
@@ -262,7 +262,7 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
     expect(screen.queryByRole("button", { name: /Dupliquer en nouvel essai/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /\+ Scène/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /\+ Clip/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Régénérer l'image clé/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Générer l'image clé$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Régénérer la voix/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Enregistrer la fiche/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Écarter ce clip/i })).not.toBeInTheDocument();
@@ -295,7 +295,7 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
 
     // Select C005 (stale_rush: true, matches C005_SC01_PL05_flow_v2.mp4 in inbox)
     fireEvent.click(screen.getAllByRole("button", { name: /C005/i })[0]!);
-    expect(screen.getByText(/SC01_PL05 \(C005\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Clip 5 \(C005\)/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Vidéo à rafraîchir/i).length).toBeGreaterThan(0);
 
     // Flow Card shows EN prompt with duration, quality tip (Omni Flash 1.2, 360p -> Mettre à l'échelle en 1080p) and copies on click
@@ -336,7 +336,7 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
 
     // 1. Ken Burns 2D on C014
     fireEvent.click(screen.getAllByRole("button", { name: /C014/i })[0]!);
-    expect(screen.getByText(/SC02_PL07 \(C014\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Clip 14 \(C014\)/i)).toBeInTheDocument();
     expect(screen.getByText("Vidéo 1 / 1")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Mouvement de caméra/i), {
@@ -350,7 +350,7 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
 
     // 2. Single Lip-Sync + Avant / Après + Synchro navigation on C004
     fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
-    expect(screen.getByText(/SC01_PL04 \(C004\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Clip 4 \(C004\)/i)).toBeInTheDocument();
     expect(screen.getByText("Synchro 2 / 2")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Prise synchro précédente/i }));
@@ -503,7 +503,7 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
       "aria-labelledby",
       "inspector-tab-media",
     );
-    expect(screen.getByRole("button", { name: /Régénérer l'image clé/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Générer l'image clé$/i })).toBeInTheDocument();
 
     // Navigate to Fiche & réglages tab
     fireEvent.click(tabs[2]!);
@@ -545,7 +545,7 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
     expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
     expect(screen.getByText("Google Flow · 25/11 13:15")).toBeInTheDocument();
-    expect(screen.getByText("Synchro labiale · 25/11 14:20")).toBeInTheDocument();
+    expect(screen.getAllByText("Synchro labiale · 25/11 14:20").length).toBeGreaterThan(0);
 
     const deleteBtn = screen.getByRole("button", { name: /Supprimer cette prise/i });
     fireEvent.click(deleteBtn);
@@ -660,18 +660,10 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: /Créer ce clip/i }));
 
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: /Synchroniser 1 visage à faire/i }),
-      ).toBeInTheDocument();
+      const batchBtn = screen.getByRole("button", { name: /Synchroniser 1 visage à faire/i });
+      expect(batchBtn).toBeDisabled();
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: /Synchroniser 1 visage à faire/i }),
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText(/Prérequis manquants pour la synchronisation/i)).toBeInTheDocument();
-      expect(screen.getByText(/^C005A : Vidéo source manquante\.$/i)).toBeInTheDocument();
-    });
+    expect(screen.getByText(/Ajoutez d'abord la vidéo source et la voix des clips à synchroniser\./i)).toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
@@ -828,18 +820,19 @@ describe("Atelier Montage J5.5b (?fixture=1)", () => {
   it("supports 1-click continuity keyframe (and 409 on first clip), surgical trim + validation + reset", async () => {
     renderMontageFixtureApp("/montage");
 
-    // First clip C001 -> 409 French message
-    expect(screen.getByText(/SC01_PL01 \(C001\)/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Reprendre la dernière image du clip précédent/i }));
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        /Aucun clip actif précédent dans la timeline avant C001/i,
-      );
+    // First clip C001 -> bouton désactivé avec raison explicite
+    expect(screen.getByText(/Clip 1 \(C001\)/i)).toBeInTheDocument();
+    const firstClipExtractBtn = screen.getByRole("button", {
+      name: /Reprendre la dernière image du clip précédent/i,
     });
+    expect(firstClipExtractBtn).toBeDisabled();
+    expect(
+      screen.getByText(/Aucun clip actif précédent dans le montage pour reprendre une image\./i),
+    ).toBeInTheDocument();
 
     // Second clip C002 -> extracts last frame from C001
     fireEvent.click(screen.getAllByRole("button", { name: /C002/i })[0]!);
-    expect(screen.getByText(/SC01_PL02 \(C002\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Clip 2 \(C002\)/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Reprendre la dernière image du clip précédent/i }));
     await waitFor(() => {
       expect(screen.getByText(/Dernière image du clip C001 reprise \(Image 2 \/ 2\)/i)).toBeInTheDocument();
@@ -895,31 +888,30 @@ describe("Atelier Montage J5.5b (?fixture=1)", () => {
       expect(screen.getByText("Image 4 / 4")).toBeInTheDocument();
     });
 
-    // Create episode character state variant -> visible & Bible intact notice
-    expect(screen.getByText(/Propre à cet épisode — la Bible reste intacte/i)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/^Personnage$/i), {
+    // Create episode state variant -> visible
+    fireEvent.click(screen.getByRole("button", { name: /\+ Créer une variante d'état \(épisode\)/i }));
+    fireEvent.change(screen.getByLabelText(/^Entité$/i), {
       target: { value: "REF_PERSO_Marc" },
     });
     fireEvent.change(screen.getByLabelText(/Nom de variante/i), {
       target: { value: "manteau_mouille" },
     });
-    fireEvent.change(screen.getByLabelText(/Apparence pour cet épisode/i), {
+    fireEvent.change(screen.getByLabelText(/Apparence \(français\)/i), {
       target: { value: "Manteau bleu pétrole trempé par la pluie" },
     });
     fireEvent.click(screen.getByRole("button", { name: /Créer la variante d'état/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/REF_PERSO_Marc__manteau_mouille\.png/i)).toBeInTheDocument();
+      expect(screen.getByText(/Marc.*manteau/i)).toBeInTheDocument();
     });
 
-    // Retouch keyframe with Mix & Match using the newly created variant
-    fireEvent.click(screen.getByRole("button", { name: /Retoucher l'image/i }));
+    // Retouch keyframe using the newly created variant
+    fireEvent.click(screen.getByRole("button", { name: /Retoucher l'image clé actuelle/i }));
     fireEvent.change(screen.getByLabelText(/Consigne de retouche/i), {
       target: { value: "Ajouter une lueur ambrée sur la manche et densifier la brume." },
     });
-    const variantCheckbox = screen.getByLabelText(/Marc · manteau mouille/i);
+    const variantCheckbox = screen.getByLabelText(/Marc.*manteau/i);
     fireEvent.click(variantCheckbox);
-    expect(screen.getByLabelText(/Préserver la composition/i)).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: /Appliquer la retouche/i }));
 
     await waitFor(() => {
@@ -1154,7 +1146,7 @@ describe("Atelier Montage J5.5b-fix (?fixture=1)", () => {
     // Header pill is a clickable <button> that selects C012 directly
     const headerPill = screen.getByRole("button", { name: /1 synchro visage à faire/i });
     fireEvent.click(headerPill);
-    expect(screen.getByText(/SC02_PL05b \(C012\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Clip 12 \(C012\)/i)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Synchroniser 1 visage à faire/i }),
     ).toBeInTheDocument();
@@ -1183,7 +1175,7 @@ describe("Atelier Montage J5.5b-fix (?fixture=1)", () => {
 
     // Clicking the pill cycles to C012 then back to C012A
     fireEvent.click(screen.getByRole("button", { name: /2 synchros visage à faire/i }));
-    expect(screen.getByText(/SC02_PL05b \(C012\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Clip 12 \(C012\)/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /2 synchros visage à faire/i }));
     expect(
       within(screen.getByRole("complementary", { name: /Inspecteur du clip/i })).getByRole(

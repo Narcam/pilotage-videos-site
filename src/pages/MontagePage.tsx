@@ -12,7 +12,7 @@ import { MontageHeader } from "../components/montage/MontageHeader";
 import { TimelinePanel } from "../components/montage/TimelinePanel";
 import type { EpisodePlan } from "../contracts/companionSchemas";
 import { useStudioStore } from "../hooks/useStudioStore";
-import { resolveCompanionMediaUrl } from "../lib/companionClient";
+import { resolveClipKeyframeMediaUrl, resolveCompanionMediaUrl } from "../lib/companionClient";
 import { createFixtureAudioDataUrl } from "../lib/fixtureData";
 
 export function MontagePage() {
@@ -264,12 +264,11 @@ export function MontagePage() {
   const isLandscape = episodeDetail.ratio_image === "16:9";
   const aspectRatio = isLandscape ? "16 / 9" : "9 / 16";
 
-  const keyframeSource = isFixture
-    ? currentPlan?.keyframe_media_url
-    : currentPlan?.keyframe_media_url ?? currentPlan?.keyframe_rel_path;
-
   const keyframeSrc = currentPlan
-    ? resolveCompanionMediaUrl(keyframeSource, projectId, episodeId)
+    ? resolveClipKeyframeMediaUrl(currentPlan, projectId, episodeId, {
+        isFixture,
+        canLoadCompanionMedia: true,
+      })
     : null;
   const flowRushSrc =
     currentPlan && canLoadCompanionMedia
@@ -340,157 +339,168 @@ export function MontagePage() {
         }}
       />
 
-      <div className="grid h-auto min-w-0 grid-cols-1 gap-0 border-b border-[#2C2C34] lg:h-[58vh] lg:min-h-[460px] lg:max-h-[640px] lg:grid-cols-[minmax(0,1fr)_380px] lg:overflow-hidden">
-        <section
-          aria-label="Moniteur cinéma"
-          className="flex min-w-0 flex-col justify-between gap-3 border-b border-[#2C2C34] p-4 lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-r lg:border-b-0"
-        >
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-xs text-[#A3A3AD]">
-                {selectedProject?.display_name ?? projectId} › {episodeDetail.title} ›{" "}
-                {currentPlan?.scene_id} › {currentPlan?.clip_code}
-              </p>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                <p className="text-base font-bold text-[#F2F2F2]">
-                  {currentPlan?.scene_id} · Clip {currentPlan?.index_1based}
+      <div
+        data-testid="montage-workspace-grid"
+        className="grid min-w-0 flex-1 grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start"
+      >
+        <div className="flex min-w-0 flex-col lg:border-r lg:border-[#2C2C34]">
+          <section
+            aria-label="Moniteur cinéma"
+            className="flex min-w-0 flex-col justify-between gap-3 border-b border-[#2C2C34] p-4 lg:h-[54vh] lg:min-h-[420px] lg:max-h-[600px] lg:overflow-hidden"
+          >
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-xs text-[#A3A3AD]">
+                  {selectedProject?.display_name ?? projectId} › {episodeDetail.title} ›{" "}
+                  {currentPlan?.scene_id} › {currentPlan?.clip_code}
                 </p>
-                <span className="rounded border border-[#7A7A7A] bg-[#1B1B20] px-2 py-0.5 text-xs font-bold text-[#F2F2F2]">
-                  {currentPlan?.clip_code}
-                </span>
-                {previewedDiscarded && (
-                  <span className="rounded-full bg-[#FB7185] px-2.5 py-0.5 text-xs font-bold text-[#121212]">
-                    Aperçu clip écarté
+                <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                  <p className="text-base font-bold text-[#F2F2F2]">
+                    {currentPlan?.scene_id} · Clip {currentPlan?.index_1based}
+                  </p>
+                  <span className="rounded border border-[#7A7A7A] bg-[#1B1B20] px-2 py-0.5 text-xs font-bold text-[#F2F2F2]">
+                    {currentPlan?.clip_code}
                   </span>
+                  {previewedDiscarded && (
+                    <span className="rounded-full bg-[#FB7185] px-2.5 py-0.5 text-xs font-bold text-[#121212]">
+                      Aperçu clip écarté
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Clip précédent"
+                  disabled={activeIndex <= 0}
+                  onClick={() => {
+                    setPreviewedDiscarded(null);
+                    const prev = activePlans[Math.max(0, activeIndex - 1)];
+                    if (prev) setSelectedPlanId(prev.plan_id);
+                  }}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#1B1B20] text-[#F2F2F2] disabled:opacity-40 md:h-8 md:w-8 md:min-h-0 md:min-w-0"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Clip suivant"
+                  disabled={activeIndex < 0 || activeIndex >= activePlans.length - 1}
+                  onClick={() => {
+                    setPreviewedDiscarded(null);
+                    const next = activePlans[Math.min(activePlans.length - 1, activeIndex + 1)];
+                    if (next) setSelectedPlanId(next.plan_id);
+                  }}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#1B1B20] text-[#F2F2F2] disabled:opacity-40 md:h-8 md:w-8 md:min-h-0 md:min-w-0"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mx-auto flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
+              <div
+                className={`flex h-full max-h-full w-full items-center justify-center ${
+                  isLandscape ? "max-w-[640px]" : "max-w-[340px]"
+                }`}
+              >
+                {activeVideoSrc ? (
+                  <MediaVideoPreview
+                    key={activeVideoKey}
+                    src={activeVideoSrc}
+                    poster={keyframeSrc}
+                    label={`${currentPlan?.clip_code ?? ""} — Aperçu vidéo`}
+                    aspectRatio={aspectRatio}
+                  />
+                ) : (
+                  <MediaImagePreview
+                    key={keyframeSrc ?? currentPlan?.plan_id ?? "no-keyframe"}
+                    src={keyframeSrc}
+                    alt={`${currentPlan?.clip_code ?? ""} — Image clé`}
+                    aspectRatio={aspectRatio}
+                    fallbackTitle={`${currentPlan?.clip_code ?? "Clip"} · ${currentPlan?.scene_id ?? ""}`}
+                    emptyMessage={
+                      !readOnly && (!currentPlan?.has_keyframe || !keyframeSrc)
+                        ? "Aucune image clé générée pour ce clip"
+                        : undefined
+                    }
+                  />
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="Clip précédent"
-                disabled={activeIndex <= 0}
-                onClick={() => {
-                  setPreviewedDiscarded(null);
-                  const prev = activePlans[Math.max(0, activeIndex - 1)];
-                  if (prev) setSelectedPlanId(prev.plan_id);
-                }}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#1B1B20] text-[#F2F2F2] disabled:opacity-40 md:h-8 md:w-8 md:min-h-0 md:min-w-0"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Clip suivant"
-                disabled={activeIndex < 0 || activeIndex >= activePlans.length - 1}
-                onClick={() => {
-                  setPreviewedDiscarded(null);
-                  const next = activePlans[Math.min(activePlans.length - 1, activeIndex + 1)];
-                  if (next) setSelectedPlanId(next.plan_id);
-                }}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#1B1B20] text-[#F2F2F2] disabled:opacity-40 md:h-8 md:w-8 md:min-h-0 md:min-w-0"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] px-3 py-2 text-xs">
+              <span className="tabular-nums font-bold text-[#F2F2F2]">
+                Durée prévue :{" "}
+                {currentPlan?.niveau_fabrication === "KEN_BURNS_2D" &&
+                currentPlan?.duree_cible_sec == null
+                  ? "Automatique"
+                  : `${(currentPlan?.duree_cible_sec ?? currentPlan?.duree_estimee_sec ?? 0).toFixed(1)} s`}
+                {currentPlan?.duree_rush_reelle_sec != null
+                  ? ` · Rush : ${currentPlan.duree_rush_reelle_sec.toFixed(2)} s`
+                  : ""}
+              </span>
+              <span className="text-[#A3A3AD]">
+                Navigation clavier : ← / → entre les clips
+              </span>
             </div>
-          </div>
+          </section>
 
-          <div className="mx-auto flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
-            <div
-              className={`flex h-full max-h-full w-full items-center justify-center ${
-                isLandscape ? "max-w-[640px]" : "max-w-[340px]"
-              }`}
-            >
-              {activeVideoSrc ? (
-                <MediaVideoPreview
-                  key={activeVideoKey}
-                  src={activeVideoSrc}
-                  poster={keyframeSrc}
-                  label={`${currentPlan?.clip_code ?? ""} — Aperçu vidéo`}
-                  aspectRatio={aspectRatio}
-                />
-              ) : (
-                <MediaImagePreview
-                  src={keyframeSrc}
-                  alt={`${currentPlan?.clip_code ?? ""} — Image clé`}
-                  aspectRatio={aspectRatio}
-                  fallbackTitle={`${currentPlan?.clip_code ?? "Plan"} · ${currentPlan?.scene_id ?? ""}`}
-                  emptyMessage={
-                    !readOnly && (!currentPlan?.has_keyframe || !keyframeSrc)
-                      ? "Aucune image clé générée pour ce clip"
-                      : undefined
-                  }
-                />
-              )}
-            </div>
-          </div>
+          <TimelinePanel
+            episodeDetail={episodeDetail}
+            activePlans={activePlans}
+            selectedPlanId={selectedPlanId}
+            playingPlanId={currentSceneAudioItem?.planId ?? null}
+            previewedDiscarded={previewedDiscarded}
+            readOnly={readOnly}
+            onSelectPlan={(planId) => {
+              setPreviewedDiscarded(null);
+              setSelectedPlanId(planId);
+            }}
+            onSelectAudioTrack={(tab) => {
+              setAudioTab(tab);
+            }}
+          />
 
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] px-3 py-2 text-xs">
-            <span className="tabular-nums font-bold text-[#F2F2F2]">
-              Durée prévue :{" "}
-              {currentPlan?.niveau_fabrication === "KEN_BURNS_2D" &&
-              currentPlan?.duree_cible_sec == null
-                ? "Automatique"
-                : `${(currentPlan?.duree_cible_sec ?? currentPlan?.duree_estimee_sec ?? 0).toFixed(1)} s`}
-              {currentPlan?.duree_rush_reelle_sec != null
-                ? ` · Rush : ${currentPlan.duree_rush_reelle_sec.toFixed(2)} s`
-                : ""}
-            </span>
-            <span className="text-[#A3A3AD]">
-              Navigation clavier : ← / → entre les clips
-            </span>
-          </div>
-        </section>
+          <AudioTracksPanel
+            episodeDetail={episodeDetail}
+            activePlans={activePlans}
+            selectedPlanId={selectedPlanId}
+            activeTab={audioTab}
+            onTabChange={setAudioTab}
+            readOnly={readOnly}
+            canLoadCompanionMedia={canLoadCompanionMedia}
+          />
+        </div>
 
-        <ClipInspectorPanel
-          projectId={projectId}
-          episodeId={episodeId}
-          aspectRatio={aspectRatio}
-          plan={currentPlan}
-          readOnly={readOnly}
-          canLoadCompanionMedia={canLoadCompanionMedia}
-          compareMode={monitorView}
-          onCompareModeChange={setMonitorView}
-          onAfterDiscard={() => {
-            setPreviewedDiscarded(null);
-            const fallback = activePlans.find((p) => p.plan_id !== currentPlan?.plan_id);
-            if (fallback) {
-              setSelectedPlanId(fallback.plan_id);
-            }
-          }}
-          onAfterRestore={(restoredId) => {
-            setPreviewedDiscarded(null);
-            setSelectedPlanId(restoredId);
-          }}
-        />
+        <div
+          data-testid="montage-inspector-column"
+          className="min-w-0 lg:sticky lg:top-0 lg:h-[calc(100vh-48px)] lg:overflow-hidden"
+        >
+          <ClipInspectorPanel
+            projectId={projectId}
+            episodeId={episodeId}
+            aspectRatio={aspectRatio}
+            plan={currentPlan}
+            readOnly={readOnly}
+            canLoadCompanionMedia={canLoadCompanionMedia}
+            compareMode={monitorView}
+            onCompareModeChange={setMonitorView}
+            onAfterDiscard={() => {
+              setPreviewedDiscarded(null);
+              const fallback = activePlans.find((p) => p.plan_id !== currentPlan?.plan_id);
+              if (fallback) {
+                setSelectedPlanId(fallback.plan_id);
+              }
+            }}
+            onAfterRestore={(restoredId) => {
+              setPreviewedDiscarded(null);
+              setSelectedPlanId(restoredId);
+            }}
+          />
+        </div>
       </div>
-
-      <TimelinePanel
-        episodeDetail={episodeDetail}
-        activePlans={activePlans}
-        selectedPlanId={selectedPlanId}
-        playingPlanId={currentSceneAudioItem?.planId ?? null}
-        previewedDiscarded={previewedDiscarded}
-        readOnly={readOnly}
-        onSelectPlan={(planId) => {
-          setPreviewedDiscarded(null);
-          setSelectedPlanId(planId);
-        }}
-        onSelectAudioTrack={(tab) => {
-          setAudioTab(tab);
-        }}
-      />
-
-      <AudioTracksPanel
-        episodeDetail={episodeDetail}
-        activePlans={activePlans}
-        selectedPlanId={selectedPlanId}
-        activeTab={audioTab}
-        onTabChange={setAudioTab}
-        readOnly={readOnly}
-        canLoadCompanionMedia={canLoadCompanionMedia}
-      />
     </div>
   );
 }

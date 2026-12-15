@@ -13,6 +13,7 @@ import type {
   EpisodeSfxItem,
   EpisodeStoryResponse,
   FilmStateResponse,
+  FlowAttachmentItem,
   FlowCardResponse,
   FlowInboxResponse,
   InspirationImageItem,
@@ -671,6 +672,27 @@ function buildFixturePlans(): EpisodePlan[] {
     const kfUrl = isCut
       ? null
       : createCinemaPlaceholderSvg(`${clipCode} · ${raw.planId}`, raw.sceneId, "#F59E0B");
+    const kfUrlAlt = isCut
+      ? null
+      : createCinemaPlaceholderSvg(`${clipCode} · Prise 1`, raw.sceneId, "#38BDF8");
+    const hasTwoKeyframes = !isCut && raw.index === 1;
+    const isC002 = raw.index === 2;
+    const hasVoice = Boolean(voiceRel);
+    const hasRush = Boolean(rushRel);
+    const canLipsync = !isCut && hasRush && hasVoice;
+    const lipsyncDisabledReason = isCut
+      ? "Ce clip est écarté du montage."
+      : !hasRush
+        ? "Rush vidéo manquant : importez ou générez d'abord la vidéo de ce clip avant de lancer la synchro labiale."
+        : !hasVoice
+          ? "Voix manquante : générez d'abord la piste vocale de ce clip avant de lancer la synchro labiale."
+          : null;
+    const canExtractLastFrame = !isCut && raw.index > 1;
+    const lastFrameDisabledReason = isCut
+      ? "Ce clip est écarté du montage."
+      : raw.index === 1
+        ? "Aucun clip actif précédent dans le montage pour reprendre une image."
+        : null;
     const dialogueText = raw.dialogue ?? raw.voixOff ?? "";
     const dialogues =
       raw.speaker && raw.dialogue
@@ -721,14 +743,39 @@ function buildFixturePlans(): EpisodePlan[] {
       duree_audio_reelle_sec: raw.audioDur,
       duree_audio_sec: raw.audioDur ?? 0,
       palier_flow_sec: raw.palier,
+      camera: isC002 ? "Plan moyen fixe" : null,
       description_visuelle: raw.desc,
       description_fr: raw.desc,
       prompt_image_en: null,
       prompt_video_en: null,
       personnages_presents: raw.speaker ? [raw.speaker] : [],
       variantes_personnages: [],
+      variantes_etat_ids: [],
+      entrees_en_cours_de_plan: isC002
+        ? [
+            {
+              entite_type: "personnage",
+              entite_id: "claire",
+              ref_id: "REF_PERSO_Claire",
+              label: "Claire",
+              description_entree_fr: "Claire apparaît sur le côté gauche dans la brume.",
+              media_url: createFixtureImageBlobUrl(
+                "entree-claire-c002",
+                "Claire",
+                "Entrée en cours de plan",
+                "#34D399",
+              ),
+            },
+          ]
+        : [],
+      raccord_plan_precedent: isC002 ? "continuer_derniere_image" : "coupe_franche",
+      visage_locuteur_degage: raw.cadrage === "FACE_CAM_LIPSYNC" ? true : null,
       personnage: raw.speaker ?? null,
       decor_id: null,
+      flow_extra_reference_ids: [],
+      flow_extra_inspiration_ids: [],
+      bruitages_sfx: isC002 ? "Ressac doux sur galets" : null,
+      intention_musicale: isC002 ? "Nappe grave retenue" : null,
       dialogue: dialogueText,
       emotion_vocale: raw.speaker ? "Sobre et posée" : null,
       voix_off: raw.voixOff ?? null,
@@ -737,6 +784,12 @@ function buildFixturePlans(): EpisodePlan[] {
       has_keyframe: !isCut,
       keyframe_rel_path: isCut ? null : keyframeRel,
       keyframe_media_url: kfUrl,
+      active_keyframe_version_id: hasTwoKeyframes ? 2 : !isCut ? 1 : null,
+      active_keyframe_index: hasTwoKeyframes ? 1 : 0,
+      can_lipsync: canLipsync,
+      lipsync_disabled_reason_fr: lipsyncDisabledReason,
+      can_extract_last_frame: canExtractLastFrame,
+      last_frame_disabled_reason_fr: lastFrameDisabledReason,
       has_flow_rush: Boolean(rushRel),
       flow_rush_rel_path: rushRel,
       flow_rush_media_url: null,
@@ -756,25 +809,56 @@ function buildFixturePlans(): EpisodePlan[] {
       sfx_rel_path: raw.index === 3 ? "03_ASSETS_AUDIO/03b_SFX_BRUITAGES/SC01_PL03_sfx.mp3" : null,
       versions: {
         keyframe: kfUrl
-          ? {
-              active_version: 1,
-              active_index: 0,
-              total_versions: 1,
-              sha256: `fixture-kf-${raw.planId}`,
-              versions: [
-                {
-                  version: 1,
-                  label: "Essai 1",
-                  filename: `v001_${raw.planId}.png`,
-                  rel_path: `_versions/keyframes/${raw.planId}/v001.png`,
-                  sha256: `fixture-kf-${raw.planId}`,
-                  size_bytes: 3400,
-                  created_at: "2026-11-25T12:00:00+00:00",
-                  metadata: { mock_ai: true },
-                  media_url: kfUrl,
-                },
-              ],
-            }
+          ? hasTwoKeyframes
+            ? {
+                active_version: 2,
+                active_index: 1,
+                total_versions: 2,
+                sha256: `fixture-kf-${raw.planId}-v2`,
+                versions: [
+                  {
+                    version: 1,
+                    label: "Essai 1",
+                    filename: `v001_${raw.planId}.png`,
+                    rel_path: `_versions/keyframes/${raw.planId}/v001.png`,
+                    sha256: `fixture-kf-${raw.planId}-v1`,
+                    size_bytes: 3200,
+                    created_at: "2026-11-25T11:50:00+00:00",
+                    metadata: { mock_ai: true },
+                    media_url: kfUrlAlt ?? kfUrl,
+                  },
+                  {
+                    version: 2,
+                    label: "Essai 2",
+                    filename: `v002_${raw.planId}.png`,
+                    rel_path: `_versions/keyframes/${raw.planId}/v002.png`,
+                    sha256: `fixture-kf-${raw.planId}-v2`,
+                    size_bytes: 3400,
+                    created_at: "2026-11-25T12:00:00+00:00",
+                    metadata: { mock_ai: true },
+                    media_url: kfUrl,
+                  },
+                ],
+              }
+            : {
+                active_version: 1,
+                active_index: 0,
+                total_versions: 1,
+                sha256: `fixture-kf-${raw.planId}`,
+                versions: [
+                  {
+                    version: 1,
+                    label: "Essai 1",
+                    filename: `v001_${raw.planId}.png`,
+                    rel_path: `_versions/keyframes/${raw.planId}/v001.png`,
+                    sha256: `fixture-kf-${raw.planId}`,
+                    size_bytes: 3400,
+                    created_at: "2026-11-25T12:00:00+00:00",
+                    metadata: { mock_ai: true },
+                    media_url: kfUrl,
+                  },
+                ],
+              }
           : { active_version: 0, active_index: 0, total_versions: 0, versions: [] },
         voice: voiceRel
           ? {
@@ -909,6 +993,16 @@ const FIXTURE_EP01_SCENES: EpisodeScene[] = [
     titre: "Plage de Galets Noirs",
     atmosphere: "Brume immobile, basalte froid, ressac lointain",
     decor_id: "REF_DECOR_PlageGaletsNoirs",
+    conditions_lumiere_fr: "Aube grise diffuse, brume côtière froide",
+    description_plan_maitre_fr: "Vue d'ensemble de la plage de galets noirs sous la brume matinale.",
+    has_plan_maitre: true,
+    plan_maitre_rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/PLAN_MAITRE_PlageGaletsNoirs_SC01.png",
+    plan_maitre_media_url: createFixtureImageBlobUrl(
+      "pm-sc01",
+      "Plan Maître · Scène 1",
+      "Plage de galets noirs",
+      "#38BDF8",
+    ),
     clip_count: 6,
     active_clip_count: 6,
     discarded_clip_count: 0,
@@ -2458,7 +2552,11 @@ export const FIXTURE_EPISODE_VARIANTS: Record<string, EpisodeReferenceVariant[]>
     {
       ref_id: "REF_PERSO_Claire__tenue_pluie",
       base_ref_id: "REF_PERSO_Claire",
+      entity_type: "personnage",
+      entity_slug: "Claire",
       character_name: "Claire",
+      label: "Claire — tenue pluie",
+      variant_label: "tenue pluie",
       variant: "tenue_pluie",
       filename: "REF_PERSO_Claire__tenue_pluie.png",
       rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/REF_PERSO_Claire__tenue_pluie.png",
@@ -2480,6 +2578,7 @@ export const FIXTURE_EPISODE_VARIANTS: Record<string, EpisodeReferenceVariant[]>
           size_bytes: 14600,
           created_at: "2026-12-08T09:15:00+00:00",
           metadata: {
+            entity_type: "personnage",
             character_name: "Claire",
             variant: "tenue_pluie",
             description_fr: "Claire en ciré de pluie sombre éclaboussé d'embruns.",
@@ -2489,6 +2588,92 @@ export const FIXTURE_EPISODE_VARIANTS: Record<string, EpisodeReferenceVariant[]>
             "Claire · tenue_pluie",
             "Variante épisode (ciré sombre humide)",
             "#A78BFA",
+          ),
+        },
+      ],
+    },
+    {
+      ref_id: "REF_DECOR_PlageGaletsNoirs__nuit_brumeuse",
+      base_ref_id: "REF_DECOR_PlageGaletsNoirs",
+      entity_type: "lieu",
+      entity_slug: "PlageGaletsNoirs",
+      character_name: "PlageGaletsNoirs",
+      label: "Plage Galets Noirs — nuit brumeuse",
+      variant_label: "nuit brumeuse",
+      variant: "nuit_brumeuse",
+      filename: "REF_DECOR_PlageGaletsNoirs__nuit_brumeuse.png",
+      rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/REF_DECOR_PlageGaletsNoirs__nuit_brumeuse.png",
+      media_url: createCinemaPlaceholderSvg(
+        "Plage · nuit brumeuse",
+        "Variante de lieu (épisode)",
+        "#38BDF8",
+      ),
+      sha256: "fixture-variant-plage-nuit-v1",
+      active_version: 1,
+      total_versions: 1,
+      versions: [
+        {
+          version: 1,
+          label: "Variante nuit_brumeuse",
+          filename: "v001_plage_nuit.png",
+          rel_path: "_versions/references/REF_DECOR_PlageGaletsNoirs__nuit_brumeuse/v001.png",
+          sha256: "fixture-variant-plage-nuit-v1",
+          size_bytes: 14200,
+          created_at: "2026-12-08T09:20:00+00:00",
+          metadata: {
+            entity_type: "lieu",
+            character_name: "PlageGaletsNoirs",
+            variant: "nuit_brumeuse",
+            description_fr: "Plage de galets noirs sous un éclairage nocturne diffus.",
+            mock_ai: true,
+          },
+          media_url: createCinemaPlaceholderSvg(
+            "Plage · nuit brumeuse",
+            "Variante de lieu (épisode)",
+            "#38BDF8",
+          ),
+        },
+      ],
+    },
+    {
+      ref_id: "REF_AUTRE_IsolateurPorcelaine__fissure",
+      base_ref_id: "REF_AUTRE_IsolateurPorcelaine",
+      entity_type: "element",
+      entity_slug: "IsolateurPorcelaine",
+      character_name: "IsolateurPorcelaine",
+      label: "Isolateur Porcelaine — fissuré",
+      variant_label: "fissuré",
+      variant: "fissure",
+      filename: "REF_AUTRE_IsolateurPorcelaine__fissure.png",
+      rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/REF_AUTRE_IsolateurPorcelaine__fissure.png",
+      media_url: createCinemaPlaceholderSvg(
+        "Isolateur · fissuré",
+        "Variante d'élément (épisode)",
+        "#34D399",
+      ),
+      sha256: "fixture-variant-isolateur-fissure-v1",
+      active_version: 1,
+      total_versions: 1,
+      versions: [
+        {
+          version: 1,
+          label: "Variante fissure",
+          filename: "v001_isolateur_fissure.png",
+          rel_path: "_versions/references/REF_AUTRE_IsolateurPorcelaine__fissure/v001.png",
+          sha256: "fixture-variant-isolateur-fissure-v1",
+          size_bytes: 12900,
+          created_at: "2026-12-08T09:25:00+00:00",
+          metadata: {
+            entity_type: "element",
+            character_name: "IsolateurPorcelaine",
+            variant: "fissure",
+            description_fr: "Isolateur fêlé laissant suinter une lueur ambrée.",
+            mock_ai: true,
+          },
+          media_url: createCinemaPlaceholderSvg(
+            "Isolateur · fissuré",
+            "Variante d'élément (épisode)",
+            "#34D399",
           ),
         },
       ],
@@ -2561,6 +2746,52 @@ export function buildFixtureFlowCard(
     compileFixtureFrToEn(plan.description_fr || plan.description_visuelle, "", "video").prompt_en;
   const cleaned = basePrompt.replace(/\s+/g, " ").trim().replace(/\.$/, "");
   const promptEn = `${cleaned}. Duration: ${targetDurationSec}s (${targetDurationSec} seconds), aspect ratio ${aspectRatio}. No music, no dialogue, no speech.`;
+  const cleanLabel = (raw: string) =>
+    raw
+      .replace(/^REF_(PERSO|DECOR|AUTRE)_/i, "")
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/_/g, " ")
+      .trim();
+  const entrees = plan.entrees_en_cours_de_plan ?? [];
+  const extraRefs = plan.flow_extra_reference_ids ?? [];
+  const extraInsps = plan.flow_extra_inspiration_ids ?? [];
+  const flowAttachments: FlowAttachmentItem[] = [];
+  if (plan.has_keyframe && plan.keyframe_media_url) {
+    flowAttachments.push({
+      index: 1,
+      kind: "keyframe",
+      id: plan.clip_code,
+      label: `Image clé de départ (${plan.clip_code})`,
+      media_url: plan.keyframe_media_url,
+    });
+  }
+  for (const ent of entrees) {
+    flowAttachments.push({
+      index: flowAttachments.length + 1,
+      kind: "entree_en_cours",
+      id: ent.ref_id || ent.entite_id || "",
+      label: cleanLabel(ent.label || ent.ref_id || ent.entite_id || "Entrée"),
+      media_url: ent.media_url ?? null,
+    });
+  }
+  for (const rid of extraRefs) {
+    flowAttachments.push({
+      index: flowAttachments.length + 1,
+      kind: "reference_supplementaire",
+      id: rid,
+      label: cleanLabel(rid),
+      media_url: null,
+    });
+  }
+  for (const iid of extraInsps) {
+    flowAttachments.push({
+      index: flowAttachments.length + 1,
+      kind: "inspiration",
+      id: iid,
+      label: iid,
+      media_url: null,
+    });
+  }
   return {
     project_id: projectId,
     episode_id: episodeId,
@@ -2574,6 +2805,15 @@ export function buildFixtureFlowCard(
     keyframe_url: plan.keyframe_media_url ?? null,
     keyframe_exists: plan.has_keyframe,
     niveau_fabrication: plan.niveau_fabrication,
+    cadrage_lip_sync: plan.cadrage_lip_sync,
+    visage_locuteur_degage: plan.visage_locuteur_degage ?? null,
+    raccord_plan_precedent: plan.raccord_plan_precedent ?? "coupe_franche",
+    needs_previous_last_frame: plan.raccord_plan_precedent === "continuer_derniere_image",
+    needs_multi_ref_flow: entrees.length > 0 || extraRefs.length > 0 || extraInsps.length > 0,
+    entrees_en_cours_de_plan: entrees,
+    flow_extra_reference_ids: extraRefs,
+    flow_extra_inspiration_ids: extraInsps,
+    flow_attachments: flowAttachments,
   };
 }
 

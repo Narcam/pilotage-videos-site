@@ -8,6 +8,7 @@ import {
 } from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { CompanionHttpError } from "../../lib/companionClient";
+import { sanitizeMontageUiMessage } from "../histoire/refFormatters";
 import { JobProgressCard } from "../JobProgressCard";
 
 interface ScenePlaybackStep {
@@ -64,6 +65,10 @@ export function MontageHeader({
 
   const readiness = episodeDetail.video_readiness;
   const pendingLipsyncCount = readiness.missing_lipsync + readiness.stale_lipsync;
+  const eligibleLipsyncCount =
+    episodeDetail.eligible_lipsync_count ??
+    readiness.eligible_lipsync_count ??
+    pendingLipsyncCount;
   const activeBatchJob = jobs.find(
     (j) =>
       j.action === "lipsync_local" &&
@@ -116,7 +121,7 @@ export function MontageHeader({
         if (parsed.success && parsed.data.skipped_reasons) {
           const allDetails = Object.entries(parsed.data.skipped_reasons)
             .filter(([, reason]) => Boolean(reason?.trim()))
-            .map(([code, reason]) => `${code} : ${reason}`);
+            .map(([code, reason]) => `${code} : ${sanitizeMontageUiMessage(reason)}`);
           const relevantDetails = allDetails.filter(
             (item) =>
               !item.includes("non requise") && !item.includes("Clip écarté") && !item.includes("Clip coupé"),
@@ -126,7 +131,7 @@ export function MontageHeader({
       }
       setErrorMsg(
         err instanceof Error && err.message.trim()
-          ? err.message
+          ? sanitizeMontageUiMessage(err.message)
           : "Ajoutez d'abord la vidéo source et la voix des clips à synchroniser.",
       );
     } finally {
@@ -335,19 +340,26 @@ export function MontageHeader({
         )}
 
         {!readOnly && !activeBatchJob && pendingLipsyncCount > 0 && (
-          <button
-            type="button"
-            disabled={busyAction}
-            onClick={() => void handleBatchLipsync()}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
-          >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {pendingLipsyncCount === 1
-                ? "Synchroniser 1 visage à faire"
-                : `Synchroniser les ${pendingLipsyncCount} visages à faire`}
-            </span>
-          </button>
+          <div className="flex flex-col items-start gap-1">
+            <button
+              type="button"
+              disabled={busyAction || eligibleLipsyncCount === 0}
+              onClick={() => void handleBatchLipsync()}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {pendingLipsyncCount === 1
+                  ? "Synchroniser 1 visage à faire"
+                  : `Synchroniser les ${pendingLipsyncCount} visages à faire`}
+              </span>
+            </button>
+            {eligibleLipsyncCount === 0 && (
+              <span className="text-[11px] text-[#F59E0B]">
+                Ajoutez d&apos;abord la vidéo source et la voix des clips à synchroniser.
+              </span>
+            )}
+          </div>
         )}
 
         {discardedPlans.length > 0 && (
@@ -415,7 +427,7 @@ export function MontageHeader({
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-[#F2F2F2]">
-                      {plan.clip_code} · {plan.plan_id} ({plan.scene_id})
+                      {plan.clip_code} · Clip {plan.index_1based} ({plan.scene_id})
                     </p>
                     <p className="mt-1 text-[#A3A3AD]">{plan.description_visuelle}</p>
                   </div>

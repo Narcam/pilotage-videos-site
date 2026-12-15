@@ -16,11 +16,13 @@ import { appendCacheBustParam, resolveCompanionMediaUrl } from "../../lib/compan
 import { MediaImagePreview } from "../MediaPreview";
 import type { LightboxImageItem } from "../ui/ImageLightboxDialog";
 import type { DeleteReferenceTarget } from "./DeleteReferenceDialog";
+import { ReferenceExtraRefsPicker } from "./ReferenceExtraRefsPicker";
 import { ReferenceInspirationPicker } from "./ReferenceInspirationPicker";
 import { formatReadableRefLabel, REF_KIND_LABEL, type RefKind } from "./refFormatters";
 
 interface ReferenceCardProps {
   reference: EpisodeReference;
+  allReferences?: EpisodeReference[];
   projectId: string;
   episodeId: string;
   aspectRatio: string;
@@ -37,6 +39,8 @@ interface ReferenceCardProps {
     refType: RefKind,
     descriptionFr: string,
     inspirationIds: string[],
+    sheetMode?: "single" | "turnaround_sheet",
+    extraReferenceIds?: string[],
   ) => Promise<void>;
   onStepVersion: (refId: string, activeIdx: number, total: number, delta: number) => Promise<void>;
   onToggleValidate: (refId: string, currentValidated: boolean) => Promise<void>;
@@ -51,6 +55,7 @@ interface ReferenceCardProps {
 
 export function ReferenceCard({
   reference: ref,
+  allReferences = [],
   projectId,
   episodeId,
   aspectRatio,
@@ -77,11 +82,17 @@ export function ReferenceCard({
 
   const [cardDescription, setCardDescription] = useState(initialDesc);
   const [selectedInspirationIds, setSelectedInspirationIds] = useState<string[]>([]);
+  const [selectedExtraRefIds, setSelectedExtraRefIds] = useState<string[]>([]);
+  const [sheetMode, setSheetMode] = useState<"single" | "turnaround_sheet">(
+    ref.ref_type === "DECOR" ? "single" : (ref.sheet_mode ?? "single"),
+  );
 
   useEffect(() => {
     setCardDescription(initialDesc);
     setSelectedInspirationIds([]);
-  }, [ref.ref_id, initialDesc]);
+    setSelectedExtraRefIds([]);
+    setSheetMode(ref.ref_type === "DECOR" ? "single" : (ref.sheet_mode ?? "single"));
+  }, [ref.ref_id, ref.ref_type, ref.sheet_mode, initialDesc]);
 
   const rawUrl = activeVer?.media_url ?? ref.media_url ?? ref.rel_path;
   const resolvedUrl = resolveCompanionMediaUrl(rawUrl, projectId, episodeId);
@@ -198,6 +209,38 @@ export function ReferenceCard({
             disabled={bibleLocked || busy}
             onChange={setSelectedInspirationIds}
           />
+          <ReferenceExtraRefsPicker
+            idPrefix={`card-extra-ref-${ref.ref_id}`}
+            references={allReferences}
+            excludeRefId={ref.ref_id}
+            selectedIds={selectedExtraRefIds}
+            disabled={bibleLocked || busy}
+            onChange={setSelectedExtraRefIds}
+          />
+          {ref.ref_type !== "DECOR" && (
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor={`card-sheet-mode-${ref.ref_id}`}
+                className="text-[11px] font-semibold text-[#A3A3AD]"
+              >
+                Format de fiche
+              </label>
+              <select
+                id={`card-sheet-mode-${ref.ref_id}`}
+                disabled={bibleLocked || busy}
+                value={sheetMode}
+                onChange={(e) =>
+                  setSheetMode(
+                    e.target.value === "turnaround_sheet" ? "turnaround_sheet" : "single",
+                  )
+                }
+                className="min-h-[38px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs text-[#F2F2F2] disabled:opacity-50"
+              >
+                <option value="single">Vue unique</option>
+                <option value="turnaround_sheet">Planche de rotation (4 vues)</option>
+              </select>
+            </div>
+          )}
         </div>
       )}
 
@@ -207,7 +250,14 @@ export function ReferenceCard({
             type="button"
             disabled={bibleLocked || busy}
             onClick={() =>
-              void onGenerateTrial(ref.ref_id, ref.ref_type, cardDescription.trim(), selectedInspirationIds)
+              void onGenerateTrial(
+                ref.ref_id,
+                ref.ref_type,
+                cardDescription.trim(),
+                selectedInspirationIds,
+                ref.ref_type !== "DECOR" ? sheetMode : undefined,
+                selectedExtraRefIds,
+              )
             }
             className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md bg-[#F59E0B] px-3 text-xs font-bold text-[#121212] hover:bg-[#FBBF24] disabled:opacity-50 md:h-9 md:min-h-0"
           >
@@ -250,7 +300,14 @@ export function ReferenceCard({
                 type="button"
                 disabled={bibleLocked || busy}
                 onClick={() =>
-                  void onGenerateTrial(ref.ref_id, ref.ref_type, cardDescription.trim(), selectedInspirationIds)
+                  void onGenerateTrial(
+                    ref.ref_id,
+                    ref.ref_type,
+                    cardDescription.trim(),
+                    selectedInspirationIds,
+                    ref.ref_type !== "DECOR" ? sheetMode : undefined,
+                    selectedExtraRefIds,
+                  )
                 }
                 className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 md:h-7 md:min-h-0 md:min-w-0"
               >

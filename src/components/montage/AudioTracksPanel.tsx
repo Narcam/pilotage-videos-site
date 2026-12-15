@@ -725,7 +725,11 @@ export function AudioTracksPanel({
                         <p className="text-xs text-[#38BDF8]">
                           Famille : {fam?.label ?? sfx.family} ·{" "}
                           {sfx.scope === "clip"
-                            ? `Clip ${sfx.clip_id ?? ""}`
+                            ? `Clip ${
+                                activePlans.find(
+                                  (p) => p.plan_id === sfx.clip_id || p.clip_code === sfx.clip_id,
+                                )?.clip_code ?? ""
+                              }`
                             : sfx.scope === "scene"
                               ? `Scène ${sfx.start_scene_id}`
                               : `Scènes ${sfx.start_scene_id} → ${sfx.end_scene_id}`}

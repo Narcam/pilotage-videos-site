@@ -180,7 +180,7 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
       if (url.endsWith("/api/jobs")) {
         return jsonResponse({ jobs: [] });
       }
-      if (url.endsWith("/regenerate-keyframe") && method === "POST") {
+      if (url.endsWith("/generate-keyframe") && method === "POST") {
         const prevSlot = currentDetail.plans[0]!.versions!.keyframe;
         const v2Entry = {
           version: 2,
@@ -215,22 +215,24 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
         };
         return jsonResponse({
           generated: true,
-          count: 1,
-          generated_versions: [2],
           project_id: currentDetail.project_id,
           episode_id: currentDetail.episode_id,
           plan_id: "SC01_PL01",
           clip_code: "C001",
+          mode: "from_scratch",
           prompt_image_en: "Cinematic mist over black pebbles",
           keyframe_rel_path: "02_KEYFRAMES/SC01_PL01_keyframe.png",
-          keyframe_media_url: "/api/media/chasse-brume/ep01/02_KEYFRAMES/SC01_PL01_keyframe.png",
+          keyframe_media_url: "/api/media/chasse-brume/ep01/02_KEYFRAMES/SC01_PL01_keyframe.png?v=v2-i1-bbbbbbbbbbbb",
+          used_inputs: [],
           stale_rush: false,
           version: 2,
+          active_keyframe_version_id: 2,
+          active_keyframe_index: 1,
           sha256: v2Entry.sha256,
           versions: currentDetail.plans[0]!.versions!.keyframe,
         });
       }
-      if (url.endsWith("/keyframe-version") && method === "PATCH") {
+      if (url.endsWith("/active-keyframe") && method === "POST") {
         const body = JSON.parse(String(init?.body ?? "{}")) as { active_index?: number };
         const idx = body.active_index ?? 0;
         const slot = currentDetail.plans[0]!.versions!.keyframe;
@@ -260,6 +262,8 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
           clip_code: "C001",
           keyframe_rel_path: "02_KEYFRAMES/SC01_PL01_keyframe.png",
           keyframe_media_url: "/api/media/chasse-brume/ep01/02_KEYFRAMES/SC01_PL01_keyframe.png",
+          active_keyframe_version_id: chosen.version,
+          active_keyframe_index: idx,
           stale_rush: false,
           versions: currentDetail.plans[0]!.versions!.keyframe,
         });
@@ -271,7 +275,7 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderMontageApp();
 
-    await screen.findByText(/SC01_PL01 \(C001\)/i);
+    await screen.findByText(/Clip 1 \(C001\)/i);
     fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
 
     const imgInitial = screen.getByAltText(/C001 — Image clé/i) as HTMLImageElement;
@@ -279,7 +283,7 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
     expect(initialSrc).toContain("v=v1-i0-aaaaaaaaaaaa");
     expect(screen.getByText("Image 1 / 1")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Régénérer l'image clé/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Générer l'image clé$/i }));
 
     await waitFor(() => {
       expect(screen.getByText("Image 2 / 2")).toBeInTheDocument();
@@ -288,18 +292,22 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
     const imgAfterRegen = screen.getByAltText(/C001 — Image clé/i) as HTMLImageElement;
     const regenSrc = imgAfterRegen.getAttribute("src") ?? "";
     expect(regenSrc).toContain("v002_bbbb.png");
-    expect(regenSrc).toContain("v=v2-i1-bbbbbbbbbbbb-r1");
+    expect(regenSrc).toContain("v=v2-i1-bbbbbbbbbbbb");
     expect(regenSrc).not.toBe(initialSrc);
 
     fireEvent.click(screen.getByRole("button", { name: /Image clé précédente/i }));
     await waitFor(() => {
       expect(screen.getByText("Image 1 / 2")).toBeInTheDocument();
     });
+    fireEvent.click(screen.getByRole("button", { name: /Utiliser cette prise/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Prise active")).toBeInTheDocument();
+    });
 
     const imgBackTo1 = screen.getByAltText(/C001 — Image clé/i) as HTMLImageElement;
     const backSrc = imgBackTo1.getAttribute("src") ?? "";
     expect(backSrc).toContain("v001_aaaa.png");
-    expect(backSrc).toContain("v=v1-i0-aaaaaaaaaaaa-r2");
+    expect(backSrc).toContain("v=v1-i0-aaaaaaaaaaaa");
     expect(backSrc).not.toBe(regenSrc);
   });
 
@@ -341,7 +349,7 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
       if (url.includes("/api/flow-inbox")) return jsonResponse(fixtureDump.flow_inbox);
       if (url.endsWith("/api/jobs")) return jsonResponse({ jobs: [] });
 
-      if (url.endsWith("/regenerate-keyframe") && method === "POST") {
+      if (url.endsWith("/generate-keyframe") && method === "POST") {
         return await new Promise<Response>((_resolve, reject) => {
           regenDeferred.reject = reject;
         });
@@ -353,10 +361,10 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderMontageApp();
 
-    await screen.findByText(/SC01_PL01 \(C001\)/i);
+    await screen.findByText(/Clip 1 \(C001\)/i);
     fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
 
-    const regenBtn = screen.getByRole("button", { name: /Régénérer l'image clé/i });
+    const regenBtn = screen.getByRole("button", { name: /^Générer l'image clé$/i });
     const batchBtn = screen.getByRole("button", { name: /Générer 3 propositions/i });
 
     fireEvent.click(regenBtn);
@@ -423,7 +431,7 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderMontageApp();
 
-    await screen.findByText(/SC01_PL01 \(C001\)/i);
+    await screen.findByText(/Clip 1 \(C001\)/i);
     fireEvent.click(screen.getByRole("tab", { name: /Fiche & réglages/i }));
 
     const select = screen.getByLabelText("Personnage") as HTMLSelectElement;
@@ -566,7 +574,7 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderMontageApp();
 
-    await screen.findByText(/SC01_PL01 \(C001\)/i);
+    await screen.findByText(/Clip 1 \(C001\)/i);
     fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
 
     expect(
@@ -618,23 +626,17 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderMontageApp();
 
-    await screen.findByText(/SC01_PL01 \(C001\)/i);
+    await screen.findByText(/Clip 1 \(C001\)/i);
     fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
 
-    const variantSelect = screen.getByLabelText("Personnage") as HTMLSelectElement;
+    fireEvent.click(screen.getByRole("button", { name: /\+ Créer une variante d'état \(épisode\)/i }));
+    const variantSelect = screen.getByLabelText("Entité") as HTMLSelectElement;
     expect(variantSelect.tagName).toBe("SELECT");
 
     const optionValues = Array.from(variantSelect.options).map((o) => o.value);
     expect(optionValues).not.toContain("NARRATEUR");
-    expect(optionValues).toEqual([
-      "",
-      "REF_PERSO_Claire",
-      "REF_PERSO_Helene",
-      "REF_PERSO_Marc",
-      "REF_PERSO_Gardien",
-      "VieuxPecheur_Ep00",
-    ]);
-    expect(variantSelect.value).toBe("VieuxPecheur_Ep00");
+    expect(optionValues).toContain("REF_PERSO_Claire");
+    expect(optionValues).toContain("REF_PERSO_Marc");
   });
 });
 
@@ -698,7 +700,7 @@ describe("Micro-lot 6b-fix4-spa — Finitions UX", () => {
       if (url.includes("/api/flow-inbox")) return jsonResponse(fixtureDump.flow_inbox);
       if (url.endsWith("/api/jobs")) return jsonResponse({ jobs: [] });
 
-      if (url.endsWith("/keyframe/retouch") && method === "POST") {
+      if (url.endsWith("/generate-keyframe") && method === "POST") {
         return await new Promise<Response>((_resolve, reject) => {
           retouchDeferred.reject = reject;
         });
@@ -715,11 +717,11 @@ describe("Micro-lot 6b-fix4-spa — Finitions UX", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderMontageApp();
 
-    await screen.findByText(/SC01_PL01 \(C001\)/i);
+    await screen.findByText(/Clip 1 \(C001\)/i);
     fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
 
     // 1. Appliquer la retouche
-    fireEvent.click(screen.getByRole("button", { name: /Retoucher l'image/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Retoucher l'image clé actuelle/i }));
     fireEvent.change(screen.getByLabelText(/Consigne de retouche/i), {
       target: { value: "Éclaircir le phare." },
     });
@@ -739,6 +741,7 @@ describe("Micro-lot 6b-fix4-spa — Finitions UX", () => {
     });
 
     // 2. Créer la variante d'état
+    fireEvent.click(screen.getByRole("button", { name: /\+ Créer une variante d'état \(épisode\)/i }));
     fireEvent.change(screen.getByLabelText(/Nom de variante/i), {
       target: { value: "Goutte de sang" },
     });
@@ -927,48 +930,23 @@ describe("Micro-lot 6b-fix4-spa — Finitions UX", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderMontageApp();
 
-    await screen.findByText(/SC01_PL01 \(C001\)/i);
+    await screen.findByText(/Clip 1 \(C001\)/i);
     fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
 
-    // Placeholder naturel
-    expect(screen.getByPlaceholderText("Ex. Manteau mouillé")).toBeInTheDocument();
+    // Placeholder naturel dans le créateur de variante
+    fireEvent.click(screen.getByRole("button", { name: /\+ Créer une variante d'état \(épisode\)/i }));
+    expect(screen.getByPlaceholderText("Ex. Ciré mouillé")).toBeInTheDocument();
 
-    // Retouche d'image : REF_AUTRE_La_mouette_rieuse -> "La mouette rieuse" + badge "Autre"
-    fireEvent.click(screen.getByRole("button", { name: /Retoucher l'image/i }));
+    // Sélecteur unifié : REF_AUTRE_La_mouette_rieuse -> "La mouette rieuse" + badge "Élément"
     const mouetteLabel = screen.getByText("La mouette rieuse").closest("label");
     expect(mouetteLabel).not.toBeNull();
     expect(screen.queryByText(/REF AUTRE/i)).not.toBeInTheDocument();
-    expect(within(mouetteLabel!).getByText("Autre")).toBeInTheDocument();
+    expect(within(mouetteLabel!).getByText("Élément")).toBeInTheDocument();
     expect(within(mouetteLabel!).queryByText("Décor")).not.toBeInTheDocument();
 
-    // Lightbox plein écran sur miniature de variante
-    fireEvent.click(screen.getByRole("button", { name: /Agrandir la variante \(Marc - Goutte de sang\)/i }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Marc · Goutte de sang")).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: /Fermer la visionneuse/i }));
-
-    // Cocher "Utiliser sur ce clip" -> PATCH variantes_personnages
-    const goutteCheckbox = screen.getByLabelText("Utiliser sur ce clip (Goutte de sang)");
-    fireEvent.click(goutteCheckbox);
-
-    await waitFor(() => {
-      expect(patchPayloads).toContainEqual({
-        variantes_personnages: ["REF_PERSO_Marc__Goutte_de_sang"],
-      });
-      expect(
-        screen.getByText(/Variante active sur ce clip : Marc · Goutte de sang/i),
-      ).toBeInTheDocument();
-    });
-
-    // Cocher une seconde variante du même personnage remplace la première
-    const manteauCheckbox = screen.getByLabelText("Utiliser sur ce clip (Manteau mouille)");
-    fireEvent.click(manteauCheckbox);
-
-    await waitFor(() => {
-      expect(patchPayloads).toContainEqual({
-        variantes_personnages: ["REF_PERSO_Marc__Manteau_mouille"],
-      });
-    });
+    // Variantes présentes dans le sélecteur unifié sans préfixe REF_PERSO_
+    expect(screen.getByText(/Marc — Goutte de sang/i)).toBeInTheDocument();
+    expect(screen.getByText(/Marc — Manteau mouille/i)).toBeInTheDocument();
 
     // Vérification unitaire : une variante d'un autre personnage est conservée
     expect(

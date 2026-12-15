@@ -64,6 +64,7 @@ import {
   SelectVoiceVersionResponseSchema,
   SfxLibraryResponseSchema,
   SnapshotExportResponseSchema,
+  UnifiedKeyframeGenerateResponseSchema,
   UpdateClipResponseSchema,
   UpdateSceneResponseSchema,
   ValidateDraftUniverseResponseSchema,
@@ -136,6 +137,7 @@ import {
   type SfxLibraryResponse,
   type SfxScope,
   type SnapshotExportResponse,
+  type UnifiedKeyframeGenerateResponse,
   type UpdateClipResponse,
   type UpdateSceneResponse,
   type ValidateDraftUniverseResponse,
@@ -929,7 +931,9 @@ export interface GenerateEpisodeReferencePayload {
   description_fr?: string;
   style_context?: string;
   prompt_en?: string;
+  sheet_mode?: "single" | "turnaround_sheet";
   inspiration_ids?: string[];
+  extra_reference_ids?: string[];
   mock_ai?: boolean;
 }
 
@@ -1007,7 +1011,13 @@ export function updateEpisodeReference(
   projectId: string,
   episodeId: string,
   refId: string,
-  payload: { active_version?: number; active_index?: number; validated?: boolean },
+  payload: {
+    active_version?: number;
+    active_index?: number;
+    validated?: boolean;
+    sheet_mode?: "single" | "turnaround_sheet";
+    extra_reference_ids?: string[];
+  },
   customFetch?: typeof fetch,
 ): Promise<PatchEpisodeReferenceResponse> {
   return requestCompanionJson(
@@ -1157,6 +1167,8 @@ export interface UpdateClipPayload {
   personnages_presents?: string[];
   variantes_personnages?: string[];
   decor_id?: string | null;
+  flow_extra_reference_ids?: string[];
+  flow_extra_inspiration_ids?: string[];
   dialogue?: string;
   emotion_vocale?: string | null;
   voix_off?: string | null;
@@ -1228,6 +1240,57 @@ export function regenerateKeyframe(
   return requestCompanionJson(
     `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/regenerate-keyframe`,
     RegenerateKeyframeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UnifiedKeyframeGeneratePayload {
+  mode: "from_scratch" | "retouch_current";
+  prompt_fr?: string;
+  prompt_en?: string;
+  prompt_image_en?: string;
+  reference_ids?: string[];
+  variant_ids?: string[];
+  inspiration_ids?: string[];
+  keyframe_clip_ids?: string[];
+  preserve_composition?: boolean;
+  count?: 1 | 2 | 3;
+  compile_fr_en?: boolean;
+  mock_ai?: boolean;
+}
+
+export function generateClipKeyframeUnified(
+  projectId: string,
+  episodeId: string,
+  planId: string,
+  payload: UnifiedKeyframeGeneratePayload,
+  customFetch?: typeof fetch,
+): Promise<UnifiedKeyframeGenerateResponse> {
+  return requestCompanionJson(
+    `/api/episodes/${encodeURIComponent(projectId)}/${encodeURIComponent(episodeId)}/plans/${encodeURIComponent(planId)}/generate-keyframe`,
+    UnifiedKeyframeGenerateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function selectClipActiveKeyframe(
+  projectId: string,
+  episodeId: string,
+  planId: string,
+  payload: { version_index: number },
+  customFetch?: typeof fetch,
+): Promise<SelectKeyframeVersionResponse> {
+  return requestCompanionJson(
+    `/api/episodes/${encodeURIComponent(projectId)}/${encodeURIComponent(episodeId)}/plans/${encodeURIComponent(planId)}/active-keyframe`,
+    SelectKeyframeVersionResponseSchema,
     {
       method: "POST",
       body: payload as unknown as Record<string, unknown>,
@@ -1987,7 +2050,10 @@ export function listEpisodeReferenceVariants(
 }
 
 export interface CreateEpisodeReferenceVariantPayload {
-  character: string;
+  character?: string;
+  entity_type?: "personnage" | "lieu" | "element";
+  entity?: string;
+  base_ref_id?: string;
   variant: string;
   description_fr?: string;
   prompt_en?: string;

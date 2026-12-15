@@ -236,6 +236,12 @@ export const EpisodeSceneSchema = z.object({
   titre: z.string().min(1),
   atmosphere: z.string().default(""),
   decor_id: z.string().nullable().optional(),
+  conditions_lumiere_fr: z.string().nullable().optional(),
+  description_plan_maitre_fr: z.string().nullable().optional(),
+  geometrie: z.record(z.string(), z.unknown()).nullable().optional(),
+  has_plan_maitre: z.boolean().optional(),
+  plan_maitre_rel_path: z.string().nullable().optional(),
+  plan_maitre_media_url: z.string().nullable().optional(),
   clip_count: z.number().int().nonnegative().optional(),
   active_clip_count: z.number().int().nonnegative().optional(),
   discarded_clip_count: z.number().int().nonnegative().optional(),
@@ -301,6 +307,31 @@ export const EpisodeSfxItemSchema = z.object({
   duration_sec: z.number().nonnegative().nullable().optional(),
 });
 
+export const PlanEntreeEnCoursSchema = z.object({
+  entite_type: z.string().optional(),
+  entite_id: z.string().optional(),
+  ref_id: z.string().optional(),
+  label: z.string().optional(),
+  description_entree_fr: z.string().optional(),
+  media_url: z.string().nullable().optional(),
+});
+
+export const FlowAttachmentItemSchema = z.object({
+  index: z.number().int().positive(),
+  kind: z.string().min(1),
+  id: z.string().default(""),
+  label: z.string().min(1),
+  media_url: z.string().nullable().optional(),
+});
+
+export const UsedKeyframeInputSchema = z.object({
+  index: z.number().int().positive().optional(),
+  kind: z.string().min(1),
+  id: z.string().optional(),
+  label: z.string().min(1),
+  media_url: z.string().nullable().optional(),
+});
+
 export const EpisodePlanSchema = z.object({
   index_1based: z.number().int().positive(),
   index_c: z.string().regex(/^C\d{3,}[A-Z]?$/),
@@ -330,11 +361,22 @@ export const EpisodePlanSchema = z.object({
   prompt_visuel_fr: z.string().nullable().optional(),
   prompt_image_en: z.string().nullable().optional(),
   prompt_video_en: z.string().nullable().optional(),
+  camera: z.string().nullable().optional(),
+  type_plan: z.string().nullable().optional(),
+  actions_personnages: z.string().nullable().optional(),
+  humeur: z.string().nullable().optional(),
   personnages_presents: z.array(z.string()).default([]),
   variantes_personnages: z.array(z.string()).optional().default([]),
+  variantes_etat_ids: z.array(z.string()).optional().default([]),
+  entrees_en_cours_de_plan: z.array(PlanEntreeEnCoursSchema).optional().default([]),
+  raccord_plan_precedent: z.string().nullable().optional(),
+  visage_locuteur_degage: z.boolean().nullable().optional(),
+  est_plan_maitre: z.boolean().optional(),
   personnage: z.string().nullable().optional(),
   decor_id: z.string().nullable().optional(),
   elements_presents: z.array(z.string()).optional(),
+  flow_extra_reference_ids: z.array(z.string()).optional().default([]),
+  flow_extra_inspiration_ids: z.array(z.string()).optional().default([]),
   dialogue: z.string().default(""),
   emotion_vocale: z.string().nullable().optional(),
   voix_off: z.string().nullable(),
@@ -346,6 +388,12 @@ export const EpisodePlanSchema = z.object({
   has_keyframe: z.boolean(),
   keyframe_rel_path: z.string().nullable(),
   keyframe_media_url: z.string().nullable(),
+  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  active_keyframe_index: z.number().int().nonnegative().optional(),
+  can_lipsync: z.boolean().optional(),
+  lipsync_disabled_reason_fr: z.string().nullable().optional(),
+  can_extract_last_frame: z.boolean().optional(),
+  last_frame_disabled_reason_fr: z.string().nullable().optional(),
   has_flow_rush: z.boolean(),
   flow_rush_rel_path: z.string().nullable(),
   flow_rush_media_url: z.string().nullable(),
@@ -380,6 +428,7 @@ export const VideoReadinessSchema = z.object({
   stale_rushes: z.number().int().nonnegative(),
   missing_lipsync: z.number().int().nonnegative(),
   stale_lipsync: z.number().int().nonnegative(),
+  eligible_lipsync_count: z.number().int().nonnegative().optional(),
   ready_for_assembly: z.boolean(),
 });
 
@@ -418,6 +467,7 @@ export const EpisodeDetailResponseSchema = z.object({
   can_assemble_final: z.boolean(),
   missing_lipsync_plan_ids: z.array(z.string()),
   stale_lipsync_plan_ids: z.array(z.string()).default([]),
+  eligible_lipsync_count: z.number().int().nonnegative().optional(),
   video_readiness: VideoReadinessSchema,
   final_video_rel_path: z.string().nullable(),
   final_video_versions: z.array(FinalVideoVersionSchema),
@@ -612,11 +662,22 @@ export const VideoSnapshotPlanSchema = z.object({
   prompt_visuel_fr: z.string().nullable().optional(),
   prompt_image_en: z.string().nullable().optional(),
   prompt_video_en: z.string().nullable().optional(),
+  camera: z.string().nullable().optional(),
+  type_plan: z.string().nullable().optional(),
+  actions_personnages: z.string().nullable().optional(),
+  humeur: z.string().nullable().optional(),
   personnages_presents: z.array(z.string()).optional(),
   variantes_personnages: z.array(z.string()).optional().default([]),
+  variantes_etat_ids: z.array(z.string()).optional(),
+  entrees_en_cours_de_plan: z.array(PlanEntreeEnCoursSchema).optional(),
+  raccord_plan_precedent: z.string().nullable().optional(),
+  visage_locuteur_degage: z.boolean().nullable().optional(),
+  est_plan_maitre: z.boolean().optional(),
   personnage: z.string().nullable().optional(),
   decor_id: z.string().nullable().optional(),
   elements_presents: z.array(z.string()).optional(),
+  flow_extra_reference_ids: z.array(z.string()).optional(),
+  flow_extra_inspiration_ids: z.array(z.string()).optional(),
   dialogue: z.string().optional(),
   emotion_vocale: z.string().nullable().optional(),
   voix_off: z.string().nullable(),
@@ -628,6 +689,12 @@ export const VideoSnapshotPlanSchema = z.object({
   keyframe_rel_path: z.string().nullable(),
   keyframe_media_url: z.string().nullable().optional(),
   has_keyframe: z.boolean(),
+  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  active_keyframe_index: z.number().int().nonnegative().optional(),
+  can_lipsync: z.boolean().optional(),
+  lipsync_disabled_reason_fr: z.string().nullable().optional(),
+  can_extract_last_frame: z.boolean().optional(),
+  last_frame_disabled_reason_fr: z.string().nullable().optional(),
   flow_rush_rel_path: z.string().nullable(),
   flow_rush_media_url: z.string().nullable().optional(),
   video_source_url: z.string().nullable().optional(),
@@ -980,7 +1047,9 @@ export const EpisodeReferenceSchema = z.object({
   nom_lisible: z.string().optional(),
   category: z.enum(["personnage", "decor", "element"]).optional(),
   description_fr: z.string().optional(),
+  sheet_mode: z.enum(["single", "turnaround_sheet"]).optional(),
   inspiration_ids: z.array(z.string()).optional(),
+  extra_reference_ids: z.array(z.string()).optional(),
   status: z.enum(["to_generate", "ready"]).optional(),
   is_missing: z.boolean().optional(),
   rel_path: z.string().nullable(),
@@ -1284,6 +1353,31 @@ export const RegenerateKeyframeResponseSchema = z.object({
   versions: ClipVersionSlotSchema,
 });
 
+export const UnifiedKeyframeGenerateResponseSchema = z.object({
+  generated: z.boolean().optional(),
+  retouched: z.boolean().optional(),
+  mode: z.enum(["from_scratch", "retouch_current", "edit_current"]).optional(),
+  count: z.number().int().min(1).max(3).optional(),
+  generated_versions: z.array(z.number().int().positive()).optional(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  prompt_image_en: z.string(),
+  keyframe_rel_path: z.string().min(1),
+  keyframe_media_url: z.string(),
+  plan_maitre_rel_path: z.string().nullable().optional(),
+  used_inputs: z.array(UsedKeyframeInputSchema).default([]),
+  used_inputs_count: z.number().int().nonnegative().optional(),
+  max_inputs: z.number().int().positive().optional(),
+  stale_rush: z.boolean(),
+  version: z.number().int().positive(),
+  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  active_keyframe_index: z.number().int().nonnegative().optional(),
+  sha256: z.string().min(1),
+  versions: ClipVersionSlotSchema,
+});
+
 export const SelectKeyframeVersionResponseSchema = z.object({
   updated: z.boolean(),
   project_id: z.string().min(1),
@@ -1292,6 +1386,8 @@ export const SelectKeyframeVersionResponseSchema = z.object({
   clip_code: z.string().min(1),
   keyframe_rel_path: z.string().min(1),
   keyframe_media_url: z.string(),
+  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  active_keyframe_index: z.number().int().nonnegative().optional(),
   stale_rush: z.boolean(),
   versions: ClipVersionSlotSchema,
 });
@@ -1481,6 +1577,15 @@ export const FlowCardResponseSchema = z.object({
   keyframe_url: z.string().nullable(),
   keyframe_exists: z.boolean(),
   niveau_fabrication: z.enum(["ANIMATION_FLOW", "LIPSYNC_LOCAL", "KEN_BURNS_2D"]),
+  cadrage_lip_sync: z.string().nullable().optional(),
+  visage_locuteur_degage: z.boolean().nullable().optional(),
+  raccord_plan_precedent: z.string().nullable().optional(),
+  needs_previous_last_frame: z.boolean().optional(),
+  needs_multi_ref_flow: z.boolean().optional(),
+  entrees_en_cours_de_plan: z.array(PlanEntreeEnCoursSchema).optional().default([]),
+  flow_extra_reference_ids: z.array(z.string()).optional().default([]),
+  flow_extra_inspiration_ids: z.array(z.string()).optional().default([]),
+  flow_attachments: z.array(FlowAttachmentItemSchema).optional().default([]),
 });
 
 export const ImportClipRushResponseSchema = z.object({
@@ -1842,7 +1947,11 @@ export const ImageRetouchResponseSchema = z.object({
 export const EpisodeReferenceVariantSchema = z.object({
   ref_id: z.string().min(1),
   base_ref_id: z.string().min(1),
+  entity_type: z.enum(["personnage", "lieu", "element"]).optional(),
+  entity_slug: z.string().optional(),
   character_name: z.string().min(1),
+  label: z.string().optional(),
+  variant_label: z.string().optional(),
   variant: z.string().min(1),
   filename: z.string().min(1),
   rel_path: z.string().min(1),
@@ -2062,3 +2171,7 @@ export type InspirationImageItem = z.infer<typeof InspirationImageItemSchema>;
 export type EpisodeInspirationsListResponse = z.infer<typeof EpisodeInspirationsListResponseSchema>;
 export type AddEpisodeInspirationResponse = z.infer<typeof AddEpisodeInspirationResponseSchema>;
 export type DeleteEpisodeInspirationResponse = z.infer<typeof DeleteEpisodeInspirationResponseSchema>;
+export type PlanEntreeEnCours = z.infer<typeof PlanEntreeEnCoursSchema>;
+export type FlowAttachmentItem = z.infer<typeof FlowAttachmentItemSchema>;
+export type UsedKeyframeInput = z.infer<typeof UsedKeyframeInputSchema>;
+export type UnifiedKeyframeGenerateResponse = z.infer<typeof UnifiedKeyframeGenerateResponseSchema>;

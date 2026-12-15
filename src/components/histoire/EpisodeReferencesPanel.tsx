@@ -4,6 +4,7 @@ import { useStudioStore } from "../../hooks/useStudioStore";
 import { ImageLightboxDialog, type LightboxImageItem } from "../ui/ImageLightboxDialog";
 import { DeleteReferenceDialog, type DeleteReferenceTarget } from "./DeleteReferenceDialog";
 import { ReferenceCard } from "./ReferenceCard";
+import { ReferenceExtraRefsPicker } from "./ReferenceExtraRefsPicker";
 import { ReferenceInspirationPicker } from "./ReferenceInspirationPicker";
 import type { RefKind } from "./refFormatters";
 
@@ -35,6 +36,8 @@ export function EpisodeReferencesPanel({
   const [refName, setRefName] = useState("");
   const [descriptionFr, setDescriptionFr] = useState("");
   const [createInspirationIds, setCreateInspirationIds] = useState<string[]>([]);
+  const [createExtraRefIds, setCreateExtraRefIds] = useState<string[]>([]);
+  const [createSheetMode, setCreateSheetMode] = useState<"single" | "turnaround_sheet">("single");
   const [isGenerating, setGenerating] = useState(false);
   const [busyRefId, setBusyRefId] = useState<string | null>(null);
   const [generatingRefId, setGeneratingRefId] = useState<string | null>(null);
@@ -87,7 +90,9 @@ export function EpisodeReferencesPanel({
         ref_type: refType,
         name: cleanName,
         description_fr: descriptionFr.trim() || cleanName,
+        sheet_mode: refType !== "DECOR" ? createSheetMode : undefined,
         inspiration_ids: createInspirationIds,
+        extra_reference_ids: createExtraRefIds,
       });
       setRefRefreshNonces((prev) => ({
         ...prev,
@@ -96,6 +101,8 @@ export function EpisodeReferencesPanel({
       setRefName("");
       setDescriptionFr("");
       setCreateInspirationIds([]);
+      setCreateExtraRefIds([]);
+      setCreateSheetMode("single");
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : "Impossible de générer cette référence.");
     } finally {
@@ -135,6 +142,8 @@ export function EpisodeReferencesPanel({
     refKind: RefKind,
     cardDesc: string,
     inspirationIds: string[],
+    sheetMode?: "single" | "turnaround_sheet",
+    extraReferenceIds?: string[],
   ) => {
     if (bibleLocked) return;
     setBusyRefId(refId);
@@ -145,7 +154,9 @@ export function EpisodeReferencesPanel({
         ref_type: refKind,
         ref_id: refId,
         description_fr: cardDesc || undefined,
+        sheet_mode: refKind !== "DECOR" ? sheetMode : undefined,
         inspiration_ids: inspirationIds,
+        extra_reference_ids: extraReferenceIds,
       });
       setRefRefreshNonces((prev) => ({ ...prev, [refId]: (prev[refId] ?? 0) + 1 }));
     } catch (err) {
@@ -273,6 +284,34 @@ export function EpisodeReferencesPanel({
             disabled={bibleLocked || isGenerating}
             onChange={setCreateInspirationIds}
           />
+          <ReferenceExtraRefsPicker
+            idPrefix="create-ref-extra"
+            references={episodeReferences}
+            selectedIds={createExtraRefIds}
+            disabled={bibleLocked || isGenerating}
+            onChange={setCreateExtraRefIds}
+          />
+          {refType !== "DECOR" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="new-ref-sheet-mode" className="text-[11px] font-semibold text-[#A3A3AD]">
+                Format de fiche
+              </label>
+              <select
+                id="new-ref-sheet-mode"
+                disabled={bibleLocked || isGenerating}
+                value={createSheetMode}
+                onChange={(e) =>
+                  setCreateSheetMode(
+                    e.target.value === "turnaround_sheet" ? "turnaround_sheet" : "single",
+                  )
+                }
+                className="min-h-[38px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs text-[#F2F2F2] disabled:opacity-50"
+              >
+                <option value="single">Vue unique</option>
+                <option value="turnaround_sheet">Planche de rotation (4 vues)</option>
+              </select>
+            </div>
+          )}
         </form>
       )}
 
@@ -290,6 +329,7 @@ export function EpisodeReferencesPanel({
             <ReferenceCard
               key={ref.ref_id}
               reference={ref}
+              allReferences={episodeReferences}
               projectId={projectId}
               episodeId={episodeDetail.episode_id}
               aspectRatio={aspectRatio}

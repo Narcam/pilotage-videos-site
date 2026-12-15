@@ -3,12 +3,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Film,
   Languages,
   Loader2,
   RefreshCw,
   Save,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,18 +18,16 @@ import type {
 } from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import {
-  resolveClipKeyframeMediaUrl,
   resolveCompanionMediaUrl,
 } from "../../lib/companionClient";
 import { computeFixtureVoiceFit } from "../../lib/fixtureData";
-import { MediaAudioPreview, MediaImagePreview } from "../MediaPreview";
-import {
-  CharacterVariantsPanel,
-  formatVariantRefIdLabel,
-} from "./CharacterVariantsPanel";
+import { formatReadableRefLabel, sanitizeMontageUiMessage } from "../histoire/refFormatters";
+import { MediaAudioPreview } from "../MediaPreview";
 import { ClipVideoPanel, type VideoCompareMode } from "./ClipVideoPanel";
-import { KeyframeRetouchPanel } from "./KeyframeRetouchPanel";
+import { MobileClipNotesPanel } from "./MobileClipNotesPanel";
+import { ReadOnlyClipDetails } from "./ReadOnlyClipDetails";
 import { fabricationDisplayLabel } from "./TimelinePanel";
+import { UnifiedKeyframePanel } from "./UnifiedKeyframePanel";
 import { WaveformTrack } from "./WaveformTrack";
 
 const VOCAL_CUES = ["[soupir]", "[hésite]", "[murmure]", "[rire bref]"] as const;
@@ -235,12 +231,12 @@ export function ClipInspectorPanel({
     bible,
     episodeDetail,
     episodeReferences,
+    episodeInspirations,
     episodeReferenceVariants,
     translateFrToEn,
     updateClipAction,
-    regenerateKeyframeAction,
-    selectKeyframeVersionAction,
-    retouchClipKeyframeAction,
+    generateClipKeyframeUnifiedAction,
+    selectClipActiveKeyframeAction,
     createEpisodeReferenceVariantAction,
     regenerateVoiceAction,
     selectVoiceVersionAction,
@@ -261,7 +257,6 @@ export function ClipInspectorPanel({
   const [ambientVolumePct, setAmbientVolumePct] = useState<number>(0);
 
   const [activeTab, setActiveTab] = useState<"video" | "media" | "sheet">("video");
-  const [kfRefreshNonce, setKfRefreshNonce] = useState(0);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [warningMsg, setWarningMsg] = useState<string | null>(null);
@@ -339,6 +334,32 @@ export function ClipInspectorPanel({
     return { options: filteredOptions, selectedValue: selected };
   }, [bible, episodeDetail, episodeReferences, personnage, plan?.personnages_presents]);
 
+  const locationOptions = useMemo(
+    () =>
+      episodeReferences
+        .filter((r) => !r.ref_id.includes("__") && (r.ref_type === "DECOR" || /^REF_DECOR_/i.test(r.ref_id)))
+        .map((r) => ({ value: r.ref_id, label: formatReadableRefLabel(r.ref_id, r.nom_lisible) })),
+    [episodeReferences],
+  );
+
+  const elementOptions = useMemo(
+    () =>
+      episodeReferences
+        .filter((r) => !r.ref_id.includes("__") && (r.ref_type === "AUTRE" || /^REF_AUTRE_/i.test(r.ref_id)))
+        .map((r) => ({ value: r.ref_id, label: formatReadableRefLabel(r.ref_id, r.nom_lisible) })),
+    [episodeReferences],
+  );
+
+  const currentScene = useMemo(
+    () => episodeDetail?.scenes.find((s) => s.scene_id === plan?.scene_id) ?? null,
+    [episodeDetail?.scenes, plan?.scene_id],
+  );
+
+  const scenePlans = useMemo(
+    () => (episodeDetail?.plans ?? []).filter((p) => p.scene_id === plan?.scene_id),
+    [episodeDetail?.plans, plan?.scene_id],
+  );
+
   const insertVocalCue = (cue: string) => {
     const el = dialogueTextareaRef.current;
     if (el && typeof el.selectionStart === "number" && typeof el.selectionEnd === "number") {
@@ -365,18 +386,6 @@ export function ClipInspectorPanel({
       </aside>
     );
   }
-
-  const kfSlot = plan.versions?.keyframe;
-  const kfTotal = kfSlot?.total_versions ?? (plan.has_keyframe ? 1 : 0);
-  const kfIndex = kfSlot?.active_index ?? 0;
-
-  const keyframeSrc = resolveClipKeyframeMediaUrl(plan, projectId, episodeId, {
-    isFixture,
-    canLoadCompanionMedia,
-    cacheBust: kfRefreshNonce > 0 ? `r${kfRefreshNonce}` : null,
-  });
-  const isGeneratingKeyframe =
-    busyAction === "regen-kf" || busyAction === "regen-kf-batch";
 
   const voiceSlot = plan.versions?.voice;
   const voiceTotal = voiceSlot?.total_versions ?? (plan.audio_rel_paths.length > 0 ? 1 : 0);
@@ -413,7 +422,8 @@ export function ClipInspectorPanel({
         setStatusMsg(successText);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Action impossible pour ce clip.");
+      const raw = err instanceof Error ? err.message : "Action impossible pour ce clip.";
+      setErrorMsg(sanitizeMontageUiMessage(raw));
     } finally {
       setBusyAction(null);
     }
@@ -472,7 +482,7 @@ export function ClipInspectorPanel({
         </p>
         <div className="mt-1 flex min-w-0 max-w-full flex-wrap items-start justify-between gap-x-2 gap-y-1.5">
           <h2 className="min-w-0 break-words text-base font-bold text-[#F2F2F2]">
-            {plan.plan_id} ({plan.clip_code})
+            Clip {plan.index_1based} ({plan.clip_code})
           </h2>
           <span className="max-w-full whitespace-normal break-words rounded bg-[#24242A] px-2 py-0.5 text-[11px] font-semibold leading-snug text-[#A3A3AD]">
             {fabricationDisplayLabel(niveau)}
@@ -504,45 +514,13 @@ export function ClipInspectorPanel({
       {/* Lecture seule mobile / consultation Drive */}
       {readOnly ? (
         <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
-          <div className="rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
-            <h3 className="text-xs font-bold text-[#F2F2F2]">Description visuelle</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#A3A3AD]">
-              {plan.description_visuelle || "Aucune description renseignée."}
-            </p>
-          </div>
-
-          {(plan.dialogues.length > 0 || plan.voix_off) && (
-            <div className="flex flex-col gap-2 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
-              <h3 className="text-xs font-bold text-[#F2F2F2]">Dialogue / Voix</h3>
-              {plan.dialogues.map((d) => (
-                <div key={`${d.ordre}-${d.locuteur}`} className="text-xs">
-                  <span className="font-bold text-[#34D399]">{d.locuteur} : </span>
-                  <span className="text-[#F2F2F2]">« {d.replique} »</span>
-                </div>
-              ))}
-              {plan.voix_off && (
-                <div className="text-xs">
-                  <span className="font-bold text-[#34D399]">Voix-off : </span>
-                  <span className="text-[#F2F2F2]">« {plan.voix_off} »</span>
-                </div>
-              )}
-              {resolvedVoiceUrl && (
-                <MediaAudioPreview key={resolvedVoiceUrl} src={resolvedVoiceUrl} label="Voix du clip" />
-              )}
-            </div>
-          )}
-
-          {plan.flow_rush_rel_path && (
-            <div className="rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3 text-xs">
-              <div className="flex items-center gap-2 font-bold text-[#F2F2F2]">
-                <Film className="h-4 w-4 text-[#38BDF8]" aria-hidden="true" />
-                <span>Média source associé</span>
-              </div>
-              <p className="mt-1 break-all text-[#A3A3AD]">
-                {plan.flow_rush_rel_path.split("/").pop()}
-              </p>
-            </div>
-          )}
+          <ReadOnlyClipDetails
+            projectId={projectId}
+            episodeId={episodeId}
+            plan={plan}
+            resolvedVoiceUrl={resolvedVoiceUrl}
+            episodeReferenceVariants={episodeReferenceVariants}
+          />
 
           <ClipVideoPanel
             projectId={projectId}
@@ -554,22 +532,6 @@ export function ClipInspectorPanel({
             compareMode={compareMode}
             onCompareModeChange={onCompareModeChange}
           />
-
-          {episodeReferenceVariants.length > 0 && (
-            <CharacterVariantsPanel
-              projectId={projectId}
-              episodeId={episodeId}
-              isFixture={isFixture}
-              canLoadCompanionMedia={canLoadCompanionMedia}
-              disabled={true}
-              readOnly={true}
-              defaultCharacter={defaultVariantCharacter}
-              characterOptions={variantCharacterOptions}
-              variants={episodeReferenceVariants}
-              activeVariantRefIds={plan.variantes_personnages ?? []}
-              onCreateVariant={async () => {}}
-            />
-          )}
 
           <p className="rounded-lg border border-[#38BDF8] bg-[#1B1B20] p-3 text-xs text-[#38BDF8]">
             Consultation en lecture seule : les actions d'édition sont disponibles sur le poste local.
@@ -618,171 +580,101 @@ export function ClipInspectorPanel({
             className="mt-3 flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pr-0.5"
           >
             {activeTab === "video" && (
-              <ClipVideoPanel
-                projectId={projectId}
-                episodeId={episodeId}
-                plan={plan}
-                aspectRatio={aspectRatio}
-                readOnly={false}
-                canLoadCompanionMedia={canLoadCompanionMedia}
-                compareMode={compareMode}
-                onCompareModeChange={onCompareModeChange}
-              />
+              <>
+                <MobileClipNotesPanel
+                  projectId={projectId}
+                  episodeId={episodeId}
+                  clipCode={plan.clip_code}
+                  readOnly={false}
+                  onReconcileNote={async (noteText) => {
+                    const updatedDesc = descriptionFr.trim()
+                      ? `${descriptionFr.trim()}\n[Note mobile] ${noteText}`
+                      : noteText;
+                    setDescriptionFr(updatedDesc);
+                    await updateClipAction(plan.plan_id, { description_fr: updatedDesc });
+                  }}
+                />
+                <ClipVideoPanel
+                  projectId={projectId}
+                  episodeId={episodeId}
+                  plan={plan}
+                  aspectRatio={aspectRatio}
+                  readOnly={false}
+                  canLoadCompanionMedia={canLoadCompanionMedia}
+                  compareMode={compareMode}
+                  onCompareModeChange={onCompareModeChange}
+                />
+              </>
             )}
 
             {activeTab === "media" && (
-              <div
-                aria-busy={isGeneratingKeyframe}
-                className="flex flex-col gap-2.5 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#F2F2F2]">Image clé &amp; essais</span>
-                  {plan.stale_rush && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FB7185] px-2 py-0.5 text-[11px] font-bold text-[#121212]">
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />
-                      <span>Vidéo à rafraîchir</span>
-                    </span>
-                  )}
-                </div>
-
-                <div className="mx-auto w-full max-w-[180px]">
-                  <MediaImagePreview
-                    key={`${plan.plan_id}-kf-${kfIndex}-${kfSlot?.active_version ?? 0}-${kfRefreshNonce}`}
-                    src={keyframeSrc}
-                    alt={`${plan.clip_code} — Image clé`}
-                    aspectRatio={aspectRatio}
-                    fallbackTitle={`${plan.clip_code} · Image clé`}
-                    emptyMessage={
-                      !plan.has_keyframe || keyframeSrc === null
-                        ? "Aucune image clé générée pour ce clip"
-                        : undefined
-                    }
-                  />
-                </div>
-
-                {(plan.variantes_personnages ?? []).length > 0 && (
-                  <p className="rounded-md border border-[#38BDF8]/40 bg-[#121212] px-2.5 py-1.5 text-[11px] font-semibold text-[#38BDF8]">
-                    Variante active sur ce clip :{" "}
-                    {(plan.variantes_personnages ?? [])
-                      .map((id) => formatVariantRefIdLabel(id))
-                      .join(" · ")}
-                  </p>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() =>
-                        void runAction(
-                          "regen-kf",
-                          async () => {
-                            await regenerateKeyframeAction(plan.plan_id, {
-                              description_fr: descriptionFr,
-                              prompt_image_en: promptImageEn.trim() || undefined,
-                              compile_fr_en: !promptImageEn.trim(),
-                              count: 1,
-                            });
-                            setKfRefreshNonce((n) => n + 1);
-                          },
-                          "Nouvel essai d'image clé généré",
-                        )
-                      }
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#F59E0B] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-8 md:min-h-0"
-                    >
-                      {busyAction === "regen-kf" ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                      <span>Régénérer l&apos;image clé</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() =>
-                        void runAction(
-                          "regen-kf-batch",
-                          async () => {
-                            await regenerateKeyframeAction(plan.plan_id, {
-                              description_fr: descriptionFr,
-                              prompt_image_en: promptImageEn.trim() || undefined,
-                              compile_fr_en: !promptImageEn.trim(),
-                              count: 3,
-                            });
-                            setKfRefreshNonce((n) => n + 1);
-                          },
-                          "3 propositions d'image clé générées",
-                        )
-                      }
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#F59E0B] bg-[#121212] px-2.5 text-xs font-bold text-[#F59E0B] hover:bg-[#24242A] disabled:opacity-50 md:h-8 md:min-h-0"
-                    >
-                      {busyAction === "regen-kf-batch" ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                      <span>Générer 3 propositions</span>
-                    </button>
-                  </div>
-
-                  {kfTotal > 0 && (
-                    <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
-                      <button
-                        type="button"
-                        aria-label="Image clé précédente"
-                        disabled={kfTotal <= 1 || busyAction !== null}
-                        onClick={() =>
-                          void runAction("step-kf", async () => {
-                            await selectKeyframeVersionAction(plan.plan_id, {
-                              active_index: (kfIndex - 1 + kfTotal) % kfTotal,
-                            });
-                            setKfRefreshNonce((n) => n + 1);
-                          })
-                        }
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                      >
-                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                      <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
-                        Image {kfIndex + 1} / {kfTotal}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Image clé suivante"
-                        disabled={kfTotal <= 1 || busyAction !== null}
-                        onClick={() =>
-                          void runAction("step-kf", async () => {
-                            await selectKeyframeVersionAction(plan.plan_id, {
-                              active_index: (kfIndex + 1) % kfTotal,
-                            });
-                            setKfRefreshNonce((n) => n + 1);
-                          })
-                        }
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
-                      >
-                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {isGeneratingKeyframe && (
-                  <p
-                    role="status"
-                    aria-live="polite"
-                    className="flex items-center gap-1.5 rounded-md border border-[#F59E0B]/60 bg-[#121212] px-2.5 py-1.5 text-xs font-semibold text-[#F59E0B]"
-                  >
-                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
-                    <span>Génération en cours…</span>
-                  </p>
-                )}
+              <div className="flex flex-col gap-3">
+                <UnifiedKeyframePanel
+                  projectId={projectId}
+                  episodeId={episodeId}
+                  aspectRatio={aspectRatio}
+                  plan={plan}
+                  currentScene={currentScene}
+                  scenePlans={scenePlans}
+                  isFixture={isFixture}
+                  episodeReferences={episodeReferences}
+                  episodeVariants={episodeReferenceVariants}
+                  episodeInspirations={episodeInspirations}
+                  defaultCharacter={defaultVariantCharacter}
+                  characterOptions={variantCharacterOptions}
+                  locationOptions={locationOptions}
+                  elementOptions={elementOptions}
+                  busyAction={busyAction}
+                  onGenerateUnified={async (payload) => {
+                    const actionKey =
+                      payload.mode === "from_scratch" && payload.count === 3
+                        ? "regen-kf-batch"
+                        : "regen-kf";
+                    let usedInputsResult: Awaited<
+                      ReturnType<typeof generateClipKeyframeUnifiedAction>
+                    > = null;
+                    await runAction(
+                      actionKey,
+                      async () => {
+                        usedInputsResult = await generateClipKeyframeUnifiedAction(
+                          plan.plan_id,
+                          payload,
+                        );
+                      },
+                      payload.mode === "retouch_current"
+                        ? "Retouche appliquée à l'image clé"
+                        : payload.count === 3
+                          ? "3 propositions d'image clé générées"
+                          : "Image clé générée",
+                    );
+                    const resolved = usedInputsResult as {
+                      used_inputs?: import("../../contracts/companionSchemas").UsedKeyframeInput[];
+                    } | null;
+                    return resolved?.used_inputs ?? [];
+                  }}
+                  onSelectActiveKeyframe={async (versionIndex) => {
+                    await runAction(
+                      "select-kf",
+                      async () => {
+                        await selectClipActiveKeyframeAction(plan.plan_id, versionIndex);
+                      },
+                      "Prise active mise à jour",
+                    );
+                  }}
+                  onCreateVariant={async (variantPayload) => {
+                    await runAction(
+                      "create-variant",
+                      async () => {
+                        await createEpisodeReferenceVariantAction(variantPayload);
+                      },
+                      "Variante d'état créée pour cet épisode",
+                    );
+                  }}
+                />
 
                 <div
                   aria-busy={busyAction === "regen-voice"}
-                  className="border-t border-[#2C2C34] pt-2.5"
+                  className="rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
@@ -874,54 +766,6 @@ export function ClipInspectorPanel({
                     </div>
                   )}
                 </div>
-
-                <KeyframeRetouchPanel
-                  hasKeyframe={plan.has_keyframe}
-                  disabled={busyAction !== null}
-                  isRetouching={busyAction === "retouch-kf"}
-                  episodeReferences={episodeReferences}
-                  episodeVariants={episodeReferenceVariants}
-                  onRetouch={async (retouchPayload) => {
-                    await runAction(
-                      "retouch-kf",
-                      async () => {
-                        await retouchClipKeyframeAction(plan.plan_id, retouchPayload);
-                        setKfRefreshNonce((n) => n + 1);
-                      },
-                      "Retouche appliquée à l'image clé",
-                    );
-                  }}
-                />
-
-                <CharacterVariantsPanel
-                  projectId={projectId}
-                  episodeId={episodeId}
-                  isFixture={isFixture}
-                  canLoadCompanionMedia={canLoadCompanionMedia}
-                  disabled={busyAction !== null}
-                  readOnly={false}
-                  isCreating={busyAction === "create-variant"}
-                  defaultCharacter={defaultVariantCharacter}
-                  characterOptions={variantCharacterOptions}
-                  variants={episodeReferenceVariants}
-                  activeVariantRefIds={plan.variantes_personnages ?? []}
-                  onToggleClipVariant={(nextVariants) =>
-                    runAction("toggle-variant", () =>
-                      updateClipAction(plan.plan_id, {
-                        variantes_personnages: nextVariants,
-                      }),
-                    )
-                  }
-                  onCreateVariant={async (variantPayload) => {
-                    await runAction(
-                      "create-variant",
-                      async () => {
-                        await createEpisodeReferenceVariantAction(variantPayload);
-                      },
-                      "Variante d'état créée pour cet épisode",
-                    );
-                  }}
-                />
               </div>
             )}
 

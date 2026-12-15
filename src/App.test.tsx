@@ -43,7 +43,7 @@ describe("Studio Vidéo — Mode Fixture (?fixture=1)", () => {
 
     // Open Clips écartés dialog to inspect C019
     fireEvent.click(screen.getByRole("button", { name: /Clips écartés \(1\)/i }));
-    expect(screen.getByText(/C019 · SC03_PL05/)).toBeInTheDocument();
+    expect(screen.getByText(/C019 · Clip 19/)).toBeInTheDocument();
 
     // No € or PowerShell in rendered UI
     const textContent = container.textContent ?? "";

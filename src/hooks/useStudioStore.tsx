@@ -49,7 +49,10 @@ import type {
   ProjectsResponse,
   RenderFinal409Error,
   ReopenEpisodeResponse,
+  SelectKeyframeVersionResponse,
   SfxLibraryResponse,
+  UnifiedKeyframeGenerateResponse,
+  UsedKeyframeInput,
   ValidateDraftUniverseResponse,
   VideoSnapshot,
   VoiceTestResponse,
@@ -89,6 +92,7 @@ import {
   fetchJobs,
   fetchPreflight,
   fetchProjects,
+  generateClipKeyframeUnified as apiGenerateClipKeyframeUnified,
   generateDraftMoodboard as apiGenerateDraftMoodboard,
   generateEpisodeReference as apiGenerateEpisodeReference,
   generateMusicTake as apiGenerateMusicTake,
@@ -118,6 +122,7 @@ import {
   runEpisodeLipsyncBatch as apiRunEpisodeLipsyncBatch,
   saveEpisodeStory as apiSaveEpisodeStory,
   startSceneMissingKeyframesBatch as apiStartSceneMissingKeyframesBatch,
+  selectClipActiveKeyframe as apiSelectClipActiveKeyframe,
   selectClipLipsyncVersion as apiSelectClipLipsyncVersion,
   selectClipRushVersion as apiSelectClipRushVersion,
   selectKeyframeVersion as apiSelectKeyframeVersion,
@@ -161,6 +166,7 @@ import {
   type RunEpisodeLipsyncBatchPayload,
   type StartSceneMissingKeyframesBatchPayload,
   type TrimClipVideoPayload,
+  type UnifiedKeyframeGeneratePayload,
   type UpdateClipPayload,
   type UpdateDraftUniversePayload,
   type UpdateEpisodeSfxPayload,
@@ -435,6 +441,14 @@ export interface StudioStoreValue {
     },
   ) => Promise<void>;
   selectKeyframeVersionAction: (clipId: string, patch: { active_index?: number; active_version?: number }) => Promise<void>;
+  generateClipKeyframeUnifiedAction: (
+    clipId: string,
+    payload: UnifiedKeyframeGeneratePayload,
+  ) => Promise<UnifiedKeyframeGenerateResponse | null>;
+  selectClipActiveKeyframeAction: (
+    clipId: string,
+    versionIndex: number,
+  ) => Promise<SelectKeyframeVersionResponse | null>;
   extractKeyframeFromPreviousClipAction: (
     clipId: string,
   ) => Promise<ExtractKeyframeFromPreviousResponse | null>;
@@ -2563,6 +2577,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         throw new Error("Aucun épisode sélectionné.");
       }
       if (isFixture) {
+        if (input.ref_type === "DECOR" && input.sheet_mode === "turnaround_sheet") {
+          throw new CompanionHttpError(
+            400,
+            "La planche de rotation (4 vues) est réservée aux personnages et autres éléments.",
+            "invalid_sheet_mode",
+          );
+        }
         const cleanName = (input.name ?? "").trim();
         const ascii = slugifyUniverseName(cleanName || "Element")
           .split("_")
@@ -2583,6 +2604,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             ? input.description_fr
             : existing?.description_fr ?? "";
         const resolvedInspirationIds = input.inspiration_ids ?? [];
+        const resolvedExtraReferenceIds = input.extra_reference_ids ?? [];
+        const resolvedSheetMode = input.ref_type === "DECOR" ? "single" : (input.sheet_mode ?? "single");
         const verEntry = {
           version: nextVer,
           label: `Essai ${nextVer}`,
@@ -2594,7 +2617,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           metadata: {
             ref_id: refId,
             description_fr: resolvedDescription,
+            sheet_mode: resolvedSheetMode,
             inspiration_ids: resolvedInspirationIds,
+            extra_reference_ids: resolvedExtraReferenceIds,
           },
           media_url: imgUrl,
           source: "episode" as const,
@@ -2615,7 +2640,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           ? {
               ...existing,
               description_fr: resolvedDescription,
+              sheet_mode: resolvedSheetMode,
               inspiration_ids: resolvedInspirationIds,
+              extra_reference_ids: resolvedExtraReferenceIds,
               status: "ready",
               is_missing: false,
               rel_path: existing.rel_path ?? `00_BRIEF_ET_LORE/references/${refId}.png`,
@@ -2634,7 +2661,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               nom_lisible: cleanName || refId.replace(/^REF_(PERSO|DECOR|AUTRE)_/, "").replace(/_/g, " "),
               category,
               description_fr: resolvedDescription,
+              sheet_mode: resolvedSheetMode,
               inspiration_ids: resolvedInspirationIds,
+              extra_reference_ids: resolvedExtraReferenceIds,
               status: "ready",
               is_missing: false,
               rel_path: `00_BRIEF_ET_LORE/references/${refId}.png`,
@@ -3353,8 +3382,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             description_fr: desc,
             personnages_presents: [],
             variantes_personnages: [],
+            variantes_etat_ids: [],
+            entrees_en_cours_de_plan: [],
             personnage: null,
             decor_id: payload.decor_id ?? null,
+            flow_extra_reference_ids: [],
+            flow_extra_inspiration_ids: [],
             dialogue: "",
             emotion_vocale: null,
             voix_off: null,
@@ -3551,8 +3584,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           description_fr: desc,
           personnages_presents: payload.personnage ? [payload.personnage] : [],
           variantes_personnages: [],
+          variantes_etat_ids: [],
+          entrees_en_cours_de_plan: [],
           personnage: payload.personnage ?? null,
           decor_id: null,
+          flow_extra_reference_ids: [],
+          flow_extra_inspiration_ids: [],
           dialogue,
           emotion_vocale: null,
           voix_off: null,
@@ -3708,6 +3745,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               payload.variantes_personnages !== undefined
                 ? payload.variantes_personnages
                 : (p.variantes_personnages ?? []),
+            flow_extra_reference_ids:
+              payload.flow_extra_reference_ids !== undefined
+                ? payload.flow_extra_reference_ids
+                : (p.flow_extra_reference_ids ?? []),
+            flow_extra_inspiration_ids:
+              payload.flow_extra_inspiration_ids !== undefined
+                ? payload.flow_extra_inspiration_ids
+                : (p.flow_extra_inspiration_ids ?? []),
             dialogue: nextDialogue,
             emotion_vocale: nextEmo,
             dialogues: nextDialogues,
@@ -3930,6 +3975,221 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
       await apiSelectKeyframeVersion(selectedProjectId, selectedEpisodeId, clipId, patch);
       await refreshDetailFromPc();
+    },
+    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
+  );
+
+  const generateClipKeyframeUnifiedAction = useCallback(
+    async (
+      clipId: string,
+      payload: UnifiedKeyframeGeneratePayload,
+    ): Promise<UnifiedKeyframeGenerateResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const targetPlan = current.plans.find((p) => p.plan_id === clipId || p.clip_code === clipId);
+        if (!targetPlan) {
+          return null;
+        }
+        const requestedCount =
+          payload.mode === "retouch_current"
+            ? 1
+            : typeof payload.count === "number" && payload.count >= 1 && payload.count <= 3
+              ? Math.round(payload.count)
+              : 1;
+        const slot = targetPlan.versions?.keyframe ?? {
+          active_version: 0,
+          active_index: 0,
+          total_versions: 0,
+          versions: [],
+        };
+        const createdEntries = Array.from({ length: requestedCount }, (_, idx) => {
+          const nextVer = slot.total_versions + idx + 1;
+          const imgUrl = createFixtureImageBlobUrl(
+            `kf-${targetPlan.plan_id}-v${nextVer}`,
+            `${targetPlan.clip_code} · Prise ${nextVer}`,
+            payload.prompt_fr || targetPlan.description_visuelle,
+            nextVer % 2 === 0 ? "#38BDF8" : "#F59E0B",
+          );
+          return {
+            version: nextVer,
+            label: payload.mode === "retouch_current" ? `Retouche ${nextVer}` : `Essai ${nextVer}`,
+            filename: `v00${nextVer}_${targetPlan.plan_id}.png`,
+            rel_path: `_versions/keyframes/${targetPlan.plan_id}/v00${nextVer}.png`,
+            sha256: `fixture-kf-${targetPlan.plan_id}-${nextVer}`,
+            size_bytes: 3800,
+            created_at: new Date().toISOString(),
+            metadata: { mode: payload.mode, mock_ai: true },
+            media_url: imgUrl,
+          };
+        });
+        const lastEntry = createdEntries[createdEntries.length - 1]!;
+        const nextVersions = [...slot.versions, ...createdEntries];
+        const nextSlot = {
+          active_version: lastEntry.version,
+          active_index: nextVersions.length - 1,
+          total_versions: nextVersions.length,
+          sha256: lastEntry.sha256,
+          versions: nextVersions,
+        };
+        const nextPlans = current.plans.map((p) =>
+          p.plan_id === targetPlan.plan_id
+            ? {
+                ...p,
+                has_keyframe: true,
+                keyframe_media_url: lastEntry.media_url,
+                active_keyframe_version_id: lastEntry.version,
+                active_keyframe_index: nextSlot.active_index,
+                stale_rush: p.has_flow_rush ? true : p.stale_rush,
+                versions: {
+                  ...p.versions,
+                  keyframe: nextSlot,
+                  voice: p.versions?.voice ?? {
+                    active_version: 0,
+                    active_index: 0,
+                    total_versions: 0,
+                    versions: [],
+                  },
+                },
+              }
+            : p,
+        );
+        commitFixtureDetail(selectedEpisodeId, { ...current, plans: nextPlans });
+        const usedInputs: UsedKeyframeInput[] = [];
+        if (payload.mode === "retouch_current" && targetPlan.has_keyframe) {
+          usedInputs.push({
+            index: 1,
+            kind: "keyframe_courante",
+            id: targetPlan.clip_code,
+            label: "Image clé actuelle",
+            media_url: targetPlan.keyframe_media_url,
+          });
+        }
+        const cleanLabel = (raw: string) =>
+          raw
+            .replace(/^REF_(PERSO|DECOR|AUTRE)_/i, "")
+            .replace(/__/g, " — ")
+            .replace(/_/g, " ")
+            .trim();
+        for (const vid of payload.variant_ids ?? []) {
+          usedInputs.push({ index: usedInputs.length + 1, kind: "variante", id: vid, label: cleanLabel(vid), media_url: null });
+        }
+        for (const rid of payload.reference_ids ?? []) {
+          usedInputs.push({ index: usedInputs.length + 1, kind: "reference", id: rid, label: cleanLabel(rid), media_url: null });
+        }
+        for (const kid of payload.keyframe_clip_ids ?? []) {
+          usedInputs.push({ index: usedInputs.length + 1, kind: "keyframe_scene", id: kid, label: `Image clé ${kid}`, media_url: null });
+        }
+        for (const iid of payload.inspiration_ids ?? []) {
+          usedInputs.push({ index: usedInputs.length + 1, kind: "inspiration", id: iid, label: iid, media_url: null });
+        }
+        return {
+          generated: payload.mode === "from_scratch",
+          retouched: payload.mode === "retouch_current",
+          mode: payload.mode,
+          count: requestedCount,
+          generated_versions: createdEntries.map((e) => e.version),
+          project_id: selectedProjectId,
+          episode_id: selectedEpisodeId,
+          plan_id: targetPlan.plan_id,
+          clip_code: targetPlan.clip_code,
+          prompt_image_en: payload.prompt_image_en || payload.prompt_fr || targetPlan.description_visuelle,
+          keyframe_rel_path: targetPlan.keyframe_rel_path ?? `02_ASSETS_VISUELS/02b_KEYFRAMES/${targetPlan.plan_id}_keyframe.png`,
+          keyframe_media_url: lastEntry.media_url,
+          used_inputs: usedInputs,
+          used_inputs_count: usedInputs.length,
+          max_inputs: 8,
+          stale_rush: targetPlan.has_flow_rush,
+          version: lastEntry.version,
+          active_keyframe_version_id: lastEntry.version,
+          active_keyframe_index: nextSlot.active_index,
+          sha256: lastEntry.sha256,
+          versions: nextSlot,
+        };
+      }
+      const res = await apiGenerateClipKeyframeUnified(
+        selectedProjectId,
+        selectedEpisodeId,
+        clipId,
+        payload,
+      );
+      await refreshDetailFromPc();
+      return res;
+    },
+    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
+  );
+
+  const selectClipActiveKeyframeAction = useCallback(
+    async (clipId: string, versionIndex: number): Promise<SelectKeyframeVersionResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        let chosenResult: SelectKeyframeVersionResponse | null = null;
+        const nextPlans = current.plans.map((p) => {
+          if (p.plan_id !== clipId && p.clip_code !== clipId) {
+            return p;
+          }
+          const slot = p.versions?.keyframe;
+          if (!slot || slot.versions.length === 0) {
+            return p;
+          }
+          const idx = Math.max(0, Math.min(versionIndex, slot.versions.length - 1));
+          const chosen = slot.versions[idx]!;
+          const nextSlot = {
+            ...slot,
+            active_index: idx,
+            active_version: chosen.version,
+            sha256: chosen.sha256,
+          };
+          chosenResult = {
+            updated: true,
+            project_id: selectedProjectId,
+            episode_id: selectedEpisodeId,
+            plan_id: p.plan_id,
+            clip_code: p.clip_code,
+            keyframe_rel_path: p.keyframe_rel_path ?? `02_ASSETS_VISUELS/02b_KEYFRAMES/${p.plan_id}_keyframe.png`,
+            keyframe_media_url: chosen.media_url ?? p.keyframe_media_url ?? "",
+            active_keyframe_version_id: chosen.version,
+            active_keyframe_index: idx,
+            stale_rush: p.has_flow_rush ? true : p.stale_rush,
+            versions: nextSlot,
+          };
+          return {
+            ...p,
+            keyframe_media_url: chosen.media_url ?? p.keyframe_media_url,
+            active_keyframe_version_id: chosen.version,
+            active_keyframe_index: idx,
+            stale_rush: p.has_flow_rush ? true : p.stale_rush,
+            versions: {
+              ...p.versions,
+              keyframe: nextSlot,
+              voice: p.versions?.voice ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+            },
+          };
+        });
+        commitFixtureDetail(selectedEpisodeId, { ...current, plans: nextPlans });
+        return chosenResult;
+      }
+      const res = await apiSelectClipActiveKeyframe(selectedProjectId, selectedEpisodeId, clipId, {
+        version_index: versionIndex,
+      });
+      await refreshDetailFromPc();
+      return res;
     },
     [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
   );
@@ -7104,25 +7364,33 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         return null;
       }
       if (isFixture) {
+        const entityType = payload.entity_type ?? "personnage";
+        const prefix =
+          entityType === "lieu"
+            ? "REF_DECOR_"
+            : entityType === "element"
+              ? "REF_AUTRE_"
+              : "REF_PERSO_";
         const normalizeSlug = (raw: string): string =>
           raw
             .normalize("NFKD")
             .replace(/[\u0300-\u036f]/g, "")
-            .replace(/^REF_PERSO_/i, "")
+            .replace(/^REF_(PERSO|DECOR|AUTRE)_/i, "")
             .trim()
             .replace(/[^A-Za-z0-9_]+/g, "_")
             .replace(/_{2,}/g, "_")
             .replace(/^_+|_+$/g, "");
-        const charName = normalizeSlug(payload.character);
+        const rawTarget = payload.base_ref_id || payload.entity || payload.character || "";
+        const charName = normalizeSlug(rawTarget);
         const varSlug = normalizeSlug(payload.variant);
         if (!charName || !varSlug) {
           throw new CompanionHttpError(
             400,
-            "Indiquez un personnage et un nom de variante valides.",
+            "Indiquez une entité et un nom de variante valides.",
             "validation_error",
           );
         }
-        const refId = `REF_PERSO_${charName}__${varSlug}`;
+        const refId = `${prefix}${charName}__${varSlug}`;
         const filename = `${refId}.png`;
         const relPath = `02_ASSETS_VISUELS/02a_REFERENCES/${filename}`;
         const existingList = fixtureVariantsMap[selectedEpisodeId] ?? [];
@@ -7142,6 +7410,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           size_bytes: 14800,
           created_at: new Date().toISOString(),
           metadata: {
+            entity_type: entityType,
+            entity_slug: charName,
             character_name: charName,
             variant: varSlug,
             description_fr: payload.description_fr ?? "",
@@ -7149,10 +7419,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           },
           media_url: svgUrl,
         };
+        const baseReadable = charName.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ").trim();
+        const varReadable = varSlug.replace(/_/g, " ").trim();
         const nextVariant: EpisodeReferenceVariant = {
           ref_id: refId,
-          base_ref_id: `REF_PERSO_${charName}`,
+          base_ref_id: `${prefix}${charName}`,
+          entity_type: entityType,
+          entity_slug: charName,
           character_name: charName,
+          label: `${baseReadable} — ${varReadable}`,
+          variant_label: varReadable,
           variant: varSlug,
           filename,
           rel_path: relPath,
@@ -7268,6 +7544,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     restoreClipAction,
     regenerateKeyframeAction,
     selectKeyframeVersionAction,
+    generateClipKeyframeUnifiedAction,
+    selectClipActiveKeyframeAction,
     extractKeyframeFromPreviousClipAction,
     trimClipVideoAction,
     retouchClipKeyframeAction,
