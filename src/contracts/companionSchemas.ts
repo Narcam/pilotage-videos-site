@@ -159,6 +159,7 @@ export const EpisodeSummarySchema = z.object({
   episode_number: z.number().int().positive().nullable().optional(),
   title: z.string().min(1),
   created_date: z.string().nullable(),
+  updated_at: z.string().nullable().optional(),
   episode_status: EpisodeStatusSchema,
   local_media_missing: z.boolean(),
   has_bible_draft_dir: z.boolean(),
@@ -382,10 +383,27 @@ export const VideoReadinessSchema = z.object({
   ready_for_assembly: z.boolean(),
 });
 
+export const MergedVoiceCastingEntrySchema = z.object({
+  speaker: z.string().min(1),
+  voice_id: z.string().nullable().optional(),
+  nom_voix: z.string().nullable().optional(),
+  genre: z.string().nullable().optional(),
+  langue: z.string().optional(),
+  moteur: z.string().optional(),
+  profil: z.string().optional(),
+  style_defaut: z.string().optional(),
+  provenance: z.enum(["bible", "episode"]),
+});
+
 export const EpisodeDetailResponseSchema = z.object({
   project_id: z.string().min(1),
   episode_id: z.string().min(1),
   episode_dir: z.string().nullable(),
+  bible_exists: z.boolean().optional(),
+  default_ratio: z.string().min(1).optional(),
+  duree_totale_cible_sec: z.number().positive().nullable().optional(),
+  merged_voice_casting: z.array(MergedVoiceCastingEntrySchema).optional(),
+  available_voices: z.array(MergedVoiceCastingEntrySchema).optional(),
   source_external_id: z.string().nullable().optional(),
   episode_number: z.number().int().positive().nullable().optional(),
   title: z.string().min(1),
@@ -889,6 +907,7 @@ export const EpisodeImportPreviewSummarySchema = z.object({
   personnages_count: z.number().int().nonnegative(),
   lieux_count: z.number().int().nonnegative(),
   elements_count: z.number().int().nonnegative(),
+  inspirations_count: z.number().int().nonnegative().optional(),
 });
 
 export const EpisodeImportPreviewResponseSchema = z.object({
@@ -903,6 +922,7 @@ export const EpisodeImportPreviewResponseSchema = z.object({
   ratio_image: z.string().min(1),
   ratio_indicatif: z.string().min(1),
   ratio_warning: z.string().nullable(),
+  warnings: z.array(z.string()).optional(),
   already_imported: z.boolean(),
   conflict_kind: z.string().nullable(),
   conflict_reason: z.string().nullable(),
@@ -914,6 +934,8 @@ export const EpisodeImportExecutedSummarySchema = z.object({
   scenes_count: z.number().int().nonnegative(),
   plans_count: z.number().int().nonnegative(),
   music_segments_count: z.number().int().nonnegative(),
+  sfx_suggested_count: z.number().int().nonnegative().optional(),
+  inspirations_count: z.number().int().nonnegative().optional(),
 });
 
 export const EpisodeImportExecutedResponseSchema = z.object({
@@ -926,8 +948,10 @@ export const EpisodeImportExecutedResponseSchema = z.object({
   numero: z.number().int().positive(),
   ratio_image: z.string().min(1),
   ratio_warning: z.string().nullable(),
+  warnings: z.array(z.string()).optional(),
   manual_draft_instructions: z.array(EpisodeImportDraftTargetSchema),
   copied_draft_files: z.array(z.string()),
+  imported_inspirations: z.array(z.record(z.string(), z.unknown())).optional(),
   summary: EpisodeImportExecutedSummarySchema,
   lock: ProjectLockEntrySchema,
 });
@@ -953,6 +977,12 @@ export const CompileFrToEnResponseSchema = z.object({
 export const EpisodeReferenceSchema = z.object({
   ref_id: z.string().min(1),
   ref_type: z.enum(["PERSO", "DECOR", "AUTRE"]),
+  nom_lisible: z.string().optional(),
+  category: z.enum(["personnage", "decor", "element"]).optional(),
+  description_fr: z.string().optional(),
+  inspiration_ids: z.array(z.string()).optional(),
+  status: z.enum(["to_generate", "ready"]).optional(),
+  is_missing: z.boolean().optional(),
   rel_path: z.string().nullable(),
   media_url: z.string().nullable(),
   source: z.union([z.literal("bible"), z.literal("episode"), z.string()]).optional(),
@@ -964,6 +994,38 @@ export const EpisodeReferenceSchema = z.object({
   total_versions: z.number().int().nonnegative(),
   sha256: z.string().nullable(),
   versions: z.array(VersionedAssetEntrySchema),
+});
+
+export const InspirationImageItemSchema = z.object({
+  id: z.string().min(1),
+  filename: z.string().min(1),
+  role: z.string().min(1),
+  note_fr: z.string(),
+  entity_refs: z.array(z.string()),
+  source: z.enum(["import", "upload"]),
+  sha256: z.string().optional(),
+  rel_path: z.string().optional(),
+  media_url: z.string(),
+  exists: z.boolean().optional(),
+});
+
+export const EpisodeInspirationsListResponseSchema = z.object({
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  items: z.array(InspirationImageItemSchema),
+});
+
+export const AddEpisodeInspirationResponseSchema = z.object({
+  added: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  item: InspirationImageItemSchema,
+});
+
+export const DeleteEpisodeInspirationResponseSchema = z.object({
+  deleted: z.boolean(),
+  id: z.string().min(1),
+  recycled_paths: z.array(z.string()),
 });
 
 export const EpisodeReferencesListResponseSchema = z.object({
@@ -1995,3 +2057,8 @@ export type SceneKeyframesBatchJobMetadata = z.infer<typeof SceneKeyframesBatchJ
 export type SceneKeyframesBatchJob = z.infer<typeof SceneKeyframesBatchJobSchema>;
 export type SceneKeyframesBatch409Error = z.infer<typeof SceneKeyframesBatch409ErrorSchema>;
 export type SceneKeyframesBatchContract = z.infer<typeof SceneKeyframesBatchContractSchema>;
+export type MergedVoiceCastingEntry = z.infer<typeof MergedVoiceCastingEntrySchema>;
+export type InspirationImageItem = z.infer<typeof InspirationImageItemSchema>;
+export type EpisodeInspirationsListResponse = z.infer<typeof EpisodeInspirationsListResponseSchema>;
+export type AddEpisodeInspirationResponse = z.infer<typeof AddEpisodeInspirationResponseSchema>;
+export type DeleteEpisodeInspirationResponse = z.infer<typeof DeleteEpisodeInspirationResponseSchema>;

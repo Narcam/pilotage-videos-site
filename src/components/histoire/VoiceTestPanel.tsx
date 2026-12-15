@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../../lib/companionClient";
 import { MediaAudioPreview } from "../MediaPreview";
+import { formatReadableRefLabel } from "./refFormatters";
 
 interface VoiceTestPanelProps {
   readOnly: boolean;
+  bibleLocked?: boolean;
 }
 
 export interface DraftSpeechVoiceLike {
@@ -118,7 +120,7 @@ export function selectDraftSpeechProfile<T extends DraftSpeechVoiceLike>(
   return { voice: chosenVoice, pitch, rate };
 }
 
-export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
+export function VoiceTestPanel({ readOnly, bibleLocked = false }: VoiceTestPanelProps) {
   const {
     selectedProject,
     episodeDetail,
@@ -128,30 +130,57 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
   } = useStudioStore();
 
   const speakerOptions = useMemo(() => {
-    const entries = bible ? Object.entries(bible.casting_voix) : [];
-    const mapped = entries.map(([key, val]) => {
-      const info =
-        typeof val === "object" && val !== null ? (val as Record<string, unknown>) : {};
-      const cleanName = key.replace(/^REF_PERSO_/, "").replace(/_/g, " ");
-      const voiceName = cleanVoiceName(info.nom_voix ?? info.voice_id ?? val);
-      const gender = typeof info.genre === "string" ? info.genre : null;
-      return {
-        speaker: key,
-        label: `${cleanName} (${voiceName})`,
-        voice: voiceName,
-        gender,
-      };
-    });
+    const merged = episodeDetail?.merged_voice_casting;
+    const mapped: Array<{
+      speaker: string;
+      label: string;
+      voice: string;
+      gender: string | null;
+      provenance: "bible" | "episode";
+    }> = [];
+
+    if (merged && merged.length > 0) {
+      for (const entry of merged) {
+        const cleanName = formatReadableRefLabel(entry.speaker);
+        const voiceName = cleanVoiceName(entry.nom_voix ?? entry.voice_id);
+        const provLabel = entry.provenance === "bible" ? "Bible" : "Épisode";
+        mapped.push({
+          speaker: entry.speaker,
+          label: `${cleanName} (${voiceName}) · ${provLabel}`,
+          voice: voiceName,
+          gender: entry.genre ?? null,
+          provenance: entry.provenance,
+        });
+      }
+    } else {
+      const entries = bible ? Object.entries(bible.casting_voix) : [];
+      for (const [key, val] of entries) {
+        const info =
+          typeof val === "object" && val !== null ? (val as Record<string, unknown>) : {};
+        const cleanName = formatReadableRefLabel(key);
+        const voiceName = cleanVoiceName(info.nom_voix ?? info.voice_id ?? val);
+        const gender = typeof info.genre === "string" ? info.genre : null;
+        mapped.push({
+          speaker: key,
+          label: `${cleanName} (${voiceName}) · Bible`,
+          voice: voiceName,
+          gender,
+          provenance: "bible",
+        });
+      }
+    }
+
     if (!mapped.some((m) => m.speaker === "NARRATEUR")) {
       mapped.push({
         speaker: "NARRATEUR",
-        label: "Narrateur (Charon)",
+        label: "Narrateur (Charon) · Bible",
         voice: "Charon",
         gender: "homme",
+        provenance: "bible",
       });
     }
     return mapped;
-  }, [bible]);
+  }, [bible, episodeDetail?.merged_voice_casting]);
 
   const [selectedSpeaker, setSelectedSpeaker] = useState(
     speakerOptions[0]?.speaker ?? "NARRATEUR",
@@ -298,16 +327,37 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-[240px_minmax(0,1fr)]">
+      {bibleLocked && !readOnly && (
+        <p className="mt-3 rounded-md border border-[#F59E0B]/50 bg-[#241E12] px-3 py-2 text-xs text-[#F59E0B]">
+          Tests de voix verrouillés tant que la Bible canonique n&apos;est pas officialisée dans
+          Antigravity (bandeau @ag-bible-keeper).
+        </p>
+      )}
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-[260px_minmax(0,1fr)]">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="voice-test-speaker" className="text-xs font-semibold text-[#A3A3AD]">
-            Personnage / Voix
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="voice-test-speaker" className="text-xs font-semibold text-[#A3A3AD]">
+              Personnage / Voix
+            </label>
+            {chosenOption && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  chosenOption.provenance === "bible"
+                    ? "bg-[#34D399] text-[#121212]"
+                    : "bg-[#38BDF8] text-[#121212]"
+                }`}
+              >
+                {chosenOption.provenance === "bible" ? "Bible" : "Épisode"}
+              </span>
+            )}
+          </div>
           <select
             id="voice-test-speaker"
+            disabled={bibleLocked}
             value={selectedSpeaker}
             onChange={(e) => setSelectedSpeaker(e.target.value)}
-            className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 text-xs text-[#F2F2F2] md:h-9 md:min-h-0"
+            className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 text-xs text-[#F2F2F2] disabled:opacity-50 md:h-9 md:min-h-0"
           >
             {speakerOptions.map((opt) => (
               <option key={opt.speaker} value={opt.speaker}>
@@ -319,15 +369,16 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="voice-test-text" className="text-xs font-semibold text-[#A3A3AD]">
-            Phrase d'essai en français
+            Phrase d&apos;essai en français
           </label>
           <input
             id="voice-test-text"
             type="text"
             readOnly={readOnly}
+            disabled={bibleLocked}
             value={sampleText}
             onChange={(e) => setSampleText(e.target.value)}
-            className="min-h-[44px] w-full rounded-md border border-[#7A7A7A] bg-[#121212] px-3 text-xs text-[#F2F2F2] md:h-9 md:min-h-0"
+            className="min-h-[44px] w-full rounded-md border border-[#7A7A7A] bg-[#121212] px-3 text-xs text-[#F2F2F2] disabled:opacity-50 md:h-9 md:min-h-0"
           />
         </div>
       </div>
@@ -335,8 +386,9 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         <button
           type="button"
+          disabled={bibleLocked}
           onClick={handleBrowserDraftListen}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-3.5 text-xs font-bold text-[#F2F2F2] hover:bg-[#2C2C34] md:h-9 md:min-h-0 md:min-w-0"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-3.5 text-xs font-bold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
         >
           {isSpeakingBrowser ? (
             <Square className="h-3.5 w-3.5 text-[#FB7185]" aria-hidden="true" />
@@ -353,7 +405,7 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
         {!readOnly && (
           <button
             type="button"
-            disabled={isGeneratingGemini}
+            disabled={bibleLocked || isGeneratingGemini}
             onClick={() => void handleGeminiVoiceTest()}
             className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#34D399] px-4 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
           >
@@ -393,7 +445,7 @@ export function VoiceTestPanel({ readOnly }: VoiceTestPanelProps) {
           <MediaAudioPreview
             key={resolvedAudioUrl ?? lastVoiceTest.sha256}
             src={resolvedAudioUrl}
-            label={`Essai voix finale · ${lastVoiceTest.speaker} (${lastVoiceTest.voice_label ?? lastVoiceTest.voice})`}
+            label={`Essai voix finale · ${formatReadableRefLabel(lastVoiceTest.speaker)} (${lastVoiceTest.voice_label ?? lastVoiceTest.voice})`}
           />
         </div>
       )}

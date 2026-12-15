@@ -1,5 +1,6 @@
 import {
   AddSfxToLibraryResponseSchema,
+  AddEpisodeInspirationResponseSchema,
   BibleSummaryResponseSchema,
   CleanupTempResponseSchema,
   ClipVideoTrimResponseSchema,
@@ -13,6 +14,7 @@ import {
   CreateSceneResponseSchema,
   DeleteClipRushVersionResponseSchema,
   DeleteDraftUniverseResponseSchema,
+  DeleteEpisodeInspirationResponseSchema,
   DeleteEpisodeReferenceResponseSchema,
   DiscardClipResponseSchema,
   DraftMoodboardGenerateResponseSchema,
@@ -23,6 +25,7 @@ import {
   EpisodeImportExecutedResponseSchema,
   EpisodeImportPreviewResponseSchema,
   EpisodeImportsListResponseSchema,
+  EpisodeInspirationsListResponseSchema,
   EpisodeReferenceVariantsListResponseSchema,
   EpisodeReferencesListResponseSchema,
   EpisodeSfxCreateResponseSchema,
@@ -67,6 +70,7 @@ import {
   VoiceTestResponseSchema,
   WaveformResponseSchema,
   type AddSfxToLibraryResponse,
+  type AddEpisodeInspirationResponse,
   type BibleSummaryResponse,
   type CleanupTempResponse,
   type ClipVideoTrimResponse,
@@ -80,6 +84,7 @@ import {
   type CreateSceneResponse,
   type DeleteClipRushVersionResponse,
   type DeleteDraftUniverseResponse,
+  type DeleteEpisodeInspirationResponse,
   type DeleteEpisodeReferenceResponse,
   type DiscardClipResponse,
   type DraftMoodboardGenerateResponse,
@@ -90,6 +95,7 @@ import {
   type EpisodeImportExecutedResponse,
   type EpisodeImportPreviewResponse,
   type EpisodeImportsListResponse,
+  type EpisodeInspirationsListResponse,
   type EpisodePlan,
   type EpisodeReferenceVariantsListResponse,
   type EpisodeReferencesListResponse,
@@ -923,7 +929,61 @@ export interface GenerateEpisodeReferencePayload {
   description_fr?: string;
   style_context?: string;
   prompt_en?: string;
+  inspiration_ids?: string[];
   mock_ai?: boolean;
+}
+
+export interface AddEpisodeInspirationPayload {
+  filename: string;
+  content_base64: string;
+  role?: string;
+  note_fr?: string;
+  entity_refs?: string[];
+}
+
+export function listEpisodeInspirations(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<EpisodeInspirationsListResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/inspirations`,
+    EpisodeInspirationsListResponseSchema,
+    { customFetch },
+  );
+}
+
+export function addEpisodeInspiration(
+  projectId: string,
+  episodeId: string,
+  payload: AddEpisodeInspirationPayload,
+  customFetch?: typeof fetch,
+): Promise<AddEpisodeInspirationResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/inspirations`,
+    AddEpisodeInspirationResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteEpisodeInspiration(
+  projectId: string,
+  episodeId: string,
+  inspirationId: string,
+  customFetch?: typeof fetch,
+): Promise<DeleteEpisodeInspirationResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/inspirations/${encodeURIComponent(inspirationId)}`,
+    DeleteEpisodeInspirationResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
 }
 
 export function generateEpisodeReference(
