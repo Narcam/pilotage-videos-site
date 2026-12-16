@@ -52,6 +52,7 @@ import {
   PatchProjectArchivedResponseSchema,
   PreflightResponseSchema,
   ProjectsResponseSchema,
+  ProposeMontagePlanAiResponseSchema,
   RegenerateKeyframeResponseSchema,
   RegenerateVoiceResponseSchema,
   RenderFinal409ErrorSchema,
@@ -65,9 +66,11 @@ import {
   SelectVoiceVersionResponseSchema,
   SfxLibraryResponseSchema,
   SnapshotExportResponseSchema,
+  UndoMontagePlanResponseSchema,
   UnifiedKeyframeGenerateResponseSchema,
   UpdateClipResponseSchema,
   UpdateEpisodeVoiceCastingResponseSchema,
+  UpdateMontagePlanResponseSchema,
   UpdateSceneResponseSchema,
   ValidateDraftUniverseResponseSchema,
   VoiceTestResponseSchema,
@@ -118,6 +121,7 @@ import {
   type ImportClipRushResponse,
   type Job,
   type JobsListResponse,
+  type MontagePlanPatch,
   type MusicSegmentCreateResponse,
   type MusicSegmentDeleteResponse,
   type MusicSegmentGenerateResponse,
@@ -126,6 +130,7 @@ import {
   type PatchProjectArchivedResponse,
   type PreflightResponse,
   type ProjectsResponse,
+  type ProposeMontagePlanAiResponse,
   type RegenerateKeyframeResponse,
   type RegenerateVoiceResponse,
   type RenderFinal409Error,
@@ -140,9 +145,11 @@ import {
   type SfxLibraryResponse,
   type SfxScope,
   type SnapshotExportResponse,
+  type UndoMontagePlanResponse,
   type UnifiedKeyframeGenerateResponse,
   type UpdateClipResponse,
   type UpdateEpisodeVoiceCastingResponse,
+  type UpdateMontagePlanResponse,
   type UpdateSceneResponse,
   type ValidateDraftUniverseResponse,
   type VoiceTestResponse,
@@ -2167,4 +2174,133 @@ export function generateMissingVoices(
       customFetch,
     },
   );
+}
+
+// --- Lot 4a/4b (v1.2): Plan de Montage déclaratif H & Consigne au monteur IA ---
+
+function normalizeMontagePlanHttpError(
+  err: unknown,
+  action: "patch" | "propose" | "apply" | "undo",
+): Error {
+  if (!(err instanceof CompanionHttpError)) {
+    return err instanceof Error ? err : new Error("Impossible de mettre à jour le plan de montage.");
+  }
+  const cleanMsg = err.message.trim();
+  const isRawFallback = /^Requête locale refusée \(\d+\)/.test(cleanMsg);
+  if (err.status === 503) {
+    return new CompanionHttpError(
+      503,
+      !isRawFallback && cleanMsg
+        ? cleanMsg
+        : "Le monteur IA est indisponible sans clé API configurée sur le poste local. Utilisez les sélecteurs manuels sobres pour ajuster votre plan de montage.",
+      err.code ?? "ai_unavailable",
+      err.details,
+    );
+  }
+  if (err.status === 409) {
+    return new CompanionHttpError(
+      409,
+      !isRawFallback && cleanMsg
+        ? cleanMsg
+        : action === "undo"
+          ? "Aucune modification récente du plan de montage à annuler."
+          : "Conflit lors de la mise à jour du plan de montage.",
+      err.code ?? "conflict",
+      err.details,
+    );
+  }
+  if (err.status === 400) {
+    return new CompanionHttpError(
+      400,
+      !isRawFallback && cleanMsg
+        ? cleanMsg
+        : "Réglage du plan de montage invalide. Vérifiez les contraintes de scène et de clip.",
+      err.code ?? "validation_error",
+      err.details,
+    );
+  }
+  return err;
+}
+
+export async function patchEpisodeMontagePlan(
+  projectId: string,
+  episodeId: string,
+  patch: MontagePlanPatch,
+  customFetch?: typeof fetch,
+): Promise<UpdateMontagePlanResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/montage-plan`,
+      UpdateMontagePlanResponseSchema,
+      {
+        method: "PATCH",
+        body: patch as unknown as Record<string, unknown>,
+        customFetch,
+      },
+    );
+  } catch (err) {
+    throw normalizeMontagePlanHttpError(err, "patch");
+  }
+}
+
+export async function proposeMontagePlanAi(
+  projectId: string,
+  episodeId: string,
+  payload: { instruction_fr: string; mock_ai?: boolean },
+  customFetch?: typeof fetch,
+): Promise<ProposeMontagePlanAiResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/montage-plan/ai-propose`,
+      ProposeMontagePlanAiResponseSchema,
+      {
+        method: "POST",
+        body: payload as unknown as Record<string, unknown>,
+        customFetch,
+      },
+    );
+  } catch (err) {
+    throw normalizeMontagePlanHttpError(err, "propose");
+  }
+}
+
+export async function applyMontagePlanAi(
+  projectId: string,
+  episodeId: string,
+  payload: { proposal_id?: string; patch: MontagePlanPatch },
+  customFetch?: typeof fetch,
+): Promise<UpdateMontagePlanResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/montage-plan/ai-apply`,
+      UpdateMontagePlanResponseSchema,
+      {
+        method: "POST",
+        body: payload as unknown as Record<string, unknown>,
+        customFetch,
+      },
+    );
+  } catch (err) {
+    throw normalizeMontagePlanHttpError(err, "apply");
+  }
+}
+
+export async function undoMontagePlan(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<UndoMontagePlanResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/montage-plan/undo`,
+      UndoMontagePlanResponseSchema,
+      {
+        method: "POST",
+        body: {},
+        customFetch,
+      },
+    );
+  } catch (err) {
+    throw normalizeMontagePlanHttpError(err, "undo");
+  }
 }

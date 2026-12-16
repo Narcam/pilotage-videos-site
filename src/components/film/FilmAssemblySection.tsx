@@ -15,6 +15,7 @@ import type {
 } from "../../contracts/companionSchemas";
 import { sanitizeJobErrorForDisplay, type FailedJobAlert } from "../../hooks/useStudioStore";
 import { isRenderFinalBlockedError } from "../../lib/companionClient";
+import { sanitizeMontagePlanText } from "../../lib/montagePlanLabels";
 import { JobProgressCard } from "../JobProgressCard";
 import { formatBlockingReasonFr } from "./filmFormatters";
 
@@ -23,6 +24,8 @@ interface FilmAssemblySectionProps {
   jobs: Job[];
   isFixture: boolean;
   localMediaMissing: boolean;
+  intentionMontageFr?: string;
+  montagePlanWarnings?: string[];
   lastRenderBlockedError: RenderFinal409Error | null;
   lastFailedJobAlert?: FailedJobAlert | null;
   onStartPreview: () => Promise<Job | null>;
@@ -37,6 +40,8 @@ export function FilmAssemblySection({
   jobs,
   isFixture,
   localMediaMissing,
+  intentionMontageFr,
+  montagePlanWarnings = [],
   lastRenderBlockedError,
   lastFailedJobAlert = null,
   onStartPreview,
@@ -149,6 +154,29 @@ export function FilmAssemblySection({
           Les médias de travail de cet épisode ne sont plus sur ce poste.
           Récupérez les fichiers ou consultez les rendus archivés.
         </p>
+      )}
+
+      {(Boolean(intentionMontageFr?.trim()) || montagePlanWarnings.length > 0) && (
+        <div className="flex flex-col gap-1.5 rounded-lg border border-[#2C2C34] bg-[#121212] p-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-[#F2F2F2]">Plan de montage</span>
+            <button
+              type="button"
+              onClick={() => navigate("/montage")}
+              className="text-[11px] font-semibold text-[#A78BFA] hover:underline"
+            >
+              Ajuster dans Montage
+            </button>
+          </div>
+          {intentionMontageFr?.trim() && (
+            <p className="text-[#A3A3AD]">{sanitizeMontagePlanText(intentionMontageFr)}</p>
+          )}
+          {montagePlanWarnings.map((w) => (
+            <p key={w} className="text-[11px] text-[#F59E0B]">
+              {sanitizeMontagePlanText(w)}
+            </p>
+          ))}
+        </div>
       )}
 
       <div className="flex flex-wrap gap-2.5">

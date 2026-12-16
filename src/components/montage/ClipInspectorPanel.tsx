@@ -26,6 +26,7 @@ import { formatReadableRefLabel, sanitizeMontageUiMessage } from "../histoire/re
 import { MediaAudioPreview } from "../MediaPreview";
 import { ClipVideoPanel, type VideoCompareMode } from "./ClipVideoPanel";
 import { MobileClipNotesPanel } from "./MobileClipNotesPanel";
+import { MontagePlanClipControls } from "./MontagePlanClipControls";
 import { ReadOnlyClipDetails } from "./ReadOnlyClipDetails";
 import { fabricationDisplayLabel } from "./TimelinePanel";
 import { UnifiedKeyframePanel } from "./UnifiedKeyframePanel";
@@ -236,6 +237,7 @@ export function ClipInspectorPanel({
     episodeReferenceVariants,
     translateFrToEn,
     updateClipAction,
+    patchMontagePlanAction,
     generateClipKeyframeUnifiedAction,
     selectClipActiveKeyframeAction,
     createEpisodeReferenceVariantAction,
@@ -357,10 +359,26 @@ export function ClipInspectorPanel({
     [episodeDetail?.scenes, plan?.scene_id],
   );
 
+  const currentSceneIndex = useMemo(() => {
+    if (!episodeDetail || !plan) {
+      return 0;
+    }
+    const idx = episodeDetail.scenes.findIndex((s) => s.scene_id === plan.scene_id);
+    return idx >= 0 ? idx : 0;
+  }, [episodeDetail, plan]);
+
   const scenePlans = useMemo(
     () => (episodeDetail?.plans ?? []).filter((p) => p.scene_id === plan?.scene_id),
     [episodeDetail?.plans, plan?.scene_id],
   );
+
+  const isFirstActiveClipInScene = useMemo(() => {
+    if (!plan) {
+      return false;
+    }
+    const firstActive = scenePlans.find((p) => !p.is_cut && p.statut_sync !== "COUPE");
+    return firstActive?.plan_id === plan.plan_id;
+  }, [plan, scenePlans]);
 
   const insertVocalCue = (cue: string) => {
     const el = dialogueTextareaRef.current;
@@ -1124,6 +1142,16 @@ export function ClipInspectorPanel({
                     )}
                   </div>
                 </div>
+
+                <MontagePlanClipControls
+                  plan={plan}
+                  scene={currentScene}
+                  sceneIndex={currentSceneIndex}
+                  isFirstActiveClipInScene={isFirstActiveClipInScene}
+                  warnings={episodeDetail?.montage_plan_warnings ?? []}
+                  disabled={readOnly}
+                  onPatchMontagePlan={patchMontagePlanAction}
+                />
 
                 {/* Écarter / Réintégrer ce clip */}
                 <div className="pt-1">

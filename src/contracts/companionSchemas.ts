@@ -229,6 +229,41 @@ export const ClipVersionsBundleSchema = z.object({
   lipsync: ClipVersionSlotSchema.optional(),
 });
 
+export const TransitionMontageHSchema = z.enum([
+  "coupe_franche",
+  "fondu_enchaine",
+  "fondu_au_noir",
+  "fondu_au_blanc",
+]);
+
+export const IntensiteMusicaleHSchema = z.enum([
+  "silence",
+  "discrete",
+  "normale",
+  "forte",
+  "crescendo",
+  "decrescendo",
+]);
+
+export const ChevauchementSonoreHSchema = z.enum([
+  "aucun",
+  "son_en_avance",
+  "son_qui_deborde",
+]);
+
+export const RespirationHSchema = z.enum([
+  "normale",
+  "pause_courte",
+  "silence_appuye",
+]);
+
+export const AccentMusicalHSchema = z.enum([
+  "heriter_scene",
+  "baisse_dramatique",
+  "silence_suspendu",
+  "montee_emotionnelle",
+]);
+
 export const EpisodeSceneSchema = z.object({
   scene_id: z.string().min(1),
   source_external_id: z.string().nullable().optional(),
@@ -239,6 +274,9 @@ export const EpisodeSceneSchema = z.object({
   conditions_lumiere_fr: z.string().nullable().optional(),
   description_plan_maitre_fr: z.string().nullable().optional(),
   geometrie: z.record(z.string(), z.unknown()).nullable().optional(),
+  transition_entree: TransitionMontageHSchema.optional(),
+  transition_scene: TransitionMontageHSchema.optional(),
+  intensite_musicale: IntensiteMusicaleHSchema.optional(),
   has_plan_maitre: z.boolean().optional(),
   plan_maitre_rel_path: z.string().nullable().optional(),
   plan_maitre_media_url: z.string().nullable().optional(),
@@ -401,6 +439,10 @@ export const EpisodePlanSchema = z.object({
   bruitages_sfx: z.string().nullable().optional(),
   continuite_sfx: z.string().nullable().optional(),
   intention_musicale: z.string().nullable().optional(),
+  transition_montage: TransitionMontageHSchema.optional(),
+  chevauchement_sonore: ChevauchementSonoreHSchema.optional(),
+  respiration: RespirationHSchema.optional(),
+  accent_musical: AccentMusicalHSchema.optional(),
   voice_fit: VoiceFitSchema.optional(),
   has_keyframe: z.boolean(),
   keyframe_rel_path: z.string().nullable(),
@@ -499,6 +541,9 @@ export const EpisodeDetailResponseSchema = z.object({
   trial_label: z.string().nullable().default(null),
   ratio_image: z.string().min(1),
   mode_generation_video: z.string().min(1),
+  intention_montage_fr: z.string().optional(),
+  can_undo_montage_plan: z.boolean().optional(),
+  montage_plan_warnings: z.array(z.string()).optional(),
   can_assemble_final: z.boolean(),
   missing_lipsync_plan_ids: z.array(z.string()),
   stale_lipsync_plan_ids: z.array(z.string()).default([]),
@@ -727,6 +772,10 @@ export const VideoSnapshotPlanSchema = z.object({
   bruitages_sfx: z.string().nullable().optional(),
   continuite_sfx: z.string().nullable().optional(),
   intention_musicale: z.string().nullable().optional(),
+  transition_montage: TransitionMontageHSchema.optional(),
+  chevauchement_sonore: ChevauchementSonoreHSchema.optional(),
+  respiration: RespirationHSchema.optional(),
+  accent_musical: AccentMusicalHSchema.optional(),
   voice_fit: VoiceFitSchema.optional(),
   keyframe_rel_path: z.string().nullable(),
   keyframe_media_url: z.string().nullable().optional(),
@@ -781,6 +830,9 @@ export const VideoSnapshotEpisodeSchema = z.object({
   trial_label: z.string().nullable().optional(),
   ratio_image: z.string().default("9:16"),
   mode_generation_video: z.string().default("MODE_ECONOMIE_PRO"),
+  intention_montage_fr: z.string().optional(),
+  can_undo_montage_plan: z.boolean().optional(),
+  montage_plan_warnings: z.array(z.string()).optional(),
   call_counters: CallCountersSchema.optional(),
   docs_present: z.record(z.string(), z.boolean()).default({}),
   mirror_paths: z.record(z.string(), z.string()).default({}),
@@ -2092,6 +2144,97 @@ export const SceneKeyframesBatchContractSchema = z.object({
   conflict_409: SceneKeyframesBatch409ErrorSchema,
 });
 
+// --- Lot 4a/4b (v1.2): Plan de Montage déclaratif H & Consigne au monteur IA ---
+
+export const MontagePlanChangeItemSchema = z.object({
+  scope: z.enum(["episode", "scene", "plan"]),
+  target_id: z.string().min(1),
+  target_label: z.string().min(1),
+  field: z.string().min(1),
+  field_label_fr: z.string().min(1),
+  before: z.unknown(),
+  before_label_fr: z.string(),
+  after: z.unknown(),
+  after_label_fr: z.string(),
+});
+
+export const MontagePlanSceneStateSchema = z.object({
+  scene_id: z.string().min(1),
+  titre: z.string(),
+  transition_entree: TransitionMontageHSchema,
+  intensite_musicale: IntensiteMusicaleHSchema,
+});
+
+export const MontagePlanPlanStateSchema = z.object({
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  scene_id: z.string().min(1),
+  titre: z.string(),
+  transition_montage: TransitionMontageHSchema,
+  chevauchement_sonore: ChevauchementSonoreHSchema,
+  respiration: RespirationHSchema,
+  accent_musical: AccentMusicalHSchema,
+  intention_musicale: z.string().nullable().optional(),
+});
+
+export const MontagePlanStateSchema = z.object({
+  intention_montage_fr: z.string(),
+  scenes: z.array(MontagePlanSceneStateSchema),
+  plans: z.array(MontagePlanPlanStateSchema),
+  can_undo_montage_plan: z.boolean(),
+  warnings: z.array(z.string()),
+});
+
+export const MontagePlanPatchSceneSchema = z.object({
+  scene_id: z.string().min(1),
+  transition_entree: TransitionMontageHSchema.optional(),
+  transition_scene: TransitionMontageHSchema.optional(),
+  intensite_musicale: IntensiteMusicaleHSchema.optional(),
+});
+
+export const MontagePlanPatchPlanSchema = z.object({
+  plan_id: z.string().min(1).optional(),
+  clip_code: z.string().min(1).optional(),
+  transition_montage: TransitionMontageHSchema.optional(),
+  chevauchement_sonore: ChevauchementSonoreHSchema.optional(),
+  respiration: RespirationHSchema.optional(),
+  accent_musical: AccentMusicalHSchema.optional(),
+  intention_musicale: z.string().nullable().optional(),
+});
+
+export const MontagePlanPatchSchema = z.object({
+  intention_montage_fr: z.string().optional(),
+  scenes: z.array(MontagePlanPatchSceneSchema).optional(),
+  plans: z.array(MontagePlanPatchPlanSchema).optional(),
+});
+
+export const UpdateMontagePlanResponseSchema = z.object({
+  status: z.literal("ok"),
+  episode_id: z.string().min(1),
+  montage_plan: MontagePlanStateSchema,
+  changes: z.array(MontagePlanChangeItemSchema),
+  can_undo_montage_plan: z.boolean(),
+  warnings: z.array(z.string()),
+});
+
+export const ProposeMontagePlanAiResponseSchema = z.object({
+  proposal_id: z.string().min(1),
+  summary_fr: z.string(),
+  patch: MontagePlanPatchSchema,
+  changes: z.array(MontagePlanChangeItemSchema),
+  warnings: z.array(z.string()),
+  model: z.string().nullable().optional(),
+  mock_ai: z.boolean().optional(),
+});
+
+export const UndoMontagePlanResponseSchema = z.object({
+  status: z.literal("ok"),
+  episode_id: z.string().min(1),
+  montage_plan: MontagePlanStateSchema,
+  can_undo_montage_plan: z.boolean(),
+  warnings: z.array(z.string()),
+});
+
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type MirrorSync = z.infer<typeof MirrorSyncSchema>;
 export type PreflightResponse = z.infer<typeof PreflightResponseSchema>;
@@ -2227,3 +2370,18 @@ export type PlanEntreeEnCours = z.infer<typeof PlanEntreeEnCoursSchema>;
 export type FlowAttachmentItem = z.infer<typeof FlowAttachmentItemSchema>;
 export type UsedKeyframeInput = z.infer<typeof UsedKeyframeInputSchema>;
 export type UnifiedKeyframeGenerateResponse = z.infer<typeof UnifiedKeyframeGenerateResponseSchema>;
+export type TransitionMontageH = z.infer<typeof TransitionMontageHSchema>;
+export type IntensiteMusicaleH = z.infer<typeof IntensiteMusicaleHSchema>;
+export type ChevauchementSonoreH = z.infer<typeof ChevauchementSonoreHSchema>;
+export type RespirationH = z.infer<typeof RespirationHSchema>;
+export type AccentMusicalH = z.infer<typeof AccentMusicalHSchema>;
+export type MontagePlanChangeItem = z.infer<typeof MontagePlanChangeItemSchema>;
+export type MontagePlanSceneState = z.infer<typeof MontagePlanSceneStateSchema>;
+export type MontagePlanPlanState = z.infer<typeof MontagePlanPlanStateSchema>;
+export type MontagePlanState = z.infer<typeof MontagePlanStateSchema>;
+export type MontagePlanPatchScene = z.infer<typeof MontagePlanPatchSceneSchema>;
+export type MontagePlanPatchPlan = z.infer<typeof MontagePlanPatchPlanSchema>;
+export type MontagePlanPatch = z.infer<typeof MontagePlanPatchSchema>;
+export type UpdateMontagePlanResponse = z.infer<typeof UpdateMontagePlanResponseSchema>;
+export type ProposeMontagePlanAiResponse = z.infer<typeof ProposeMontagePlanAiResponseSchema>;
+export type UndoMontagePlanResponse = z.infer<typeof UndoMontagePlanResponseSchema>;

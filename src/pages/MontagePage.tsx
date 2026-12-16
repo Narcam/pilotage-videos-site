@@ -8,6 +8,7 @@ import {
 import { AudioTracksPanel } from "../components/montage/AudioTracksPanel";
 import { ClipInspectorPanel } from "../components/montage/ClipInspectorPanel";
 import type { VideoCompareMode } from "../components/montage/ClipVideoPanel";
+import { MontageAiDirectorPanel } from "../components/montage/MontageAiDirectorPanel";
 import { MontageHeader } from "../components/montage/MontageHeader";
 import { TimelinePanel } from "../components/montage/TimelinePanel";
 import type { EpisodePlan } from "../contracts/companionSchemas";
@@ -22,6 +23,9 @@ export function MontagePage() {
     selectedProject,
     episodeDetail,
     setSettingsOpen,
+    proposeMontagePlanAiAction,
+    applyMontagePlanAiAction,
+    undoMontagePlanAction,
   } = useStudioStore();
 
   const readOnly = connectionState !== "connected_pc";
@@ -48,6 +52,7 @@ export function MontagePage() {
   const [monitorView, setMonitorView] = useState<VideoCompareMode>("after");
   const [previewedDiscarded, setPreviewedDiscarded] = useState<EpisodePlan | null>(null);
   const [audioTab, setAudioTab] = useState<"music" | "sfx">("music");
+  const [aiDirectorOpen, setAiDirectorOpen] = useState(false);
   const [scenePlaylist, setScenePlaylist] = useState<
     Array<{ planId: string; clipCode: string; sceneId: string; src: string }> | null
   >(null);
@@ -332,12 +337,24 @@ export function MontagePage() {
         }
         onToggleScenePlay={handleToggleScenePlayback}
         onSelectNextPendingLipsync={handleSelectNextPendingLipsync}
+        aiDirectorOpen={aiDirectorOpen}
+        onToggleAiDirector={() => setAiDirectorOpen((prev) => !prev)}
         onPreviewDiscarded={(plan) => setPreviewedDiscarded(plan)}
         onRestoredClip={(planId) => {
           setPreviewedDiscarded(null);
           setSelectedPlanId(planId);
         }}
       />
+
+      {!readOnly && aiDirectorOpen && (
+        <MontageAiDirectorPanel
+          canUndo={Boolean(episodeDetail.can_undo_montage_plan)}
+          readOnly={readOnly}
+          onPropose={proposeMontagePlanAiAction}
+          onApply={applyMontagePlanAiAction}
+          onUndo={undoMontagePlanAction}
+        />
+      )}
 
       <div
         data-testid="montage-workspace-grid"

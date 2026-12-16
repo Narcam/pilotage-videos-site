@@ -1,5 +1,11 @@
 import { Film } from "lucide-react";
 import type { EpisodePlan, EpisodeReferenceVariant } from "../../contracts/companionSchemas";
+import {
+  labelAccentMusicalH,
+  labelChevauchementH,
+  labelRespirationH,
+  labelTransitionH,
+} from "../../lib/montagePlanLabels";
 import { formatReadableRefLabel } from "../histoire/refFormatters";
 import { MediaAudioPreview } from "../MediaPreview";
 import { MobileClipNotesPanel } from "./MobileClipNotesPanel";
@@ -92,6 +98,26 @@ export function ReadOnlyClipDetails({
           )}
         </div>
       )}
+
+      <div className="flex flex-col gap-1.5 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3 text-xs">
+        <h3 className="font-bold text-[#F2F2F2]">Plan de montage</h3>
+        <p className="text-[#A3A3AD]">
+          <span className="font-semibold text-[#F59E0B]">Transition : </span>
+          {labelTransitionH(plan.transition_montage)}
+        </p>
+        <p className="text-[#A3A3AD]">
+          <span className="font-semibold text-[#F59E0B]">Chevauchement sonore : </span>
+          {labelChevauchementH(plan.chevauchement_sonore)}
+        </p>
+        <p className="text-[#A3A3AD]">
+          <span className="font-semibold text-[#F59E0B]">Respiration : </span>
+          {labelRespirationH(plan.respiration)}
+        </p>
+        <p className="text-[#A3A3AD]">
+          <span className="font-semibold text-[#F59E0B]">Accent musical : </span>
+          {labelAccentMusicalH(plan.accent_musical)}
+        </p>
+      </div>
 
       {(activeVariants.length > 0 || entrees.length > 0) && (
         <div className="flex flex-col gap-1.5 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3 text-xs">

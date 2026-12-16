@@ -812,6 +812,17 @@ function buildFixturePlans(): EpisodePlan[] {
       flow_extra_inspiration_ids: [],
       bruitages_sfx: isC002 ? "Ressac doux sur galets" : null,
       intention_musicale: isC002 ? "Nappe grave retenue" : null,
+      transition_montage:
+        raw.index === 1 || raw.index === 7 || raw.index === 15
+          ? "coupe_franche"
+          : raw.index === 2 || raw.index === 8
+            ? "fondu_enchaine"
+            : "coupe_franche",
+      chevauchement_sonore: "aucun",
+      respiration:
+        raw.index === 3 || raw.index === 6 ? "pause_courte" : "normale",
+      accent_musical:
+        raw.index === 20 ? "montee_emotionnelle" : "heriter_scene",
       dialogue: dialogueText,
       emotion_vocale: raw.speaker ? "Sobre et posée" : null,
       voix_off: raw.voixOff ?? null,
@@ -1036,6 +1047,8 @@ const FIXTURE_EP01_SCENES: EpisodeScene[] = [
     decor_id: "REF_DECOR_PlageGaletsNoirs",
     conditions_lumiere_fr: "Aube grise diffuse, brume côtière froide",
     description_plan_maitre_fr: "Vue d'ensemble de la plage de galets noirs sous la brume matinale.",
+    transition_entree: "coupe_franche",
+    intensite_musicale: "discrete",
     has_plan_maitre: true,
     plan_maitre_rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/PLAN_MAITRE_PlageGaletsNoirs_SC01.png",
     plan_maitre_media_url: createFixtureImageBlobUrl(
@@ -1055,6 +1068,8 @@ const FIXTURE_EP01_SCENES: EpisodeScene[] = [
     titre: "Poteau d'amarrage",
     atmosphere: "Vent salé, silhouettes dans le brouillard",
     decor_id: "REF_DECOR_RivagePoteauBrume",
+    transition_entree: "fondu_enchaine",
+    intensite_musicale: "normale",
     clip_count: 8,
     active_clip_count: 8,
     discarded_clip_count: 0,
@@ -1066,6 +1081,8 @@ const FIXTURE_EP01_SCENES: EpisodeScene[] = [
     titre: "Pente aux Isolateurs",
     atmosphere: "Montée sur le mâchefer, câble vert-de-gris",
     decor_id: "REF_DECOR_PenteIsolateurs",
+    transition_entree: "coupe_franche",
+    intensite_musicale: "crescendo",
     clip_count: 7,
     active_clip_count: 6,
     discarded_clip_count: 1,
@@ -1501,6 +1518,10 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     trial_label: null,
     ratio_image: "9:16",
     mode_generation_video: "MODE_ECONOMIE_PRO",
+    intention_montage_fr:
+      "Rythme posé et atmosphérique, coupes franches sur les dialogues et respirations appuyées face à la brume.",
+    can_undo_montage_plan: false,
+    montage_plan_warnings: [],
     can_assemble_final: false,
     missing_lipsync_plan_ids: [],
     stale_lipsync_plan_ids: FIXTURE_EP01_PLANS.filter((p) => p.stale_lipsync).map((p) => p.plan_id),
@@ -1588,6 +1609,10 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     trial_label: null,
     ratio_image: "9:16",
     mode_generation_video: "MODE_ECONOMIE_PRO",
+    intention_montage_fr:
+      "Rythme posé et atmosphérique, coupes franches sur les dialogues et respirations appuyées face à la brume.",
+    can_undo_montage_plan: false,
+    montage_plan_warnings: [],
     can_assemble_final: false,
     missing_lipsync_plan_ids: [],
     stale_lipsync_plan_ids: [],
@@ -1624,6 +1649,10 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     trial_label: null,
     ratio_image: "9:16",
     mode_generation_video: "MODE_ECONOMIE_PRO",
+    intention_montage_fr:
+      "Rythme posé et atmosphérique, coupes franches sur les dialogues et respirations appuyées face à la brume.",
+    can_undo_montage_plan: false,
+    montage_plan_warnings: [],
     can_assemble_final: false,
     missing_lipsync_plan_ids: [],
     stale_lipsync_plan_ids: [],

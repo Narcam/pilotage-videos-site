@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, CheckCircle2, Copy, Mic, Play, RotateCcw, Sparkles, Square, Volume2, X } from "lucide-react";
+import { Archive, CheckCircle2, Copy, Mic, Play, RotateCcw, Sparkles, Square, Volume2, Wand2, X } from "lucide-react";
 import { useState } from "react";
 import {
   LipsyncBatch409ErrorSchema,
@@ -29,6 +29,8 @@ interface MontageHeaderProps {
   scenePlaybackStep?: ScenePlaybackStep | null;
   onToggleScenePlay?: () => void;
   onSelectNextPendingLipsync?: () => void;
+  aiDirectorOpen?: boolean;
+  onToggleAiDirector?: () => void;
   onPreviewDiscarded: (plan: EpisodePlan) => void;
   onRestoredClip: (planId: string) => void;
 }
@@ -43,6 +45,8 @@ export function MontageHeader({
   scenePlaybackStep = null,
   onToggleScenePlay,
   onSelectNextPendingLipsync,
+  aiDirectorOpen = false,
+  onToggleAiDirector,
   onPreviewDiscarded,
   onRestoredClip,
 }: MontageHeaderProps) {
@@ -434,6 +438,22 @@ export function MontageHeader({
           <Mic className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Casting vocal</span>
         </button>
+
+        {!readOnly && onToggleAiDirector && (
+          <button
+            type="button"
+            aria-expanded={aiDirectorOpen}
+            onClick={onToggleAiDirector}
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border px-3 text-xs font-bold transition-colors md:h-9 md:min-h-0 md:min-w-0 ${
+              aiDirectorOpen
+                ? "border-[#A78BFA] bg-[#A78BFA] text-[#121212]"
+                : "border-[#A78BFA] bg-[#1B1B20] text-[#A78BFA] hover:bg-[#24242A]"
+            }`}
+          >
+            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Consigne au monteur IA</span>
+          </button>
+        )}
 
         {!readOnly && !activeBatchJob && pendingLipsyncCount > 0 && (
           <div className="flex flex-col items-start gap-1">

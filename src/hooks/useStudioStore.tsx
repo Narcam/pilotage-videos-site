@@ -44,14 +44,18 @@ import type {
   InspirationImageItem,
   Job,
   JobsListResponse,
+  MontagePlanPatch,
   MusicSegment,
   PreflightResponse,
   ProjectsResponse,
+  ProposeMontagePlanAiResponse,
   RenderFinal409Error,
   ReopenEpisodeResponse,
   SelectKeyframeVersionResponse,
   SfxLibraryResponse,
+  UndoMontagePlanResponse,
   UnifiedKeyframeGenerateResponse,
+  UpdateMontagePlanResponse,
   UsedKeyframeInput,
   ValidateDraftUniverseResponse,
   VideoSnapshot,
@@ -61,6 +65,7 @@ import type {
 import {
   addSfxToLibrary as apiAddSfxToLibrary,
   addEpisodeInspiration as apiAddEpisodeInspiration,
+  applyMontagePlanAi as apiApplyMontagePlanAi,
   cancelJob as apiCancelJob,
   cleanupEpisodeTempFiles as apiCleanupEpisodeTempFiles,
   closeEpisodeWithBible as apiCloseEpisodeWithBible,
@@ -111,7 +116,9 @@ import {
   listEpisodeInspirations as apiListEpisodeInspirations,
   listEpisodeReferenceVariants as apiListEpisodeReferenceVariants,
   listEpisodeReferences as apiListEpisodeReferences,
+  patchEpisodeMontagePlan as apiPatchEpisodeMontagePlan,
   probeCompanionHealth,
+  proposeMontagePlanAi as apiProposeMontagePlanAi,
   regenerateKeyframe as apiRegenerateKeyframe,
   regenerateVoice as apiRegenerateVoice,
   renderClipKenBurns as apiRenderClipKenBurns,
@@ -134,6 +141,7 @@ import {
   startRenderPreview as apiStartRenderPreview,
   syncBibleMirror as apiSyncBibleMirror,
   trimClipVideo as apiTrimClipVideo,
+  undoMontagePlan as apiUndoMontagePlan,
   updateClip as apiUpdateClip,
   updateDraftUniverse as apiUpdateDraftUniverse,
   updateEpisodeReference as apiUpdateEpisodeReference,
@@ -230,6 +238,11 @@ import {
   isFixtureModeEnabled,
   slugifyUniverseName,
 } from "../lib/fixtureData";
+import {
+  applyFixtureMontagePlanPatch,
+  buildFixtureMontagePlanProposal,
+  buildFixtureMontagePlanState,
+} from "../lib/montagePlanFixture";
 import {
   loadActiveSelection,
   pickFallbackProjectId,
@@ -526,6 +539,14 @@ export interface StudioStoreValue {
   closeEpisodeWithoutBibleAction: (payload?: CloseWithoutBiblePayload) => Promise<CloseWithoutBibleResponse | null>;
   cleanupTempFilesAction: (payload?: CleanupTempPayload) => Promise<CleanupTempResponse | null>;
   reopenEpisodeAction: (payload?: ReopenEpisodePayload) => Promise<ReopenEpisodeResponse | null>;
+  // Lot 4b (v1.2): Plan de Montage déclaratif H & Consigne au monteur IA
+  patchMontagePlanAction: (patch: MontagePlanPatch) => Promise<UpdateMontagePlanResponse | null>;
+  proposeMontagePlanAiAction: (instructionFr: string) => Promise<ProposeMontagePlanAiResponse | null>;
+  applyMontagePlanAiAction: (
+    patch: MontagePlanPatch,
+    proposalId?: string,
+  ) => Promise<UpdateMontagePlanResponse | null>;
+  undoMontagePlanAction: () => Promise<UndoMontagePlanResponse | null>;
 }
 
 const StudioContext = createContext<StudioStoreValue | null>(null);
@@ -696,6 +717,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [fixtureVariantsMap, setFixtureVariantsMap] = useState<
     Record<string, EpisodeReferenceVariant[]>
   >(() => ({ ...FIXTURE_EPISODE_VARIANTS }));
+  const fixtureMontagePlanUndoRef = useRef<Record<string, EpisodeDetailResponse[]>>({});
 
   const [preflight, setPreflight] = useState<PreflightResponse | null>(
     isFixture ? FIXTURE_PREFLIGHT : null,
@@ -7684,6 +7706,138 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     ],
   );
 
+  const patchMontagePlanAction = useCallback(
+    async (patch: MontagePlanPatch): Promise<UpdateMontagePlanResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const { nextDetail, response } = applyFixtureMontagePlanPatch(current, patch, true);
+        const stack = fixtureMontagePlanUndoRef.current[selectedEpisodeId] ?? [];
+        fixtureMontagePlanUndoRef.current[selectedEpisodeId] = [...stack.slice(-19), current];
+        commitFixtureDetail(selectedEpisodeId, nextDetail);
+        return response;
+      }
+      const res = await apiPatchEpisodeMontagePlan(selectedProjectId, selectedEpisodeId, patch);
+      await refreshDetailFromPc();
+      return res;
+    },
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
+  );
+
+  const proposeMontagePlanAiAction = useCallback(
+    async (instructionFr: string): Promise<ProposeMontagePlanAiResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        return buildFixtureMontagePlanProposal(current, instructionFr);
+      }
+      return apiProposeMontagePlanAi(selectedProjectId, selectedEpisodeId, {
+        instruction_fr: instructionFr,
+      });
+    },
+    [episodeDetail, fixtureDetailsMap, isFixture, selectedEpisodeId, selectedProjectId],
+  );
+
+  const applyMontagePlanAiAction = useCallback(
+    async (
+      patch: MontagePlanPatch,
+      proposalId?: string,
+    ): Promise<UpdateMontagePlanResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const { nextDetail, response } = applyFixtureMontagePlanPatch(current, patch, true);
+        const stack = fixtureMontagePlanUndoRef.current[selectedEpisodeId] ?? [];
+        fixtureMontagePlanUndoRef.current[selectedEpisodeId] = [...stack.slice(-19), current];
+        commitFixtureDetail(selectedEpisodeId, nextDetail);
+        return response;
+      }
+      const res = await apiApplyMontagePlanAi(selectedProjectId, selectedEpisodeId, {
+        ...(proposalId ? { proposal_id: proposalId } : {}),
+        patch,
+      });
+      await refreshDetailFromPc();
+      return res;
+    },
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
+  );
+
+  const undoMontagePlanAction = useCallback(async (): Promise<UndoMontagePlanResponse | null> => {
+    if (!selectedProjectId || !selectedEpisodeId) {
+      return null;
+    }
+    if (isFixture) {
+      const stack = fixtureMontagePlanUndoRef.current[selectedEpisodeId] ?? [];
+      if (stack.length === 0) {
+        throw new CompanionHttpError(
+          409,
+          "Aucune modification du plan de montage à annuler.",
+          "conflict",
+        );
+      }
+      const previous = stack[stack.length - 1]!;
+      const remaining = stack.slice(0, -1);
+      fixtureMontagePlanUndoRef.current[selectedEpisodeId] = remaining;
+      const canUndoNext = remaining.length > 0;
+      const restored: EpisodeDetailResponse = {
+        ...previous,
+        can_undo_montage_plan: canUndoNext,
+      };
+      commitFixtureDetail(selectedEpisodeId, restored);
+      return {
+        status: "ok",
+        episode_id: selectedEpisodeId,
+        montage_plan: buildFixtureMontagePlanState(
+          restored,
+          restored.montage_plan_warnings ?? [],
+          canUndoNext,
+        ),
+        can_undo_montage_plan: canUndoNext,
+        warnings: restored.montage_plan_warnings ?? [],
+      };
+    }
+    const res = await apiUndoMontagePlan(selectedProjectId, selectedEpisodeId);
+    await refreshDetailFromPc();
+    return res;
+  }, [
+    commitFixtureDetail,
+    isFixture,
+    refreshDetailFromPc,
+    selectedEpisodeId,
+    selectedProjectId,
+  ]);
+
   const projects = projectsData?.projects ?? [];
   const selectedProject =
     projects.find((p) => p.project_id === selectedProjectId) ?? null;
@@ -7810,6 +7964,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     closeEpisodeWithoutBibleAction,
     cleanupTempFilesAction,
     reopenEpisodeAction,
+    patchMontagePlanAction,
+    proposeMontagePlanAiAction,
+    applyMontagePlanAiAction,
+    undoMontagePlanAction,
   };
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;
