@@ -55,3 +55,41 @@ export function sanitizeMontageUiMessage(rawMessage: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+const FLOW_PLAN_SEGMENT_RE = /_?SC\d{2,3}_PL\d{2,3}[A-Z]?/gi;
+
+export function formatFlowSuggestedFilename(
+  suggestedFilename: string,
+  clipCode?: string | null,
+): string {
+  const cleaned = suggestedFilename
+    .replace(FLOW_PLAN_SEGMENT_RE, "")
+    .replace(/_{2,}/g, "_")
+    .replace(/_\./g, ".")
+    .replace(/^_+/, "");
+  if (cleaned && !/SC\d+_PL\w+/i.test(cleaned)) {
+    return cleaned;
+  }
+  const safeClip = clipCode?.trim() || "clip";
+  return `${safeClip}_flow.mp4`;
+}
+
+export function formatFlowInboxItemLabel(
+  filename: string,
+  suggestedClipCode?: string | null,
+): string {
+  const hadLeadingPlan = /^SC\d{2,3}_PL\d{2,3}[A-Z]?/i.test(filename.trim());
+  const cleaned = filename
+    .replace(FLOW_PLAN_SEGMENT_RE, "")
+    .replace(/_{2,}/g, "_")
+    .replace(/_\./g, ".")
+    .replace(/^_+/, "");
+  if (!cleaned) {
+    const safeClip = suggestedClipCode?.trim() || "clip";
+    return `${safeClip}_flow.mp4`;
+  }
+  if (hadLeadingPlan && suggestedClipCode?.trim()) {
+    return `${suggestedClipCode.trim()}_${cleaned}`;
+  }
+  return cleaned;
+}

@@ -707,6 +707,9 @@ export const ContractDumpSchema = z.object({
   clip_video_trim: z.lazy(() => ClipVideoTrimResponseSchema),
   image_retouch: z.lazy(() => ImageRetouchResponseSchema),
   scene_keyframes_batch: z.lazy(() => SceneKeyframesBatchContractSchema),
+  lot2a_v12: z.lazy(() => Lot2aV12ContractSchema).optional(),
+  lot3a_v12: z.lazy(() => Lot3aV12ContractSchema).optional(),
+  lot4a_v12: z.lazy(() => Lot4aV12ContractSchema).optional(),
 });
 
 export const CallCountersSchema = z.object({
@@ -2235,6 +2238,49 @@ export const UndoMontagePlanResponseSchema = z.object({
   warnings: z.array(z.string()),
 });
 
+export const Lot2aV12ContractSchema = z.object({
+  state_variants: EpisodeReferenceVariantsListResponseSchema,
+  unified_keyframe_from_scratch: UnifiedKeyframeGenerateResponseSchema,
+  unified_keyframe_retouch: UnifiedKeyframeGenerateResponseSchema,
+  active_keyframe_selected: SelectKeyframeVersionResponseSchema,
+  episode_detail: EpisodeDetailResponseSchema,
+});
+
+export const Lot3aV12ContractSchema = z.object({
+  routes: z.object({
+    update_voice_casting: z.array(z.string().min(1)),
+    generate_missing_voices: z.array(z.string().min(1)),
+  }),
+  clip_voice_fields: z.array(z.string().min(1)),
+  music_segment_fields: z.array(z.string().min(1)),
+});
+
+export const Lot4aV12ContractSchema = z.object({
+  routes: z.object({
+    update_montage_plan: z.array(z.string().min(1)),
+    ai_propose: z.array(z.string().min(1)),
+    ai_apply: z.array(z.string().min(1)),
+    undo: z.array(z.string().min(1)),
+  }),
+  constants_dec17: z.object({
+    transitions_sec: z.record(z.string(), z.number()),
+    respirations_extra_sec: z.record(z.string(), z.number()),
+    respiration_cut_margin_sec: z.number(),
+    chevauchements_sec: z.record(z.string(), z.number()),
+    intensites_musicales_db: z.record(z.string(), z.number()),
+    accents_musicaux_db: z.record(z.string(), z.number()),
+    silence_suspendu_ramp_sec: z.number(),
+  }),
+  exposed_fields: z.object({
+    episode: z.array(z.string().min(1)),
+    scene: z.array(z.string().min(1)),
+    plan: z.array(z.string().min(1)),
+  }),
+  ai_propose: ProposeMontagePlanAiResponseSchema,
+  ai_apply: UpdateMontagePlanResponseSchema,
+  undo: UndoMontagePlanResponseSchema,
+});
+
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type MirrorSync = z.infer<typeof MirrorSyncSchema>;
 export type PreflightResponse = z.infer<typeof PreflightResponseSchema>;
@@ -2385,3 +2431,6 @@ export type MontagePlanPatch = z.infer<typeof MontagePlanPatchSchema>;
 export type UpdateMontagePlanResponse = z.infer<typeof UpdateMontagePlanResponseSchema>;
 export type ProposeMontagePlanAiResponse = z.infer<typeof ProposeMontagePlanAiResponseSchema>;
 export type UndoMontagePlanResponse = z.infer<typeof UndoMontagePlanResponseSchema>;
+export type Lot2aV12Contract = z.infer<typeof Lot2aV12ContractSchema>;
+export type Lot3aV12Contract = z.infer<typeof Lot3aV12ContractSchema>;
+export type Lot4aV12Contract = z.infer<typeof Lot4aV12ContractSchema>;

@@ -6,6 +6,9 @@ import {
   ContractDumpSchema,
   EpisodeImportPreviewResponseSchema,
   EpisodeImportsListResponseSchema,
+  Lot2aV12ContractSchema,
+  Lot3aV12ContractSchema,
+  Lot4aV12ContractSchema,
   SceneKeyframesBatch409ErrorSchema,
   SceneKeyframesBatchContractSchema,
   SceneKeyframesBatchJobSchema,
@@ -204,8 +207,14 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     const liveDump: unknown = JSON.parse(stdout);
     const parsedLive = ContractDumpSchema.parse(liveDump);
 
-    expect(Object.keys(parsedLive)).toHaveLength(EXPECTED_CONTRACT_KEYS.length);
-    expect(parsedLive).toEqual(ContractDumpSchema.parse(fixtureDump));
+    expect(parsedLive.lot2a_v12).toBeDefined();
+    expect(parsedLive.lot3a_v12).toBeDefined();
+    expect(parsedLive.lot4a_v12).toBeDefined();
+
+    const parsedFixture = ContractDumpSchema.parse(fixtureDump);
+    for (const key of EXPECTED_CONTRACT_KEYS) {
+      expect(parsedLive[key]).toEqual(parsedFixture[key]);
+    }
   });
 
   it("rejects malformed episode_imports payloads via Zod schemas", () => {
@@ -307,5 +316,169 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
       skipped_reasons: {},
     });
     expect(invalid409.success).toBe(false);
+  });
+
+  it("validates lot2a_v12, lot3a_v12 and lot4a_v12 blocks in ContractDumpSchema and rejects malformed v12 payloads", () => {
+    ensureZodJitless();
+    const basePlan = fixtureDump.episode_detail.plans[0]!;
+    const v12Dump = {
+      ...fixtureDump,
+      lot2a_v12: {
+        state_variants: {
+          project_id: "chasse-brume",
+          episode_id: fixtureDump.episode_detail.episode_id,
+          variants_dir_rel_path: "02_ASSETS_VISUELS/02a_REFERENCES",
+          variants: [
+            {
+              ref_id: "REF_PERSO_Claire__Cire_mouille",
+              base_ref_id: "REF_PERSO_Claire",
+              entity_type: "personnage" as const,
+              entity_slug: "Claire",
+              character_name: "Claire",
+              label: "Claire — Ciré mouillé",
+              variant_label: "Ciré mouillé",
+              variant: "Cire mouille",
+              filename: "REF_PERSO_Claire__Cire_mouille.png",
+              rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/REF_PERSO_Claire__Cire_mouille.png",
+              media_url: "/api/media/chasse-brume/ep01/02_ASSETS_VISUELS/02a_REFERENCES/REF_PERSO_Claire__Cire_mouille.png",
+              sha256: "abc123",
+              active_version: 1,
+              total_versions: 1,
+              versions: [
+                {
+                  version: 1,
+                  filename: "v001.png",
+                  rel_path: "_versions/references/v001.png",
+                  media_url: "/api/media/chasse-brume/ep01/_versions/references/v001.png",
+                  sha256: "abc123",
+                  size_bytes: 1024,
+                  created_at: "2026-12-08T10:00:00+00:00",
+                  metadata: {},
+                },
+              ],
+            },
+          ],
+        },
+        unified_keyframe_from_scratch: {
+          generated: true,
+          mode: "from_scratch" as const,
+          count: 1,
+          project_id: "chasse-brume",
+          episode_id: fixtureDump.episode_detail.episode_id,
+          plan_id: basePlan.plan_id,
+          clip_code: basePlan.clip_code,
+          prompt_image_en: "Wide shot",
+          keyframe_rel_path: "02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01.png",
+          keyframe_media_url: "/api/media/chasse-brume/ep01/02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01.png",
+          used_inputs: [],
+          stale_rush: false,
+          version: 1,
+          sha256: "abc123",
+          versions: basePlan.versions!.keyframe!,
+        },
+        unified_keyframe_retouch: {
+          retouched: true,
+          mode: "retouch_current" as const,
+          project_id: "chasse-brume",
+          episode_id: fixtureDump.episode_detail.episode_id,
+          plan_id: basePlan.plan_id,
+          clip_code: basePlan.clip_code,
+          prompt_image_en: "Warm amber glow",
+          keyframe_rel_path: "02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01.png",
+          keyframe_media_url: "/api/media/chasse-brume/ep01/02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01.png",
+          used_inputs: [],
+          stale_rush: false,
+          version: 2,
+          sha256: "def456",
+          versions: basePlan.versions!.keyframe!,
+        },
+        active_keyframe_selected: {
+          updated: true,
+          project_id: "chasse-brume",
+          episode_id: fixtureDump.episode_detail.episode_id,
+          plan_id: basePlan.plan_id,
+          clip_code: basePlan.clip_code,
+          keyframe_rel_path: "02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01.png",
+          keyframe_media_url: "/api/media/chasse-brume/ep01/02_ASSETS_VISUELS/02b_KEYFRAMES/SC01_PL01.png",
+          stale_rush: false,
+          versions: basePlan.versions!.keyframe!,
+        },
+        episode_detail: fixtureDump.episode_detail,
+      },
+      lot3a_v12: {
+        routes: {
+          update_voice_casting: ["PATCH /api/projects/{pid}/episodes/{ep}/voice-casting"],
+          generate_missing_voices: ["POST /api/episodes/{pid}/{ep}/voices/generate-missing"],
+        },
+        clip_voice_fields: ["voice_status", "audio_badge_mode", "resolved_voice_name"],
+        music_segment_fields: ["target_duration_sec", "actual_duration_sec"],
+      },
+      lot4a_v12: {
+        routes: {
+          update_montage_plan: ["PATCH /api/projects/{pid}/episodes/{ep}/montage-plan"],
+          ai_propose: ["POST /api/projects/{pid}/episodes/{ep}/montage-plan/ai-propose"],
+          ai_apply: ["POST /api/projects/{pid}/episodes/{ep}/montage-plan/ai-apply"],
+          undo: ["POST /api/projects/{pid}/episodes/{ep}/montage-plan/undo"],
+        },
+        constants_dec17: {
+          transitions_sec: { coupe_franche: 0, fondu_enchaine: 0.6 },
+          respirations_extra_sec: { normale: 0.3, longue: 1.2 },
+          respiration_cut_margin_sec: 0.3,
+          chevauchements_sec: { aucun: 0, leger: 0.25 },
+          intensites_musicales_db: { discrete: -18, marquee: -10 },
+          accents_musicaux_db: { aucun: 0, fort: 4 },
+          silence_suspendu_ramp_sec: 0.5,
+        },
+        exposed_fields: {
+          episode: ["intention_montage_fr", "can_undo_montage_plan"],
+          scene: ["transition_entree", "intensite_musicale"],
+          plan: ["transition_montage", "respiration"],
+        },
+        ai_propose: {
+          proposal_id: "prop_fixture_0001",
+          summary_fr: "Ralentir le rythme.",
+          patch: { intention_montage_fr: "Rythme posé" },
+          changes: [],
+          warnings: [],
+          mock_ai: true,
+        },
+        ai_apply: {
+          status: "ok" as const,
+          episode_id: fixtureDump.episode_detail.episode_id,
+          montage_plan: {
+            intention_montage_fr: "Rythme posé",
+            scenes: [],
+            plans: [],
+            can_undo_montage_plan: true,
+            warnings: [],
+          },
+          changes: [],
+          can_undo_montage_plan: true,
+          warnings: [],
+        },
+        undo: {
+          status: "ok" as const,
+          episode_id: fixtureDump.episode_detail.episode_id,
+          montage_plan: {
+            intention_montage_fr: "",
+            scenes: [],
+            plans: [],
+            can_undo_montage_plan: false,
+            warnings: [],
+          },
+          can_undo_montage_plan: false,
+          warnings: [],
+        },
+      },
+    };
+
+    const parsed = ContractDumpSchema.parse(v12Dump);
+    expect(parsed.lot2a_v12?.state_variants.variants).toHaveLength(1);
+    expect(parsed.lot3a_v12?.clip_voice_fields).toContain("voice_status");
+    expect(parsed.lot4a_v12?.ai_propose.proposal_id).toBe("prop_fixture_0001");
+
+    expect(Lot2aV12ContractSchema.safeParse({ state_variants: {} }).success).toBe(false);
+    expect(Lot3aV12ContractSchema.safeParse({ routes: {} }).success).toBe(false);
+    expect(Lot4aV12ContractSchema.safeParse({ constants_dec17: {} }).success).toBe(false);
   });
 });

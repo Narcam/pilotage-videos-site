@@ -300,6 +300,7 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
 
     // Flow Card shows EN prompt with duration, quality tip (Omni Flash 1.2, 360p -> Mettre à l'échelle en 1080p) and copies on click
     expect(screen.getByText(/Carte Google Flow/i)).toBeInTheDocument();
+    expect(screen.getByText("C005_flow.mp4")).toBeInTheDocument();
     expect(screen.getByText(/Duration: 8s \(8 seconds\)/i)).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -316,7 +317,10 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
     expect(screen.getByText(/Suggéré pour ce clip/i)).toBeInTheDocument();
     expect(screen.getByText("Vidéo 1 / 1")).toBeInTheDocument();
 
-    const suggestedRow = screen.getByText("C005_SC01_PL05_flow_v2.mp4").closest("li");
+    const videoPanel = screen.getByLabelText(/Vidéo du clip et comparaison/i);
+    expect(videoPanel.textContent ?? "").not.toMatch(/SC\d+_PL\w+/);
+
+    const suggestedRow = screen.getByText("C005_flow_v2.mp4").closest("li");
     expect(suggestedRow).not.toBeNull();
     fireEvent.click(within(suggestedRow!).getByRole("button", { name: /Importer ce fichier/i }));
 
@@ -625,7 +629,7 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
 
     // 3. Switch back to Vidéo & Flow tab, import suggested Flow rush on C005 to clear stale_rush, then run batch lipsync on C005 + C012
     fireEvent.click(screen.getByRole("tab", { name: /Vidéo & Flow/i }));
-    const c005Row = screen.getByText("C005_SC01_PL05_flow_v2.mp4").closest("li");
+    const c005Row = screen.getByText("C005_flow_v2.mp4").closest("li");
     expect(c005Row).not.toBeNull();
     fireEvent.click(within(c005Row!).getByRole("button", { name: /Importer ce fichier/i }));
     await waitFor(() => {

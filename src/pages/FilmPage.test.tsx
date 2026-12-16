@@ -46,7 +46,13 @@ describe("Atelier Film final J5b (?fixture=1)", () => {
     expect(screen.getByText(/20 plans/i)).toBeInTheDocument();
     expect(screen.getByText(/3 scène\(s\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Diagnostic visuel informatif \(non bloquant\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/SC02_PL05b/)).toBeInTheDocument();
+    expect(screen.getByText(/Clip C012/)).toBeInTheDocument();
+    const initialText = container.textContent ?? "";
+    expect(initialText).not.toMatch(/SC\d+_PL\w+/);
+    expect(initialText).not.toMatch(/REF_(PERSO|DECOR|AUTRE)_/);
+    expect(screen.getByLabelText(/Marc/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Claire/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Plage Galets Noirs/i)).toBeInTheDocument();
 
     fireEvent.change(versionSelect, { target: { value: "__preview__" } });
     expect(screen.getByText("Aperçu rapide")).toBeInTheDocument();
@@ -122,8 +128,10 @@ describe("Atelier Film final J5b (?fixture=1)", () => {
   it("supports Bible closure (Issue 1 + copyable @ag-bible-keeper prompt), Option A reopen, without-Bible closure (Issue 2), and Recycle Bin cleanup (Issue 3)", async () => {
     const { container } = renderFilmFixtureApp("/film");
 
-    // Issue 1: toggle checklist item REF_DECOR_PlageGaletsNoirs & prepare lot
-    const decorCheckbox = (await screen.findByLabelText(/REF_DECOR_PlageGaletsNoirs/i)) as HTMLInputElement;
+    // Issue 1: toggle checklist item Plage Galets Noirs & prepare lot
+    const decorCheckbox = (await screen.findByLabelText(/Plage Galets Noirs/i)) as HTMLInputElement;
+    const closureSection = screen.getByLabelText(/Clôturer avec mise à jour de la Bible/i);
+    expect(closureSection.textContent ?? "").not.toMatch(/REF_(PERSO|DECOR|AUTRE)_/);
     expect(decorCheckbox.checked).toBe(false);
     fireEvent.click(decorCheckbox);
     expect(decorCheckbox.checked).toBe(true);

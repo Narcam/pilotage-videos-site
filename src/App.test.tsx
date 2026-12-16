@@ -56,9 +56,12 @@ describe("Studio Vidéo — Mode Fixture (?fixture=1)", () => {
     expect(await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Miroir Drive synchronisé/i)).toBeInTheDocument();
 
-    renderFixtureApp("/film");
+    const { container: filmContainer } = renderFixtureApp("/film");
     expect(await screen.findByText(/Diagnostic visuel informatif \(non bloquant\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/SC02_PL05b/)).toBeInTheDocument();
+    expect(screen.getByText(/Clip C012/)).toBeInTheDocument();
+    const filmText = filmContainer.textContent ?? "";
+    expect(filmText).not.toMatch(/SC\d+_PL\w+/);
+    expect(filmText).not.toMatch(/REF_(PERSO|DECOR|AUTRE)_/);
   });
 
   it("opens global SettingsDrawer, formats French job queue (10/20 cap + timestamps), and supports Drive ID validation", async () => {

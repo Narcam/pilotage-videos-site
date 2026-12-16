@@ -23,7 +23,10 @@ import {
   type KenBurnsMotion,
 } from "../../lib/companionClient";
 import { buildFixtureFlowCard } from "../../lib/fixtureData";
-import { sanitizeMontageUiMessage } from "../histoire/refFormatters";
+import {
+  formatFlowInboxItemLabel,
+  sanitizeMontageUiMessage,
+} from "../histoire/refFormatters";
 import { JobProgressCard } from "../JobProgressCard";
 import { MediaImagePreview, MediaVideoPreview } from "../MediaPreview";
 import { FlowCardPanel } from "./FlowCardPanel";
@@ -383,7 +386,7 @@ export function ClipVideoPanel({
         });
         switchCompareToBefore();
       },
-      `Vidéo « ${file.name} » importée`,
+      `Vidéo « ${formatFlowInboxItemLabel(file.name, plan.clip_code)} » importée`,
     );
   };
 
@@ -929,7 +932,7 @@ export function ClipVideoPanel({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         <span className="break-all font-semibold text-[#F2F2F2]">
-                          {item.filename}
+                          {formatFlowInboxItemLabel(item.filename, item.suggested_clip_code)}
                         </span>
                         {isSuggested && (
                           <span className="rounded-full bg-[#34D399] px-2 py-0.5 text-[10px] font-bold text-[#121212]">
@@ -955,7 +958,7 @@ export function ClipVideoPanel({
                                 });
                                 switchCompareToBefore();
                               },
-                              `Vidéo « ${item.filename} » importée`,
+                              `Vidéo « ${formatFlowInboxItemLabel(item.filename, item.suggested_clip_code)} » importée`,
                             )
                           }
                           className="inline-flex min-h-[44px] items-center gap-1 rounded bg-[#38BDF8] px-2.5 text-[11px] font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-7 md:min-h-0"

@@ -8,6 +8,7 @@ import { resolveCompanionMediaUrl } from "../../lib/companionClient";
 import { MediaVideoPreview } from "../MediaPreview";
 import {
   formatBytesFr,
+  formatDiagnosticPlanLabel,
   formatDurationFr,
   formatQcVerdictFr,
 } from "./filmFormatters";
@@ -259,7 +260,7 @@ export function FilmPlayerSection({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] px-3 py-2"
               >
                 <span className="font-bold text-[#F2F2F2]">
-                  {diag.plan_id ?? "Plan"}
+                  {formatDiagnosticPlanLabel(diag.plan_id, episodeDetail.plans)}
                 </span>
                 <span className="text-[#A3A3AD]">
                   {formatQcVerdictFr(diag.verdict)}

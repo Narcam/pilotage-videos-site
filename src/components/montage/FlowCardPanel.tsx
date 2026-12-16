@@ -6,7 +6,10 @@ import type {
   InspirationImageItem,
 } from "../../contracts/companionSchemas";
 import { resolveCompanionMediaUrl } from "../../lib/companionClient";
-import { formatReadableRefLabel } from "../histoire/refFormatters";
+import {
+  formatFlowSuggestedFilename,
+  formatReadableRefLabel,
+} from "../histoire/refFormatters";
 import { FlowExtraAttachmentsPicker } from "./FlowExtraAttachmentsPicker";
 
 interface FlowCardPanelProps {
@@ -107,7 +110,12 @@ export function FlowCardPanel({
           </p>
           <p className="break-all text-[11px] text-[#A3A3AD]">
             Nom de fichier conseillé :{" "}
-            <span className="font-semibold text-[#F2F2F2]">{flowCard.suggested_filename}</span>
+            <span className="font-semibold text-[#F2F2F2]">
+              {formatFlowSuggestedFilename(
+                flowCard.suggested_filename,
+                flowCard.clip_code || plan.clip_code,
+              )}
+            </span>
           </p>
 
           {attachments.length > 0 && (
