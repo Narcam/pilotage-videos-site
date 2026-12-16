@@ -9,6 +9,7 @@ import {
 } from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { CompanionHttpError } from "../../lib/companionClient";
+import { formatReadableRefLabel } from "../histoire/refFormatters";
 import { WaveformTrack } from "./WaveformTrack";
 
 interface TimelinePanelProps {
@@ -30,6 +31,53 @@ export function fabricationDisplayLabel(mode: EpisodePlan["niveau_fabrication"])
       return "Image animée 2D";
     default:
       return "Animation Google Flow";
+  }
+}
+
+function isPlanVoiceGenerated(plan: EpisodePlan): boolean {
+  if (plan.voice_status === "generated") {
+    return true;
+  }
+  if (plan.voice_status === "planned" || plan.voice_status === "muted") {
+    return false;
+  }
+  return plan.audio_rel_paths.length > 0 || Boolean(plan.voice_url);
+}
+
+function resolveAudioBadge(plan: EpisodePlan): {
+  label: string;
+  classes: string;
+} {
+  const mode =
+    plan.audio_badge_mode ??
+    (isPlanVoiceGenerated(plan)
+      ? plan.lipsync_required
+        ? "voice_ready"
+        : "voice_only_no_lipsync"
+      : plan.dialogues.length > 0 || Boolean(plan.dialogue?.trim()) || Boolean(plan.voix_off?.trim())
+        ? "voice_missing"
+        : "muted");
+  switch (mode) {
+    case "voice_ready":
+      return {
+        label: "Voix prête",
+        classes: "bg-[#34D399]/20 text-[#6EE7B7]",
+      };
+    case "voice_missing":
+      return {
+        label: "Voix à générer",
+        classes: "bg-[#F59E0B]/20 text-[#FCD34D]",
+      };
+    case "voice_only_no_lipsync":
+      return {
+        label: "Voix seule (sans synchro)",
+        classes: "bg-[#38BDF8]/20 text-[#7DD3FC]",
+      };
+    default:
+      return {
+        label: "Muet",
+        classes: "bg-[#24242A] text-[#A3A3AD]",
+      };
   }
 }
 
@@ -472,6 +520,33 @@ export function TimelinePanel({
                         >
                           {fabricationDisplayLabel(plan.niveau_fabrication)}
                         </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                            plan.has_keyframe
+                              ? isSelected && !isPlayingClip
+                                ? "bg-[#121212] text-[#6EE7B7]"
+                                : "bg-[#34D399]/15 text-[#6EE7B7]"
+                              : isSelected && !isPlayingClip
+                                ? "bg-[#121212] text-[#FCD34D]"
+                                : "bg-[#F59E0B]/15 text-[#FCD34D]"
+                          }`}
+                        >
+                          {plan.has_keyframe ? "Image clé prête" : "À générer"}
+                        </span>
+                        {(() => {
+                          const audioBadge = resolveAudioBadge(plan);
+                          return (
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                isSelected && !isPlayingClip
+                                  ? "bg-[#121212] text-[#F2F2F2]"
+                                  : audioBadge.classes
+                              }`}
+                            >
+                              {audioBadge.label}
+                            </span>
+                          );
+                        })()}
                         {(plan.lipsync_required || plan.niveau_fabrication === "LIPSYNC_LOCAL") && (
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
@@ -542,34 +617,51 @@ export function TimelinePanel({
             {speakingPlans.length === 0 ? (
               <span className="text-xs text-[#949494]">Aucune réplique sur les scènes filtrées.</span>
             ) : (
-              speakingPlans.map((plan) => (
-                <button
-                  key={`voice-lane-${plan.plan_id}`}
-                  type="button"
-                  onClick={() => onSelectPlan(plan.plan_id)}
-                  className={`flex min-h-[44px] min-w-[150px] shrink-0 flex-col gap-1 rounded-md border px-2.5 py-1.5 text-left ${
-                    selectedPlanId === plan.plan_id
-                      ? "border-[#34D399] bg-[#121212]"
-                      : "border-[#2C2C34] bg-[#121212] hover:border-[#34D399]/60"
-                  }`}
-                >
-                  <span className="truncate text-[11px] font-bold text-[#F2F2F2]">
-                    {plan.clip_code} · {plan.personnage || plan.dialogues[0]?.locuteur || "Voix-off"}
-                  </span>
-                  <WaveformTrack
-                    label={`Forme d'onde voix ${plan.clip_code}`}
-                    waveformQuery={
-                      plan.audio_rel_paths[0]
-                        ? { source: "episode", rel_path: plan.audio_rel_paths[0], buckets: 24 }
-                        : undefined
-                    }
-                    seed={`voice-${plan.plan_id}`}
-                    color="#34D399"
-                    height={20}
-                    buckets={24}
-                  />
-                </button>
-              ))
+              speakingPlans.map((plan) => {
+                const voiceReady = isPlanVoiceGenerated(plan);
+                return (
+                  <button
+                    key={`voice-lane-${plan.plan_id}`}
+                    type="button"
+                    onClick={() => onSelectPlan(plan.plan_id)}
+                    className={`flex min-h-[44px] min-w-[150px] shrink-0 flex-col gap-1 rounded-md border px-2.5 py-1.5 text-left ${
+                      !voiceReady
+                        ? selectedPlanId === plan.plan_id
+                          ? "border-dashed border-[#F59E0B] bg-[#17171B]"
+                          : "border-dashed border-[#7A7A7A]/70 bg-[#17171B] hover:border-[#F59E0B]/80"
+                        : selectedPlanId === plan.plan_id
+                          ? "border-[#34D399] bg-[#121212]"
+                          : "border-[#2C2C34] bg-[#121212] hover:border-[#34D399]/60"
+                    }`}
+                  >
+                    <span className="truncate text-[11px] font-bold text-[#F2F2F2]">
+                      {plan.clip_code} ·{" "}
+                      {plan.resolved_speaker_label ||
+                        formatReadableRefLabel(
+                          plan.personnage || plan.dialogues[0]?.locuteur || "NARRATEUR",
+                        )}
+                    </span>
+                    {voiceReady ? (
+                      <WaveformTrack
+                        label={`Forme d'onde voix ${plan.clip_code}`}
+                        waveformQuery={
+                          plan.audio_rel_paths[0]
+                            ? { source: "episode", rel_path: plan.audio_rel_paths[0], buckets: 24 }
+                            : undefined
+                        }
+                        seed={`voice-${plan.plan_id}`}
+                        color="#34D399"
+                        height={20}
+                        buckets={24}
+                      />
+                    ) : (
+                      <span className="flex h-[20px] items-center justify-center rounded border border-dashed border-[#7A7A7A]/60 px-2 text-[10px] font-semibold text-[#A3A3AD]">
+                        Voix à générer
+                      </span>
+                    )}
+                  </button>
+                );
+              })
             )}
           </div>
         </div>
@@ -630,9 +722,12 @@ export function TimelinePanel({
               <span className="text-xs text-[#949494]">Aucun bruitage placé sur cet épisode.</span>
             ) : (
               activeSfxItems.map((sfx) => {
+                const targetPlan = sfx.clip_id
+                  ? activePlans.find((p) => p.plan_id === sfx.clip_id || p.clip_code === sfx.clip_id)
+                  : undefined;
                 const scopeBadge =
                   sfx.scope === "clip"
-                    ? sfx.clip_id ?? "Clip"
+                    ? targetPlan?.clip_code ?? "Clip"
                     : sfx.scope === "scene"
                       ? sfx.start_scene_id
                       : `${sfx.start_scene_id} → ${sfx.end_scene_id}`;
@@ -647,6 +742,11 @@ export function TimelinePanel({
                       <span className="inline-flex items-center gap-1 font-bold text-[#F2F2F2]">
                         <Volume2 className="h-3 w-3 text-[#38BDF8]" aria-hidden="true" />
                         <span>{sfx.label}</span>
+                        {sfx.source === "auto_suggested" && (
+                          <span className="rounded bg-[#38BDF8]/20 px-1 py-0.5 text-[9px] font-bold text-[#38BDF8]">
+                            Suggéré
+                          </span>
+                        )}
                       </span>
                       <span className="rounded bg-[#24242A] px-1.5 py-0.5 text-[10px] text-[#38BDF8]">
                         {scopeBadge}

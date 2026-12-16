@@ -152,8 +152,11 @@ export function EpisodeImportTab({ onImported, onCancel }: EpisodeImportTabProps
       <div className="flex flex-col gap-1.5 rounded-lg border border-[#2C2C34] bg-[#121212] p-3">
         <label htmlFor="episode-import-manual-file" className="inline-flex items-center gap-2 text-xs font-bold text-[#F2F2F2]">
           <FileUp className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
-          <span>Ou choisir un fichier d'épisode sur cet ordinateur</span>
+          <span>Ou choisir un fichier .studio.json (v1.1) sur cet ordinateur</span>
         </label>
+        <p className="text-[11px] text-[#949494]">
+          Format attendu : <code className="text-[#38BDF8]">studio-video-episode-import v1.1</code> (les fichiers v1.0 sont refusés).
+        </p>
         <input
           id="episode-import-manual-file"
           type="file"

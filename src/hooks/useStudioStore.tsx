@@ -41,14 +41,22 @@ import type {
   FlowCardResponse,
   FlowInboxResponse,
   ImageRetouchResponse,
+  InspirationImageItem,
   Job,
   JobsListResponse,
+  MontagePlanPatch,
   MusicSegment,
   PreflightResponse,
   ProjectsResponse,
+  ProposeMontagePlanAiResponse,
   RenderFinal409Error,
   ReopenEpisodeResponse,
+  SelectKeyframeVersionResponse,
   SfxLibraryResponse,
+  UndoMontagePlanResponse,
+  UnifiedKeyframeGenerateResponse,
+  UpdateMontagePlanResponse,
+  UsedKeyframeInput,
   ValidateDraftUniverseResponse,
   VideoSnapshot,
   VoiceTestResponse,
@@ -56,6 +64,8 @@ import type {
 } from "../contracts/companionSchemas";
 import {
   addSfxToLibrary as apiAddSfxToLibrary,
+  addEpisodeInspiration as apiAddEpisodeInspiration,
+  applyMontagePlanAi as apiApplyMontagePlanAi,
   cancelJob as apiCancelJob,
   cleanupEpisodeTempFiles as apiCleanupEpisodeTempFiles,
   closeEpisodeWithBible as apiCloseEpisodeWithBible,
@@ -71,6 +81,7 @@ import {
   createScene as apiCreateScene,
   deleteClipRushVersion as apiDeleteClipRushVersion,
   deleteDraftUniverse as apiDeleteDraftUniverse,
+  deleteEpisodeInspiration as apiDeleteEpisodeInspiration,
   deleteEpisodeReference as apiDeleteEpisodeReference,
   deleteEpisodeSfx as apiDeleteEpisodeSfx,
   deleteMusicSegment as apiDeleteMusicSegment,
@@ -86,8 +97,10 @@ import {
   fetchJobs,
   fetchPreflight,
   fetchProjects,
+  generateClipKeyframeUnified as apiGenerateClipKeyframeUnified,
   generateDraftMoodboard as apiGenerateDraftMoodboard,
   generateEpisodeReference as apiGenerateEpisodeReference,
+  generateMissingVoices as apiGenerateMissingVoices,
   generateMusicTake as apiGenerateMusicTake,
   generateVoiceTest as apiGenerateVoiceTest,
   getClipFlowCard as apiGetClipFlowCard,
@@ -100,9 +113,12 @@ import {
   importEpisode as apiImportEpisode,
   KeyframeContinuityConflictError,
   listEpisodeImports as apiListEpisodeImports,
+  listEpisodeInspirations as apiListEpisodeInspirations,
   listEpisodeReferenceVariants as apiListEpisodeReferenceVariants,
   listEpisodeReferences as apiListEpisodeReferences,
+  patchEpisodeMontagePlan as apiPatchEpisodeMontagePlan,
   probeCompanionHealth,
+  proposeMontagePlanAi as apiProposeMontagePlanAi,
   regenerateKeyframe as apiRegenerateKeyframe,
   regenerateVoice as apiRegenerateVoice,
   renderClipKenBurns as apiRenderClipKenBurns,
@@ -114,6 +130,7 @@ import {
   runEpisodeLipsyncBatch as apiRunEpisodeLipsyncBatch,
   saveEpisodeStory as apiSaveEpisodeStory,
   startSceneMissingKeyframesBatch as apiStartSceneMissingKeyframesBatch,
+  selectClipActiveKeyframe as apiSelectClipActiveKeyframe,
   selectClipLipsyncVersion as apiSelectClipLipsyncVersion,
   selectClipRushVersion as apiSelectClipRushVersion,
   selectKeyframeVersion as apiSelectKeyframeVersion,
@@ -124,14 +141,17 @@ import {
   startRenderPreview as apiStartRenderPreview,
   syncBibleMirror as apiSyncBibleMirror,
   trimClipVideo as apiTrimClipVideo,
+  undoMontagePlan as apiUndoMontagePlan,
   updateClip as apiUpdateClip,
   updateDraftUniverse as apiUpdateDraftUniverse,
   updateEpisodeReference as apiUpdateEpisodeReference,
   updateEpisodeSfx as apiUpdateEpisodeSfx,
+  updateEpisodeVoiceCasting as apiUpdateEpisodeVoiceCasting,
   updateMusicSegment as apiUpdateMusicSegment,
   updateScene as apiUpdateScene,
   validateDraftUniverse as apiValidateDraftUniverse,
   type AddSfxToLibraryPayload,
+  type AddEpisodeInspirationPayload,
   type CleanupTempPayload,
   type CloseWithBiblePayload,
   type CloseWithoutBiblePayload,
@@ -144,6 +164,7 @@ import {
   type CreateMusicSegmentPayload,
   type CreateScenePayload,
   type GenerateEpisodeReferencePayload,
+  type GenerateMissingVoicesPayload,
   type GenerateVoiceTestPayload,
   type GetWaveformQuery,
   type ImportClipRushPayload,
@@ -156,9 +177,11 @@ import {
   type RunEpisodeLipsyncBatchPayload,
   type StartSceneMissingKeyframesBatchPayload,
   type TrimClipVideoPayload,
+  type UnifiedKeyframeGeneratePayload,
   type UpdateClipPayload,
   type UpdateDraftUniversePayload,
   type UpdateEpisodeSfxPayload,
+  type UpdateEpisodeVoiceCastingPayload,
   type UpdateMusicSegmentPayload,
   type UpdateScenePayload,
   type VersionSelectionInput,
@@ -193,6 +216,7 @@ import {
   computeFixtureVoiceFit,
   createCinemaPlaceholderSvg,
   createFixtureAudioDataUrl,
+  createFixtureImageBlobUrl,
   createLandscapePlaceholderSvg,
   EP01_ID,
   FIXTURE_BIBLES,
@@ -200,6 +224,7 @@ import {
   FIXTURE_DRAFT_UNIVERSES,
   FIXTURE_EPISODE_DETAILS,
   FIXTURE_EPISODE_IMPORTS,
+  FIXTURE_EPISODE_INSPIRATIONS,
   FIXTURE_EPISODE_REFERENCES,
   FIXTURE_EPISODE_STORIES,
   FIXTURE_EPISODE_VARIANTS,
@@ -213,6 +238,17 @@ import {
   isFixtureModeEnabled,
   slugifyUniverseName,
 } from "../lib/fixtureData";
+import {
+  applyFixtureMontagePlanPatch,
+  buildFixtureMontagePlanProposal,
+  buildFixtureMontagePlanState,
+} from "../lib/montagePlanFixture";
+import {
+  loadActiveSelection,
+  pickFallbackProjectId,
+  pickMostRecentEpisodeId,
+  saveActiveSelection,
+} from "../lib/activeSelectionStorage";
 
 export type AsyncViewState = "loading" | "ready" | "empty" | "error";
 
@@ -269,10 +305,14 @@ function defaultFailedJobMessageFr(action?: string): string {
       return "L'assemblage du film final a échoué.";
     case "scene_keyframes_batch":
       return "La génération des images clés de la scène a échoué sur votre poste local.";
+    case "generate_missing_voices":
+      return "La génération des voix manquantes a échoué sur votre poste local.";
     default:
       return "Une tâche de fabrication a échoué sur votre poste local.";
   }
 }
+
+const PROCESS_EXIT_CODE_REGEX = /\bProcess exited with code\s+(-?\d+)\b/gi;
 
 const SHELL_TOKEN_REGEX = /\bpower[s]hell\b/gi;
 const ANSI_CSI_REGEX = /\u001b\[[0-?]*[ -/]*[@-~]/g;
@@ -296,12 +336,14 @@ export function sanitizeJobTextForDisplay(
     .replace(ANSI_OSC_REGEX, "")
     .replace(ANSI_CSI_REGEX, "")
     .replace(ANSI_ESC_REGEX, "")
+    .replace(PROCESS_EXIT_CODE_REGEX, "")
     .replace(/["'][A-Za-z]:[\\/][^"'\r\n]+["']/g, "fichier local")
     .replace(/[A-Za-z]:[\\/][^\s"'<>|)\],;]+/g, "fichier local")
     .replace(/[A-Za-z]:[\\/]/g, "")
     .replace(SHELL_TOKEN_REGEX, "console")
     .replace(/[\u20AC\u0024]/g, "")
     .replace(/\s+/g, " ")
+    .replace(/^[\s:—–-]+|[\s:—–-]+$/g, "")
     .trim();
   return cleaned || null;
 }
@@ -311,6 +353,13 @@ export function sanitizeJobErrorForDisplay(
   action?: string,
 ): string {
   const fallback = defaultFailedJobMessageFr(action);
+  if (rawError && /\bProcess exited with code\s+2\b/i.test(rawError)) {
+    const cleanedWithoutExit = sanitizeJobTextForDisplay(rawError);
+    if (!cleanedWithoutExit || cleanedWithoutExit === "fichier local") {
+      return "Contrôle qualité bloquant avant assemblage : vérifiez que tous les rushs actifs et voix parlées sont prêts.";
+    }
+    return cleanedWithoutExit;
+  }
   return sanitizeJobTextForDisplay(rawError) ?? fallback;
 }
 
@@ -333,6 +382,7 @@ export interface StudioStoreValue {
   draftUniverse: DraftUniverse | null;
   episodeStory: EpisodeStoryResponse | null;
   episodeReferences: EpisodeReference[];
+  episodeInspirations: InspirationImageItem[];
   episodeReferenceVariants: EpisodeReferenceVariant[];
   lastVoiceTest: VoiceTestResponse | null;
   validatedDraftBanner: ValidateDraftUniverseResponse | null;
@@ -397,6 +447,8 @@ export interface StudioStoreValue {
     refId: string,
     versionIndex?: number,
   ) => Promise<DeleteEpisodeReferenceResponse>;
+  addInspiration: (payload: AddEpisodeInspirationPayload) => Promise<InspirationImageItem>;
+  deleteInspiration: (inspirationId: string) => Promise<void>;
   runVoiceTest: (input: GenerateVoiceTestPayload) => Promise<VoiceTestResponse>;
   toggleProjectArchived: (projectId: string, archived: boolean) => Promise<void>;
   triggerSyncBibleMirror: (projectId: string) => Promise<Job | null>;
@@ -419,6 +471,14 @@ export interface StudioStoreValue {
     },
   ) => Promise<void>;
   selectKeyframeVersionAction: (clipId: string, patch: { active_index?: number; active_version?: number }) => Promise<void>;
+  generateClipKeyframeUnifiedAction: (
+    clipId: string,
+    payload: UnifiedKeyframeGeneratePayload,
+  ) => Promise<UnifiedKeyframeGenerateResponse | null>;
+  selectClipActiveKeyframeAction: (
+    clipId: string,
+    versionIndex: number,
+  ) => Promise<SelectKeyframeVersionResponse | null>;
   extractKeyframeFromPreviousClipAction: (
     clipId: string,
   ) => Promise<ExtractKeyframeFromPreviousResponse | null>;
@@ -438,6 +498,8 @@ export interface StudioStoreValue {
   ) => Promise<EpisodeReferenceVariant | null>;
   regenerateVoiceAction: (clipId: string, payload?: { text_fr?: string; dialogue?: string; personnage?: string; emotion_vocale?: string }) => Promise<void>;
   selectVoiceVersionAction: (clipId: string, patch: { active_index?: number; active_version?: number }) => Promise<void>;
+  updateEpisodeVoiceCastingAction: (payload: UpdateEpisodeVoiceCastingPayload) => Promise<void>;
+  generateMissingVoicesAction: (payload?: GenerateMissingVoicesPayload) => Promise<Job | null>;
   duplicateEpisodeAction: (payload: { trial_label?: string; switchToTrial?: boolean }) => Promise<EpisodeDuplicateResponse | void>;
   loadWaveform: (query: GetWaveformQuery) => Promise<WaveformResponse>;
   addSfxToLibraryAction: (payload: AddSfxToLibraryPayload) => Promise<AddSfxToLibraryResponse>;
@@ -477,6 +539,14 @@ export interface StudioStoreValue {
   closeEpisodeWithoutBibleAction: (payload?: CloseWithoutBiblePayload) => Promise<CloseWithoutBibleResponse | null>;
   cleanupTempFilesAction: (payload?: CleanupTempPayload) => Promise<CleanupTempResponse | null>;
   reopenEpisodeAction: (payload?: ReopenEpisodePayload) => Promise<ReopenEpisodeResponse | null>;
+  // Lot 4b (v1.2): Plan de Montage déclaratif H & Consigne au monteur IA
+  patchMontagePlanAction: (patch: MontagePlanPatch) => Promise<UpdateMontagePlanResponse | null>;
+  proposeMontagePlanAiAction: (instructionFr: string) => Promise<ProposeMontagePlanAiResponse | null>;
+  applyMontagePlanAiAction: (
+    patch: MontagePlanPatch,
+    proposalId?: string,
+  ) => Promise<UpdateMontagePlanResponse | null>;
+  undoMontagePlanAction: () => Promise<UndoMontagePlanResponse | null>;
 }
 
 const StudioContext = createContext<StudioStoreValue | null>(null);
@@ -540,37 +610,81 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [asyncState, setAsyncState] = useState<AsyncViewState>(isFixture ? "ready" : "loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const initialFixtureSelection = useMemo(() => {
+    if (!isFixture) {
+      return { projectId: "", episodeId: "", isDraft: false, draftSlug: "" };
+    }
+    const saved = loadActiveSelection();
+    const savedProj = saved
+      ? FIXTURE_PROJECTS.projects.find((p) => p.project_id === saved.projectId)
+      : undefined;
+    if (savedProj) {
+      if (savedProj.is_draft) {
+        return { projectId: savedProj.project_id, episodeId: "", isDraft: true, draftSlug: savedProj.slug };
+      }
+      const eps = FIXTURE_EPISODES_BY_PROJECT[savedProj.project_id]?.episodes ?? [];
+      const savedEp = saved?.episodeId && eps.some((e) => e.episode_id === saved.episodeId)
+        ? saved.episodeId
+        : pickMostRecentEpisodeId(eps, savedProj.lock?.episode_id);
+      return { projectId: savedProj.project_id, episodeId: savedEp, isDraft: false, draftSlug: "" };
+    }
+    return { projectId: "chasse-brume", episodeId: EP01_ID, isDraft: false, draftSlug: "" };
+  }, [isFixture]);
+
   const [projectsData, setProjectsData] = useState<ProjectsResponse | null>(
     isFixture ? FIXTURE_PROJECTS : null,
   );
   const [showArchivedProjects, setShowArchivedProjects] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
-    isFixture ? "chasse-brume" : "",
+    initialFixtureSelection.projectId,
   );
   const [episodesData, setEpisodesData] = useState<EpisodesResponse | null>(
-    isFixture ? FIXTURE_EPISODES_BY_PROJECT["chasse-brume"] ?? null : null,
+    isFixture && initialFixtureSelection.projectId
+      ? FIXTURE_EPISODES_BY_PROJECT[initialFixtureSelection.projectId] ?? null
+      : null,
   );
   const [selectedEpisodeId, setSelectedEpisodeId] = useState<string>(
-    isFixture ? EP01_ID : "",
+    initialFixtureSelection.episodeId,
   );
   const [episodeDetail, setEpisodeDetail] = useState<EpisodeDetailResponse | null>(
-    isFixture ? FIXTURE_EPISODE_DETAILS[EP01_ID] ?? null : null,
+    isFixture && initialFixtureSelection.episodeId
+      ? FIXTURE_EPISODE_DETAILS[initialFixtureSelection.episodeId] ?? null
+      : null,
   );
   const [bible, setBible] = useState<BibleSummaryResponse | null>(
-    isFixture ? FIXTURE_BIBLES["chasse-brume"] ?? null : null,
+    isFixture && initialFixtureSelection.projectId
+      ? FIXTURE_BIBLES[initialFixtureSelection.projectId] ?? null
+      : null,
   );
 
   // J2b state
-  const [draftUniverse, setDraftUniverse] = useState<DraftUniverse | null>(null);
+  const [draftUniverse, setDraftUniverse] = useState<DraftUniverse | null>(
+    isFixture && initialFixtureSelection.isDraft
+      ? FIXTURE_DRAFT_UNIVERSES[initialFixtureSelection.draftSlug] ?? null
+      : null,
+  );
   const [episodeStory, setEpisodeStory] = useState<EpisodeStoryResponse | null>(
-    isFixture ? FIXTURE_EPISODE_STORIES[EP01_ID] ?? null : null,
+    isFixture && initialFixtureSelection.episodeId
+      ? FIXTURE_EPISODE_STORIES[initialFixtureSelection.episodeId] ?? null
+      : null,
   );
   const [episodeReferences, setEpisodeReferences] = useState<EpisodeReference[]>(
-    isFixture ? FIXTURE_EPISODE_REFERENCES[EP01_ID] ?? [] : [],
+    isFixture && initialFixtureSelection.episodeId
+      ? FIXTURE_EPISODE_REFERENCES[initialFixtureSelection.episodeId] ?? []
+      : [],
+  );
+  const [episodeInspirations, setEpisodeInspirations] = useState<InspirationImageItem[]>(
+    isFixture && initialFixtureSelection.episodeId
+      ? FIXTURE_EPISODE_INSPIRATIONS[initialFixtureSelection.episodeId] ?? []
+      : [],
   );
   const [episodeReferenceVariants, setEpisodeReferenceVariants] = useState<
     EpisodeReferenceVariant[]
-  >(isFixture ? FIXTURE_EPISODE_VARIANTS[EP01_ID] ?? [] : []);
+  >(
+    isFixture && initialFixtureSelection.episodeId
+      ? FIXTURE_EPISODE_VARIANTS[initialFixtureSelection.episodeId] ?? []
+      : [],
+  );
   const [lastVoiceTest, setLastVoiceTest] = useState<VoiceTestResponse | null>(null);
   const [validatedDraftBanner, setValidatedDraftBanner] =
     useState<ValidateDraftUniverseResponse | null>(null);
@@ -597,9 +711,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [fixtureRefsMap, setFixtureRefsMap] = useState<Record<string, EpisodeReference[]>>(
     () => ({ ...FIXTURE_EPISODE_REFERENCES }),
   );
+  const [fixtureInspirationsMap, setFixtureInspirationsMap] = useState<
+    Record<string, InspirationImageItem[]>
+  >(() => ({ ...FIXTURE_EPISODE_INSPIRATIONS }));
   const [fixtureVariantsMap, setFixtureVariantsMap] = useState<
     Record<string, EpisodeReferenceVariant[]>
   >(() => ({ ...FIXTURE_EPISODE_VARIANTS }));
+  const fixtureMontagePlanUndoRef = useRef<Record<string, EpisodeDetailResponse[]>>({});
 
   const [preflight, setPreflight] = useState<PreflightResponse | null>(
     isFixture ? FIXTURE_PREFLIGHT : null,
@@ -669,13 +787,18 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const loadEpisodeJ2BundleFromPc = useCallback(
     async (projectId: string, episodeId: string) => {
-      const [detail, story, refs, variantsRes, film, closure] = await Promise.all([
+      const [detail, story, refs, inspirationsRes, variantsRes, film, closure] = await Promise.all([
         fetchEpisodeDetail(projectId, episodeId),
         apiGetEpisodeStory(projectId, episodeId).catch(() => null),
         apiListEpisodeReferences(projectId, episodeId).catch(() => ({
           project_id: projectId,
           episode_id: episodeId,
           references: [],
+        })),
+        apiListEpisodeInspirations(projectId, episodeId).catch(() => ({
+          project_id: projectId,
+          episode_id: episodeId,
+          items: [],
         })),
         apiListEpisodeReferenceVariants(projectId, episodeId).catch(() => ({
           project_id: projectId,
@@ -689,6 +812,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setEpisodeDetail(detail);
       setEpisodeStory(story);
       setEpisodeReferences(refs.references);
+      setEpisodeInspirations(inspirationsRes.items);
       setEpisodeReferenceVariants(variantsRes.variants);
       setFilmState(film);
       setClosureState(closure);
@@ -724,6 +848,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodeDetail(null);
         setEpisodeStory(null);
         setEpisodeReferences([]);
+        setEpisodeInspirations([]);
         setEpisodeReferenceVariants([]);
         setFilmState(null);
         setClosureState(null);
@@ -738,8 +863,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const chosenEp =
         (preferredEpisodeId &&
           eps.episodes.find((e) => e.episode_id === preferredEpisodeId)?.episode_id) ||
-        eps.episodes[0]?.episode_id ||
-        "";
+        pickMostRecentEpisodeId(eps.episodes, targetProject?.lock?.episode_id);
       setSelectedEpisodeId(chosenEp);
       if (chosenEp) {
         await loadEpisodeJ2BundleFromPc(projectId, chosenEp);
@@ -747,6 +871,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodeDetail(null);
         setEpisodeStory(null);
         setEpisodeReferences([]);
+        setEpisodeInspirations([]);
         setEpisodeReferenceVariants([]);
         setFilmState(null);
         setClosureState(null);
@@ -783,11 +908,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
         const projRes = snapshotToProjectsResponse(snapshot);
         setProjectsData(projRes);
-        const activeProj =
-          projRes.projects.find((p) => !p.archived) ?? projRes.projects[0] ?? null;
-        const firstProj = activeProj?.project_id ?? "";
+        const saved = loadActiveSelection();
+        const savedProj = saved
+          ? projRes.projects.find((p) => p.project_id === saved.projectId)
+          : undefined;
+        const firstProj = savedProj?.project_id ?? pickFallbackProjectId(projRes.projects);
+        const activeProj = projRes.projects.find((p) => p.project_id === firstProj) ?? null;
         setSelectedProjectId(firstProj);
         setDraftUniverse(null);
+        setEpisodeInspirations([]);
         setEpisodeReferenceVariants([]);
         setLastVoiceTest(null);
         if (!firstProj) {
@@ -804,10 +933,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodesData(eps);
         const lockedEpId = activeProj?.lock?.episode_id;
         const firstEp =
-          (lockedEpId &&
-            eps?.episodes.find((ep) => ep.episode_id === lockedEpId)?.episode_id) ||
-          eps?.episodes[0]?.episode_id ||
-          "";
+          (savedProj &&
+            saved?.episodeId &&
+            eps?.episodes.find((ep) => ep.episode_id === saved.episodeId)?.episode_id) ||
+          pickMostRecentEpisodeId(eps?.episodes ?? [], lockedEpId);
         setSelectedEpisodeId(firstEp);
         setEpisodeDetail(
           firstEp ? snapshotToEpisodeDetailResponse(snapshot, firstProj, firstEp) : null,
@@ -882,16 +1011,20 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           setFlowInbox(inboxRes);
         }
 
+        const saved = loadActiveSelection();
+        const savedProj = saved
+          ? projRes.projects.find((p) => p.project_id === saved.projectId)
+          : undefined;
         const activeProject =
-          projRes.projects.find((p) => !p.archived)?.project_id ??
-          projRes.projects[0]?.project_id ??
-          "";
+          savedProj?.project_id ?? pickFallbackProjectId(projRes.projects);
+        const preferredEpisode =
+          savedProj && saved?.episodeId ? saved.episodeId : undefined;
         setSelectedProjectId(activeProject);
         if (!activeProject) {
           setAsyncState("empty");
           return;
         }
-        await loadProjectBundleFromPc(activeProject, undefined, projRes.projects);
+        await loadProjectBundleFromPc(activeProject, preferredEpisode, projRes.projects);
         setAsyncState("ready");
       } catch (err) {
         setErrorMessage(
@@ -914,6 +1047,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setAsyncState("empty");
     }
   }, [driveFolderId, loadFromDrive, loadProjectBundleFromPc]);
+
+  useEffect(() => {
+    if (asyncState === "ready" && selectedProjectId) {
+      saveActiveSelection(selectedProjectId, selectedEpisodeId);
+    }
+  }, [asyncState, selectedEpisodeId, selectedProjectId]);
 
   useEffect(() => {
     if (isFixture) {
@@ -953,6 +1092,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodeDetail(null);
         setEpisodeStory(null);
         setEpisodeReferences([]);
+        setEpisodeInspirations([]);
         setEpisodeReferenceVariants([]);
         setFilmState(null);
         setClosureState(null);
@@ -965,11 +1105,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const eps = episodesMap[projectId] ?? null;
       setEpisodesData(eps);
       setBible(biblesMap[projectId] ?? null);
-      const firstEp = eps?.episodes[0]?.episode_id ?? "";
+      const firstEp = pickMostRecentEpisodeId(eps?.episodes ?? [], proj?.lock?.episode_id);
       setSelectedEpisodeId(firstEp);
       setEpisodeDetail(firstEp ? detailsMap[firstEp] ?? null : null);
       setEpisodeStory(firstEp ? storiesMap[firstEp] ?? null : null);
       setEpisodeReferences(firstEp ? refsMap[firstEp] ?? [] : []);
+      setEpisodeInspirations(firstEp ? fixtureInspirationsMap[firstEp] ?? [] : []);
       setEpisodeReferenceVariants(firstEp ? variantsMap[firstEp] ?? [] : []);
       setFilmState(firstEp ? filmMap[firstEp] ?? null : null);
       setClosureState(firstEp ? closureMap[firstEp] ?? null : null);
@@ -1077,6 +1218,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodeDetail(fixtureDetailsMap[episodeId] ?? null);
         setEpisodeStory(fixtureStoriesMap[episodeId] ?? null);
         setEpisodeReferences(fixtureRefsMap[episodeId] ?? []);
+        setEpisodeInspirations(fixtureInspirationsMap[episodeId] ?? []);
         setEpisodeReferenceVariants(fixtureVariantsMap[episodeId] ?? []);
         setFilmState(fixtureFilmStatesMap[episodeId] ?? null);
         setClosureState(fixtureClosureStatesMap[episodeId] ?? null);
@@ -2009,7 +2151,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         let personnagesCount = 1;
         let lieuxCount = 1;
         let elementsCount = 0;
+        let inspirationsCount = 0;
         let manualTargets: EpisodeImportDraftTarget[] = [];
+        const extraWarnings: string[] = [];
 
         if (request.mode === "auto") {
           const targetName = request.rel_path || request.filename || "";
@@ -2032,16 +2176,24 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           scenesCount = match.scenes_count;
           plansCount = match.plans_count;
           manualTargets = match.manual_draft_targets;
+          for (const w of match.warnings ?? []) {
+            if (!extraWarnings.includes(w)) {
+              extraWarnings.push(w);
+            }
+          }
         } else {
           const raw = request.payload;
-          if (
-            !raw ||
-            raw.format !== "studio-video-episode-import" ||
-            raw.schema_version !== "1.0"
-          ) {
+          if (!raw || raw.format !== "studio-video-episode-import") {
             throw new CompanionHttpError(
               400,
-              "Le fichier sélectionné n'est pas un export d'épisode valide (format studio-video-episode-import v1.0 attendu).",
+              "Le fichier sélectionné n'est pas un export d'épisode valide (format studio-video-episode-import v1.1 attendu).",
+              "validation_error",
+            );
+          }
+          if (raw.schema_version !== "1.1") {
+            throw new CompanionHttpError(
+              400,
+              `Version de schéma non prise en charge (${String(raw.schema_version ?? "inconnue")}) : le format studio-video-episode-import v1.1 est requis (les exports v1.0 ne sont plus acceptés).`,
               "validation_error",
             );
           }
@@ -2081,6 +2233,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           personnagesCount = chars.length;
           lieuxCount = locs.length;
           elementsCount = elems.length;
+          const rawInspirations = Array.isArray(raw.images_inspiration)
+            ? raw.images_inspiration
+            : [];
+          inspirationsCount = rawInspirations.length;
+          if (inspirationsCount > 0) {
+            extraWarnings.push(
+              `${inspirationsCount} image(s) d'inspiration déclarée(s) dans le fichier : importez-les manuellement dans la bibliothèque d'inspiration de l'épisode si souhaité.`,
+            );
+          }
 
           const collectTargets = (
             arr: unknown[],
@@ -2144,6 +2305,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           ratioIndicatif !== projectRatio
             ? `Format indicatif du fichier (${ratioIndicatif}) différent du format verrouillé du projet (${projectRatio}) : le format ${projectRatio} est conservé.`
             : null;
+        const allWarnings = ratioWarning
+          ? [ratioWarning, ...extraWarnings.filter((w) => w !== ratioWarning)]
+          : extraWarnings;
 
         if (isDryRun) {
           return {
@@ -2158,6 +2322,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             ratio_image: projectRatio,
             ratio_indicatif: ratioIndicatif,
             ratio_warning: ratioWarning,
+            warnings: allWarnings,
             already_imported: Boolean(dupEp),
             conflict_kind: conflictKind,
             conflict_reason: conflictReason,
@@ -2169,6 +2334,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               personnages_count: personnagesCount,
               lieux_count: lieuxCount,
               elements_count: elementsCount,
+              inspirations_count: inspirationsCount,
             },
           };
         }
@@ -2452,6 +2618,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         throw new Error("Aucun épisode sélectionné.");
       }
       if (isFixture) {
+        if (input.ref_type === "DECOR" && input.sheet_mode === "turnaround_sheet") {
+          throw new CompanionHttpError(
+            400,
+            "La planche de rotation (4 vues) est réservée aux personnages et autres éléments.",
+            "invalid_sheet_mode",
+          );
+        }
         const cleanName = (input.name ?? "").trim();
         const ascii = slugifyUniverseName(cleanName || "Element")
           .split("_")
@@ -2467,6 +2640,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             (input.ref_type === "PERSO" ? "Personnage" : input.ref_type === "AUTRE" ? "Autre" : "Décor"),
           input.ref_type === "PERSO" ? "#F59E0B" : input.ref_type === "AUTRE" ? "#A78BFA" : "#38BDF8",
         );
+        const resolvedDescription =
+          input.description_fr !== undefined
+            ? input.description_fr
+            : existing?.description_fr ?? "";
+        const resolvedInspirationIds = input.inspiration_ids ?? [];
+        const resolvedExtraReferenceIds = input.extra_reference_ids ?? [];
+        const resolvedSheetMode = input.ref_type === "DECOR" ? "single" : (input.sheet_mode ?? "single");
         const verEntry = {
           version: nextVer,
           label: `Essai ${nextVer}`,
@@ -2477,7 +2657,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           created_at: new Date().toISOString(),
           metadata: {
             ref_id: refId,
-            description_fr: input.description_fr ?? "",
+            description_fr: resolvedDescription,
+            sheet_mode: resolvedSheetMode,
+            inspiration_ids: resolvedInspirationIds,
+            extra_reference_ids: resolvedExtraReferenceIds,
           },
           media_url: imgUrl,
           source: "episode" as const,
@@ -2488,9 +2671,22 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             existing?.source === "bible" ||
             existing?.versions.some((v) => v.is_bible_canonical || v.source === "bible"),
         );
+        const category =
+          input.ref_type === "PERSO"
+            ? ("personnage" as const)
+            : input.ref_type === "DECOR"
+              ? ("decor" as const)
+              : ("element" as const);
         const updatedRef: EpisodeReference = existing
           ? {
               ...existing,
+              description_fr: resolvedDescription,
+              sheet_mode: resolvedSheetMode,
+              inspiration_ids: resolvedInspirationIds,
+              extra_reference_ids: resolvedExtraReferenceIds,
+              status: "ready",
+              is_missing: false,
+              rel_path: existing.rel_path ?? `00_BRIEF_ET_LORE/references/${refId}.png`,
               media_url: imgUrl,
               source: "episode",
               has_bible_canonical: hasBibleCanonical,
@@ -2503,6 +2699,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           : {
               ref_id: refId,
               ref_type: input.ref_type,
+              nom_lisible: cleanName || refId.replace(/^REF_(PERSO|DECOR|AUTRE)_/, "").replace(/_/g, " "),
+              category,
+              description_fr: resolvedDescription,
+              sheet_mode: resolvedSheetMode,
+              inspiration_ids: resolvedInspirationIds,
+              extra_reference_ids: resolvedExtraReferenceIds,
+              status: "ready",
+              is_missing: false,
               rel_path: `00_BRIEF_ET_LORE/references/${refId}.png`,
               media_url: imgUrl,
               source: "episode",
@@ -2695,6 +2899,63 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       return res;
     },
     [fixtureRefsMap, isFixture, selectedEpisodeId, selectedProjectId],
+  );
+
+  const addInspiration = useCallback(
+    async (payload: AddEpisodeInspirationPayload): Promise<InspirationImageItem> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        throw new Error("Aucun épisode sélectionné.");
+      }
+      if (isFixture) {
+        const id = `insp_fixture_${Date.now()}`;
+        const role = (payload.role ?? "ambiance").trim() || "ambiance";
+        const noteFr = (payload.note_fr ?? "").trim();
+        const item: InspirationImageItem = {
+          id,
+          filename: payload.filename,
+          role,
+          note_fr: noteFr,
+          entity_refs: payload.entity_refs ?? [],
+          source: "upload",
+          rel_path: `00_BRIEF_ET_LORE/images_inspiration/${payload.filename}`,
+          media_url: createFixtureImageBlobUrl(
+            id,
+            payload.filename,
+            noteFr || role,
+            "#38BDF8",
+          ),
+          exists: true,
+        };
+        const nextList = [...(fixtureInspirationsMap[selectedEpisodeId] ?? []), item];
+        setFixtureInspirationsMap((prev) => ({ ...prev, [selectedEpisodeId]: nextList }));
+        setEpisodeInspirations(nextList);
+        return item;
+      }
+
+      const res = await apiAddEpisodeInspiration(selectedProjectId, selectedEpisodeId, payload);
+      setEpisodeInspirations((prev) => [...prev, res.item]);
+      return res.item;
+    },
+    [fixtureInspirationsMap, isFixture, selectedEpisodeId, selectedProjectId],
+  );
+
+  const deleteInspiration = useCallback(
+    async (inspirationId: string): Promise<void> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        throw new Error("Aucun épisode sélectionné.");
+      }
+      if (isFixture) {
+        const nextList = (fixtureInspirationsMap[selectedEpisodeId] ?? []).filter(
+          (item) => item.id !== inspirationId,
+        );
+        setFixtureInspirationsMap((prev) => ({ ...prev, [selectedEpisodeId]: nextList }));
+        setEpisodeInspirations(nextList);
+        return;
+      }
+      await apiDeleteEpisodeInspiration(selectedProjectId, selectedEpisodeId, inspirationId);
+      setEpisodeInspirations((prev) => prev.filter((item) => item.id !== inspirationId));
+    },
+    [fixtureInspirationsMap, isFixture, selectedEpisodeId, selectedProjectId],
   );
 
   const runVoiceTest = useCallback(
@@ -3162,8 +3423,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             description_fr: desc,
             personnages_presents: [],
             variantes_personnages: [],
+            variantes_etat_ids: [],
+            entrees_en_cours_de_plan: [],
             personnage: null,
             decor_id: payload.decor_id ?? null,
+            flow_extra_reference_ids: [],
+            flow_extra_inspiration_ids: [],
             dialogue: "",
             emotion_vocale: null,
             voix_off: null,
@@ -3360,8 +3625,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           description_fr: desc,
           personnages_presents: payload.personnage ? [payload.personnage] : [],
           variantes_personnages: [],
+          variantes_etat_ids: [],
+          entrees_en_cours_de_plan: [],
           personnage: payload.personnage ?? null,
           decor_id: null,
+          flow_extra_reference_ids: [],
+          flow_extra_inspiration_ids: [],
           dialogue,
           emotion_vocale: null,
           voix_off: null,
@@ -3517,6 +3786,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               payload.variantes_personnages !== undefined
                 ? payload.variantes_personnages
                 : (p.variantes_personnages ?? []),
+            flow_extra_reference_ids:
+              payload.flow_extra_reference_ids !== undefined
+                ? payload.flow_extra_reference_ids
+                : (p.flow_extra_reference_ids ?? []),
+            flow_extra_inspiration_ids:
+              payload.flow_extra_inspiration_ids !== undefined
+                ? payload.flow_extra_inspiration_ids
+                : (p.flow_extra_inspiration_ids ?? []),
             dialogue: nextDialogue,
             emotion_vocale: nextEmo,
             dialogues: nextDialogues,
@@ -3743,6 +4020,221 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
   );
 
+  const generateClipKeyframeUnifiedAction = useCallback(
+    async (
+      clipId: string,
+      payload: UnifiedKeyframeGeneratePayload,
+    ): Promise<UnifiedKeyframeGenerateResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const targetPlan = current.plans.find((p) => p.plan_id === clipId || p.clip_code === clipId);
+        if (!targetPlan) {
+          return null;
+        }
+        const requestedCount =
+          payload.mode === "retouch_current"
+            ? 1
+            : typeof payload.count === "number" && payload.count >= 1 && payload.count <= 3
+              ? Math.round(payload.count)
+              : 1;
+        const slot = targetPlan.versions?.keyframe ?? {
+          active_version: 0,
+          active_index: 0,
+          total_versions: 0,
+          versions: [],
+        };
+        const createdEntries = Array.from({ length: requestedCount }, (_, idx) => {
+          const nextVer = slot.total_versions + idx + 1;
+          const imgUrl = createFixtureImageBlobUrl(
+            `kf-${targetPlan.plan_id}-v${nextVer}`,
+            `${targetPlan.clip_code} · Prise ${nextVer}`,
+            payload.prompt_fr || targetPlan.description_visuelle,
+            nextVer % 2 === 0 ? "#38BDF8" : "#F59E0B",
+          );
+          return {
+            version: nextVer,
+            label: payload.mode === "retouch_current" ? `Retouche ${nextVer}` : `Essai ${nextVer}`,
+            filename: `v00${nextVer}_${targetPlan.plan_id}.png`,
+            rel_path: `_versions/keyframes/${targetPlan.plan_id}/v00${nextVer}.png`,
+            sha256: `fixture-kf-${targetPlan.plan_id}-${nextVer}`,
+            size_bytes: 3800,
+            created_at: new Date().toISOString(),
+            metadata: { mode: payload.mode, mock_ai: true },
+            media_url: imgUrl,
+          };
+        });
+        const lastEntry = createdEntries[createdEntries.length - 1]!;
+        const nextVersions = [...slot.versions, ...createdEntries];
+        const nextSlot = {
+          active_version: lastEntry.version,
+          active_index: nextVersions.length - 1,
+          total_versions: nextVersions.length,
+          sha256: lastEntry.sha256,
+          versions: nextVersions,
+        };
+        const nextPlans = current.plans.map((p) =>
+          p.plan_id === targetPlan.plan_id
+            ? {
+                ...p,
+                has_keyframe: true,
+                keyframe_media_url: lastEntry.media_url,
+                active_keyframe_version_id: lastEntry.version,
+                active_keyframe_index: nextSlot.active_index,
+                stale_rush: p.has_flow_rush ? true : p.stale_rush,
+                versions: {
+                  ...p.versions,
+                  keyframe: nextSlot,
+                  voice: p.versions?.voice ?? {
+                    active_version: 0,
+                    active_index: 0,
+                    total_versions: 0,
+                    versions: [],
+                  },
+                },
+              }
+            : p,
+        );
+        commitFixtureDetail(selectedEpisodeId, { ...current, plans: nextPlans });
+        const usedInputs: UsedKeyframeInput[] = [];
+        if (payload.mode === "retouch_current" && targetPlan.has_keyframe) {
+          usedInputs.push({
+            index: 1,
+            kind: "keyframe_courante",
+            id: targetPlan.clip_code,
+            label: "Image clé actuelle",
+            media_url: targetPlan.keyframe_media_url,
+          });
+        }
+        const cleanLabel = (raw: string) =>
+          raw
+            .replace(/^REF_(PERSO|DECOR|AUTRE)_/i, "")
+            .replace(/__/g, " — ")
+            .replace(/_/g, " ")
+            .trim();
+        for (const vid of payload.variant_ids ?? []) {
+          usedInputs.push({ index: usedInputs.length + 1, kind: "variante", id: vid, label: cleanLabel(vid), media_url: null });
+        }
+        for (const rid of payload.reference_ids ?? []) {
+          usedInputs.push({ index: usedInputs.length + 1, kind: "reference", id: rid, label: cleanLabel(rid), media_url: null });
+        }
+        for (const kid of payload.keyframe_clip_ids ?? []) {
+          usedInputs.push({ index: usedInputs.length + 1, kind: "keyframe_scene", id: kid, label: `Image clé ${kid}`, media_url: null });
+        }
+        for (const iid of payload.inspiration_ids ?? []) {
+          usedInputs.push({ index: usedInputs.length + 1, kind: "inspiration", id: iid, label: iid, media_url: null });
+        }
+        return {
+          generated: payload.mode === "from_scratch",
+          retouched: payload.mode === "retouch_current",
+          mode: payload.mode,
+          count: requestedCount,
+          generated_versions: createdEntries.map((e) => e.version),
+          project_id: selectedProjectId,
+          episode_id: selectedEpisodeId,
+          plan_id: targetPlan.plan_id,
+          clip_code: targetPlan.clip_code,
+          prompt_image_en: payload.prompt_image_en || payload.prompt_fr || targetPlan.description_visuelle,
+          keyframe_rel_path: targetPlan.keyframe_rel_path ?? `02_ASSETS_VISUELS/02b_KEYFRAMES/${targetPlan.plan_id}_keyframe.png`,
+          keyframe_media_url: lastEntry.media_url,
+          used_inputs: usedInputs,
+          used_inputs_count: usedInputs.length,
+          max_inputs: 8,
+          stale_rush: targetPlan.has_flow_rush,
+          version: lastEntry.version,
+          active_keyframe_version_id: lastEntry.version,
+          active_keyframe_index: nextSlot.active_index,
+          sha256: lastEntry.sha256,
+          versions: nextSlot,
+        };
+      }
+      const res = await apiGenerateClipKeyframeUnified(
+        selectedProjectId,
+        selectedEpisodeId,
+        clipId,
+        payload,
+      );
+      await refreshDetailFromPc();
+      return res;
+    },
+    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
+  );
+
+  const selectClipActiveKeyframeAction = useCallback(
+    async (clipId: string, versionIndex: number): Promise<SelectKeyframeVersionResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        let chosenResult: SelectKeyframeVersionResponse | null = null;
+        const nextPlans = current.plans.map((p) => {
+          if (p.plan_id !== clipId && p.clip_code !== clipId) {
+            return p;
+          }
+          const slot = p.versions?.keyframe;
+          if (!slot || slot.versions.length === 0) {
+            return p;
+          }
+          const idx = Math.max(0, Math.min(versionIndex, slot.versions.length - 1));
+          const chosen = slot.versions[idx]!;
+          const nextSlot = {
+            ...slot,
+            active_index: idx,
+            active_version: chosen.version,
+            sha256: chosen.sha256,
+          };
+          chosenResult = {
+            updated: true,
+            project_id: selectedProjectId,
+            episode_id: selectedEpisodeId,
+            plan_id: p.plan_id,
+            clip_code: p.clip_code,
+            keyframe_rel_path: p.keyframe_rel_path ?? `02_ASSETS_VISUELS/02b_KEYFRAMES/${p.plan_id}_keyframe.png`,
+            keyframe_media_url: chosen.media_url ?? p.keyframe_media_url ?? "",
+            active_keyframe_version_id: chosen.version,
+            active_keyframe_index: idx,
+            stale_rush: p.has_flow_rush ? true : p.stale_rush,
+            versions: nextSlot,
+          };
+          return {
+            ...p,
+            keyframe_media_url: chosen.media_url ?? p.keyframe_media_url,
+            active_keyframe_version_id: chosen.version,
+            active_keyframe_index: idx,
+            stale_rush: p.has_flow_rush ? true : p.stale_rush,
+            versions: {
+              ...p.versions,
+              keyframe: nextSlot,
+              voice: p.versions?.voice ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+            },
+          };
+        });
+        commitFixtureDetail(selectedEpisodeId, { ...current, plans: nextPlans });
+        return chosenResult;
+      }
+      const res = await apiSelectClipActiveKeyframe(selectedProjectId, selectedEpisodeId, clipId, {
+        version_index: versionIndex,
+      });
+      await refreshDetailFromPc();
+      return res;
+    },
+    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
+  );
+
   const regenerateVoiceAction = useCallback(
     async (
       clipId: string,
@@ -3800,6 +4292,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             stale_lipsync: p.lipsync_required && p.has_lipsync ? true : false,
             audio_rel_paths: p.audio_rel_paths.length > 0 ? p.audio_rel_paths : [audioRel],
             voice_url: audioUrl,
+            voice_status: "generated" as const,
+            audio_badge_mode: (p.lipsync_required ? "voice_ready" : "voice_only_no_lipsync") as
+              | "voice_ready"
+              | "voice_only_no_lipsync",
             versions: {
               ...p.versions,
               keyframe: p.versions?.keyframe ?? {
@@ -3850,6 +4346,204 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       await refreshDetailFromPc();
     },
     [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
+  );
+
+  const updateEpisodeVoiceCastingAction = useCallback(
+    async (payload: UpdateEpisodeVoiceCastingPayload): Promise<void> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return;
+        }
+        const normKey = payload.character_key.replace(/^REF_PERSO_/i, "").toLowerCase();
+        const existingCasting = current.merged_voice_casting ?? [];
+        const targetEntry = existingCasting.find((item) => {
+          const itemKey = (item.character_key ?? item.speaker).replace(/^REF_PERSO_/i, "").toLowerCase();
+          return itemKey === normKey || item.speaker === payload.character_key;
+        });
+        if (targetEntry && (targetEntry.provenance === "bible" || targetEntry.editable === false)) {
+          throw new CompanionHttpError(
+            403,
+            "La voix officielle Bible de ce personnage est en lecture seule.",
+            "forbidden",
+          );
+        }
+        const nextCasting = targetEntry
+          ? existingCasting.map((item) => {
+              const itemKey = (item.character_key ?? item.speaker).replace(/^REF_PERSO_/i, "").toLowerCase();
+              if (itemKey !== normKey && item.speaker !== payload.character_key) {
+                return item;
+              }
+              return {
+                ...item,
+                voice_name: payload.voice_name,
+                voice_id: payload.voice_name,
+                nom_voix: payload.voice_name,
+                provenance: "episode" as const,
+                editable: true,
+              };
+            })
+          : [
+              ...existingCasting,
+              {
+                character_key: payload.character_key,
+                speaker: payload.character_key,
+                label: payload.label ?? payload.character_key.replace(/^REF_PERSO_/i, ""),
+                voice_name: payload.voice_name,
+                voice_id: payload.voice_name,
+                nom_voix: payload.voice_name,
+                langue: "fr",
+                moteur: payload.moteur ?? "gemini-3.8-flash-tts",
+                provenance: "episode" as const,
+                editable: true,
+              },
+            ];
+        const nextPlans = current.plans.map((plan) => {
+          const planSpeaker = (plan.personnage ?? plan.dialogues[0]?.locuteur ?? "").replace(/^REF_PERSO_/i, "").toLowerCase();
+          if (!planSpeaker || planSpeaker !== normKey) {
+            return plan;
+          }
+          return {
+            ...plan,
+            resolved_voice_name: payload.voice_name,
+            resolved_voice_source: "episode" as const,
+          };
+        });
+        commitFixtureDetail(selectedEpisodeId, {
+          ...current,
+          merged_voice_casting: nextCasting,
+          available_voices: nextCasting,
+          plans: nextPlans,
+        });
+        return;
+      }
+      const res = await apiUpdateEpisodeVoiceCasting(selectedProjectId, selectedEpisodeId, payload);
+      setEpisodeDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              merged_voice_casting: res.merged_voice_casting,
+              available_voices: res.merged_voice_casting,
+            }
+          : prev,
+      );
+      await refreshDetailFromPc();
+    },
+    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
+  );
+
+  const generateMissingVoicesAction = useCallback(
+    async (payload: GenerateMissingVoicesPayload = {}): Promise<Job | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const generatedPlans: string[] = [];
+        const nextPlans = current.plans.map((plan) => {
+          if (plan.is_cut || plan.statut_sync.toUpperCase() === "COUPE") {
+            return plan;
+          }
+          const hasSpoken = Boolean(
+            plan.dialogue?.trim() || plan.voix_off?.trim() || plan.dialogues.length > 0,
+          );
+          const alreadyHasVoice =
+            plan.voice_status === "generated" ||
+            plan.audio_rel_paths.length > 0 ||
+            Boolean(plan.voice_url);
+          if (!hasSpoken || alreadyHasVoice) {
+            return plan;
+          }
+          generatedPlans.push(plan.plan_id);
+          const audioRel = `03_ASSETS_AUDIO/03a_VOIX_OFF/${plan.plan_id}_voix.wav`;
+          const audioUrl = `${createFixtureAudioDataUrl()}#v=1-fixture-voice-${plan.plan_id}`;
+          const nextAudioBadgeMode = plan.lipsync_required ? "voice_ready" : "voice_only_no_lipsync";
+          return {
+            ...plan,
+            voice_status: "generated" as const,
+            audio_badge_mode: nextAudioBadgeMode as "voice_ready" | "voice_only_no_lipsync",
+            audio_rel_paths: [audioRel],
+            voice_url: audioUrl,
+            can_lipsync: Boolean(plan.has_flow_rush),
+            versions: {
+              keyframe: plan.versions?.keyframe ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+              voice: {
+                active_version: 1,
+                active_index: 0,
+                total_versions: 1,
+                sha256: `fixture-voice-${plan.plan_id}`,
+                versions: [
+                  {
+                    version: 1,
+                    label: "Essai 1",
+                    filename: `v001_${plan.plan_id}.wav`,
+                    rel_path: `_versions/voix/${plan.plan_id}/v001.wav`,
+                    sha256: `fixture-voice-${plan.plan_id}`,
+                    size_bytes: 24000,
+                    created_at: new Date().toISOString(),
+                    metadata: { duration_sec: plan.duree_audio_sec ?? 2.5, mock_ai: true },
+                    media_url: audioUrl,
+                  },
+                ],
+              },
+              rush: plan.versions?.rush,
+              lipsync: plan.versions?.lipsync,
+            },
+          };
+        });
+        commitFixtureDetail(selectedEpisodeId, { ...current, plans: nextPlans });
+        const now = new Date().toISOString();
+        const job: Job = {
+          job_id: `job_fixture_voices_${Date.now()}`,
+          action: "generate_missing_voices",
+          kind: "generate_missing_voices",
+          status: "SUCCEEDED",
+          resumable: false,
+          cancellable: false,
+          exit_code: 0,
+          created_at: now,
+          started_at: now,
+          finished_at: now,
+          lines: [
+            generatedPlans.length > 0
+              ? `${generatedPlans.length} voix générée(s) avec succès.`
+              : "Aucune voix manquante à générer.",
+          ],
+          next_line: 1,
+          result: {
+            generated_count: generatedPlans.length,
+            generated_plans: generatedPlans,
+          },
+          error: null,
+          metadata: {
+            project_id: selectedProjectId,
+            episode_id: selectedEpisodeId,
+            progress_pct: 100,
+            stage_label: "Génération des voix terminée",
+          },
+        };
+        setJobsData((prev) => ({ jobs: [job, ...prev.jobs] }));
+        return job;
+      }
+      const res = await apiGenerateMissingVoices(selectedProjectId, selectedEpisodeId, payload);
+      trackedSessionJobIdsRef.current.add(res.job.job_id);
+      setJobsData((prev) => ({
+        jobs: [res.job, ...prev.jobs.filter((j) => j.job_id !== res.job.job_id)],
+      }));
+      return res.job;
+    },
+    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, selectedEpisodeId, selectedProjectId],
   );
 
   const selectVoiceVersionAction = useCallback(
@@ -6913,25 +7607,33 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         return null;
       }
       if (isFixture) {
+        const entityType = payload.entity_type ?? "personnage";
+        const prefix =
+          entityType === "lieu"
+            ? "REF_DECOR_"
+            : entityType === "element"
+              ? "REF_AUTRE_"
+              : "REF_PERSO_";
         const normalizeSlug = (raw: string): string =>
           raw
             .normalize("NFKD")
             .replace(/[\u0300-\u036f]/g, "")
-            .replace(/^REF_PERSO_/i, "")
+            .replace(/^REF_(PERSO|DECOR|AUTRE)_/i, "")
             .trim()
             .replace(/[^A-Za-z0-9_]+/g, "_")
             .replace(/_{2,}/g, "_")
             .replace(/^_+|_+$/g, "");
-        const charName = normalizeSlug(payload.character);
+        const rawTarget = payload.base_ref_id || payload.entity || payload.character || "";
+        const charName = normalizeSlug(rawTarget);
         const varSlug = normalizeSlug(payload.variant);
         if (!charName || !varSlug) {
           throw new CompanionHttpError(
             400,
-            "Indiquez un personnage et un nom de variante valides.",
+            "Indiquez une entité et un nom de variante valides.",
             "validation_error",
           );
         }
-        const refId = `REF_PERSO_${charName}__${varSlug}`;
+        const refId = `${prefix}${charName}__${varSlug}`;
         const filename = `${refId}.png`;
         const relPath = `02_ASSETS_VISUELS/02a_REFERENCES/${filename}`;
         const existingList = fixtureVariantsMap[selectedEpisodeId] ?? [];
@@ -6951,6 +7653,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           size_bytes: 14800,
           created_at: new Date().toISOString(),
           metadata: {
+            entity_type: entityType,
+            entity_slug: charName,
             character_name: charName,
             variant: varSlug,
             description_fr: payload.description_fr ?? "",
@@ -6958,10 +7662,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           },
           media_url: svgUrl,
         };
+        const baseReadable = charName.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ").trim();
+        const varReadable = varSlug.replace(/_/g, " ").trim();
         const nextVariant: EpisodeReferenceVariant = {
           ref_id: refId,
-          base_ref_id: `REF_PERSO_${charName}`,
+          base_ref_id: `${prefix}${charName}`,
+          entity_type: entityType,
+          entity_slug: charName,
           character_name: charName,
+          label: `${baseReadable} — ${varReadable}`,
+          variant_label: varReadable,
           variant: varSlug,
           filename,
           rel_path: relPath,
@@ -6996,6 +7706,138 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     ],
   );
 
+  const patchMontagePlanAction = useCallback(
+    async (patch: MontagePlanPatch): Promise<UpdateMontagePlanResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const { nextDetail, response } = applyFixtureMontagePlanPatch(current, patch, true);
+        const stack = fixtureMontagePlanUndoRef.current[selectedEpisodeId] ?? [];
+        fixtureMontagePlanUndoRef.current[selectedEpisodeId] = [...stack.slice(-19), current];
+        commitFixtureDetail(selectedEpisodeId, nextDetail);
+        return response;
+      }
+      const res = await apiPatchEpisodeMontagePlan(selectedProjectId, selectedEpisodeId, patch);
+      await refreshDetailFromPc();
+      return res;
+    },
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
+  );
+
+  const proposeMontagePlanAiAction = useCallback(
+    async (instructionFr: string): Promise<ProposeMontagePlanAiResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        return buildFixtureMontagePlanProposal(current, instructionFr);
+      }
+      return apiProposeMontagePlanAi(selectedProjectId, selectedEpisodeId, {
+        instruction_fr: instructionFr,
+      });
+    },
+    [episodeDetail, fixtureDetailsMap, isFixture, selectedEpisodeId, selectedProjectId],
+  );
+
+  const applyMontagePlanAiAction = useCallback(
+    async (
+      patch: MontagePlanPatch,
+      proposalId?: string,
+    ): Promise<UpdateMontagePlanResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const { nextDetail, response } = applyFixtureMontagePlanPatch(current, patch, true);
+        const stack = fixtureMontagePlanUndoRef.current[selectedEpisodeId] ?? [];
+        fixtureMontagePlanUndoRef.current[selectedEpisodeId] = [...stack.slice(-19), current];
+        commitFixtureDetail(selectedEpisodeId, nextDetail);
+        return response;
+      }
+      const res = await apiApplyMontagePlanAi(selectedProjectId, selectedEpisodeId, {
+        ...(proposalId ? { proposal_id: proposalId } : {}),
+        patch,
+      });
+      await refreshDetailFromPc();
+      return res;
+    },
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
+  );
+
+  const undoMontagePlanAction = useCallback(async (): Promise<UndoMontagePlanResponse | null> => {
+    if (!selectedProjectId || !selectedEpisodeId) {
+      return null;
+    }
+    if (isFixture) {
+      const stack = fixtureMontagePlanUndoRef.current[selectedEpisodeId] ?? [];
+      if (stack.length === 0) {
+        throw new CompanionHttpError(
+          409,
+          "Aucune modification du plan de montage à annuler.",
+          "conflict",
+        );
+      }
+      const previous = stack[stack.length - 1]!;
+      const remaining = stack.slice(0, -1);
+      fixtureMontagePlanUndoRef.current[selectedEpisodeId] = remaining;
+      const canUndoNext = remaining.length > 0;
+      const restored: EpisodeDetailResponse = {
+        ...previous,
+        can_undo_montage_plan: canUndoNext,
+      };
+      commitFixtureDetail(selectedEpisodeId, restored);
+      return {
+        status: "ok",
+        episode_id: selectedEpisodeId,
+        montage_plan: buildFixtureMontagePlanState(
+          restored,
+          restored.montage_plan_warnings ?? [],
+          canUndoNext,
+        ),
+        can_undo_montage_plan: canUndoNext,
+        warnings: restored.montage_plan_warnings ?? [],
+      };
+    }
+    const res = await apiUndoMontagePlan(selectedProjectId, selectedEpisodeId);
+    await refreshDetailFromPc();
+    return res;
+  }, [
+    commitFixtureDetail,
+    isFixture,
+    refreshDetailFromPc,
+    selectedEpisodeId,
+    selectedProjectId,
+  ]);
+
   const projects = projectsData?.projects ?? [];
   const selectedProject =
     projects.find((p) => p.project_id === selectedProjectId) ?? null;
@@ -7020,6 +7862,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     draftUniverse,
     episodeStory,
     episodeReferences,
+    episodeInspirations,
     episodeReferenceVariants,
     lastVoiceTest,
     validatedDraftBanner,
@@ -7061,6 +7904,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     generateReference,
     updateReference,
     deleteReference,
+    addInspiration,
+    deleteInspiration,
     runVoiceTest,
     toggleProjectArchived,
     triggerSyncBibleMirror,
@@ -7074,6 +7919,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     restoreClipAction,
     regenerateKeyframeAction,
     selectKeyframeVersionAction,
+    generateClipKeyframeUnifiedAction,
+    selectClipActiveKeyframeAction,
     extractKeyframeFromPreviousClipAction,
     trimClipVideoAction,
     retouchClipKeyframeAction,
@@ -7081,6 +7928,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     createEpisodeReferenceVariantAction,
     regenerateVoiceAction,
     selectVoiceVersionAction,
+    updateEpisodeVoiceCastingAction,
+    generateMissingVoicesAction,
     duplicateEpisodeAction,
     loadWaveform,
     addSfxToLibraryAction,
@@ -7115,6 +7964,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     closeEpisodeWithoutBibleAction,
     cleanupTempFilesAction,
     reopenEpisodeAction,
+    patchMontagePlanAction,
+    proposeMontagePlanAiAction,
+    applyMontagePlanAiAction,
+    undoMontagePlanAction,
   };
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;

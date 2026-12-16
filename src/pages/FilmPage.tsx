@@ -104,7 +104,10 @@ export function FilmPage() {
                 jobs={jobs}
                 isFixture={isFixture}
                 localMediaMissing={episodeDetail.local_media_missing}
+                intentionMontageFr={episodeDetail.intention_montage_fr}
+                montagePlanWarnings={episodeDetail.montage_plan_warnings}
                 lastRenderBlockedError={lastRenderBlockedError}
+                lastFailedJobAlert={lastFailedJobAlert}
                 onStartPreview={() => startRenderPreviewAction()}
                 onStartFinal={() => startRenderFinalAction()}
                 onCancelJob={cancelActiveJob}

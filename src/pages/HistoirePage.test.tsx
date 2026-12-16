@@ -39,7 +39,7 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     // Check "Relier un univers existant" tab explanation & existing project
     fireEvent.click(screen.getByRole("button", { name: /Relier un univers existant/i }));
     expect(screen.getByText(/Relier une Bible déjà construite sans rien ressaisir/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Ouvrir cet univers/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Ouvrir cet univers/i }).length).toBeGreaterThanOrEqual(1);
 
     // Switch back to "Créer un nouvel univers" and submit
     fireEvent.click(screen.getByRole("button", { name: /Créer un nouvel univers/i }));
@@ -172,12 +172,12 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Import depuis l'Atelier/i)).not.toBeInTheDocument();
 
-    // Reference cards: Bible badge on REF_PERSO_Marc, Essai 1 / 1 (never 0 / 0) on REF_DECOR_PlageGaletsNoirs & direct validation
-    const marcCard = screen.getByText("REF_PERSO_Marc").closest("article");
+    // Reference cards: Bible badge on Marc, Essai 1 / 1 (never 0 / 0) on Plage Galets Noirs & direct validation
+    const marcCard = container.querySelector('article[data-ref-id="REF_PERSO_Marc"]') as HTMLElement | null;
     expect(marcCard).not.toBeNull();
     expect(within(marcCard!).getByText("Validée dans la Bible")).toBeInTheDocument();
 
-    const plageCard = screen.getByText("REF_DECOR_PlageGaletsNoirs").closest("article");
+    const plageCard = container.querySelector('article[data-ref-id="REF_DECOR_PlageGaletsNoirs"]') as HTMLElement | null;
     expect(plageCard).not.toBeNull();
     expect(within(plageCard!).getByText("Essai 1 / 1")).toBeInTheDocument();
     expect(screen.queryByText("Essai 0 / 0")).not.toBeInTheDocument();
@@ -190,14 +190,19 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
       ).toBeInTheDocument();
     });
 
-    // Generate & validate a REF_PERSO_ reference
+    // Generate & validate a PERSO reference
     fireEvent.change(screen.getByLabelText(/^Nom$/i), { target: { value: "Gardien du Phare" } });
     fireEvent.change(screen.getByLabelText(/Description visuelle \(en français\)/i), {
       target: { value: "Ciré sombre et lanterne en laiton" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Générer une référence/i }));
+    const topGenBtn = screen
+      .getAllByRole("button", { name: /Générer une référence/i })
+      .find((b) => b.closest("form"))!;
+    fireEvent.click(topGenBtn);
     await waitFor(() => {
-      expect(screen.getByText("REF_PERSO_Gardien_Du_Phare")).toBeInTheDocument();
+      expect(
+        container.querySelector('article[data-ref-id="REF_PERSO_Gardien_Du_Phare"]'),
+      ).not.toBeNull();
     });
 
     const validateButtons = screen.getAllByRole("button", {
@@ -377,10 +382,17 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     fireEvent.change(screen.getByLabelText(/Description visuelle \(en français\)/i), {
       target: { value: "Lanterne ancienne en laiton" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Générer une référence/i }));
+    const topGenBtn = screen
+      .getAllByRole("button", { name: /Générer une référence/i })
+      .find((b) => b.closest("form"))!;
+    fireEvent.click(topGenBtn);
 
-    const refLabel = await screen.findByText("REF_AUTRE_Lanterne_De_Laiton");
-    const card = refLabel.closest("article");
+    await waitFor(() => {
+      expect(
+        container.querySelector('article[data-ref-id="REF_AUTRE_Lanterne_De_Laiton"]'),
+      ).not.toBeNull();
+    });
+    const card = container.querySelector('article[data-ref-id="REF_AUTRE_Lanterne_De_Laiton"]') as HTMLElement | null;
     expect(card).not.toBeNull();
     expect(within(card!).getByText("AUTRE")).toBeInTheDocument();
     expect(within(card!).getByText("Essai 1 / 1")).toBeInTheDocument();

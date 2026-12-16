@@ -157,9 +157,9 @@ describe("Sous-lot 3b — Lot 2 (REX-PV-26 & REX-PV-27)", () => {
     renderHistoireApp("/histoire");
     await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
 
-    // 1. Open from EpisodeReferencesPanel card with 2 trials (REF_AUTRE_CarnetMarine)
+    // 1. Open from EpisodeReferencesPanel card with 2 trials (Carnet Marine)
     const zoomBtn = await screen.findByRole("button", {
-      name: /Agrandir l'image de CarnetMarine/i,
+      name: /Agrandir l'image de Carnet Marine/i,
     });
     fireEvent.click(zoomBtn);
 
@@ -207,15 +207,15 @@ describe("Sous-lot 3b — Lot 2 (REX-PV-26 & REX-PV-27)", () => {
   });
 
   it("REX-PV-27 Suppression: supprime un essai puis la référence complète après confirmation, et appelle DELETE côté client Compagnon", async () => {
-    renderHistoireApp("/histoire");
+    const { container } = renderHistoireApp("/histoire");
     await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
 
-    const carnetCard = (await screen.findByText("REF_AUTRE_CarnetMarine")).closest("article");
+    const carnetCard = container.querySelector('article[data-ref-id="REF_AUTRE_CarnetMarine"]') as HTMLElement | null;
     expect(carnetCard).not.toBeNull();
     expect(within(carnetCard!).getByText("Essai 2 / 2")).toBeInTheDocument();
 
     // Step 1: delete only the active trial
-    fireEvent.click(within(carnetCard!).getByRole("button", { name: /Supprimer CarnetMarine/i }));
+    fireEvent.click(within(carnetCard!).getByRole("button", { name: /Supprimer Carnet Marine/i }));
     const confirmDialog = await screen.findByRole("dialog");
     expect(within(confirmDialog).getByText(/Corbeille Windows/i)).toBeInTheDocument();
     fireEvent.click(within(confirmDialog).getByRole("button", { name: /Supprimer cet essai/i }));
@@ -225,14 +225,14 @@ describe("Sous-lot 3b — Lot 2 (REX-PV-26 & REX-PV-27)", () => {
     });
 
     // Step 2: delete the whole reference
-    fireEvent.click(within(carnetCard!).getByRole("button", { name: /Supprimer CarnetMarine/i }));
+    fireEvent.click(within(carnetCard!).getByRole("button", { name: /Supprimer Carnet Marine/i }));
     const confirmAllDialog = await screen.findByRole("dialog");
     fireEvent.click(
       within(confirmAllDialog).getByRole("button", { name: /Déplacer dans la Corbeille/i }),
     );
 
     await waitFor(() => {
-      expect(screen.queryByText("REF_AUTRE_CarnetMarine")).not.toBeInTheDocument();
+      expect(container.querySelector('article[data-ref-id="REF_AUTRE_CarnetMarine"]')).toBeNull();
     });
 
     // Companion client DELETE contract call
@@ -263,11 +263,11 @@ describe("Sous-lot 3b — Lot 2 (REX-PV-26 & REX-PV-27)", () => {
   });
 
   it("Test négatif [SPEC-06]: bouton Supprimer strictement absent sur les références canoniques Bible (source === bible)", async () => {
-    renderHistoireApp("/histoire");
+    const { container } = renderHistoireApp("/histoire");
     await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
 
-    const marcCard = (await screen.findByText("REF_PERSO_Marc")).closest("article");
-    const isoCard = (await screen.findByText("REF_AUTRE_IsolateurPorcelaine")).closest("article");
+    const marcCard = container.querySelector('article[data-ref-id="REF_PERSO_Marc"]') as HTMLElement | null;
+    const isoCard = container.querySelector('article[data-ref-id="REF_AUTRE_IsolateurPorcelaine"]') as HTMLElement | null;
     expect(marcCard).not.toBeNull();
     expect(isoCard).not.toBeNull();
 
@@ -304,7 +304,7 @@ describe("Sous-lot 3b — Lot 2 (REX-PV-26 & REX-PV-27)", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Agrandir l'image de IsolateurPorcelaine/i }),
+      screen.getByRole("button", { name: /Agrandir l'image de Isolateur Porcelaine/i }),
     );
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();

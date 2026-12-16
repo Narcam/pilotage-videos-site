@@ -88,3 +88,25 @@ export function formatLockStatusFr(status: string | null | undefined): string {
   }
   return "Verrou libre";
 }
+
+export function formatDiagnosticPlanLabel(
+  planId: string | null | undefined,
+  plans: ReadonlyArray<{ plan_id: string; clip_code?: string | null }>,
+): string {
+  const trimmed = planId?.trim() ?? "";
+  if (!trimmed) {
+    return "Plan du montage";
+  }
+  const matched = plans.find((p) => p.plan_id === trimmed);
+  if (matched?.clip_code?.trim()) {
+    return `Clip ${matched.clip_code.trim()}`;
+  }
+  const planMatch = trimmed.match(/^SC\d{2,3}_PL0*(\d+[A-Za-z]?)$/i);
+  if (planMatch?.[1]) {
+    return `Plan ${planMatch[1]}`;
+  }
+  if (/SC\d+_PL\w+/i.test(trimmed)) {
+    return "Plan du montage";
+  }
+  return trimmed;
+}

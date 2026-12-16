@@ -13,8 +13,10 @@ import type {
   EpisodeSfxItem,
   EpisodeStoryResponse,
   FilmStateResponse,
+  FlowAttachmentItem,
   FlowCardResponse,
   FlowInboxResponse,
+  InspirationImageItem,
   JobsListResponse,
   MusicSegment,
   PreflightResponse,
@@ -27,6 +29,7 @@ import { computeVideoReadiness } from "./driveAdapters";
 
 export const EP01_ID = "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs";
 export const EP02_ID = "2026-12-02_Le_Chasse_Brume_Ep02_Pente_Isolateurs";
+export const EP_NO_BIBLE_ID = "2026-12-12_Les_Brumes_Sans_Bible_Ep01_Jetee_Nord";
 
 export function isFixtureModeEnabled(): boolean {
   if (import.meta.env.VITE_FIXTURE_MODE === "true") {
@@ -41,6 +44,39 @@ export function isFixtureModeEnabled(): boolean {
   }
   const hashQuery = window.location.hash.split("?")[1] ?? "";
   return new URLSearchParams(hashQuery).get("fixture") === "1";
+}
+
+const cachedFixtureImageBlobUrls = new Map<string, string>();
+
+export function createFixtureImageBlobUrl(
+  cacheKey: string,
+  title: string,
+  subtitle: string,
+  accent = "#F59E0B",
+): string {
+  const existing = cachedFixtureImageBlobUrls.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+  const safeTitle = title.replace(/[<>&"']/g, "");
+  const safeSub = subtitle.replace(/[<>&"']/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" width="360" height="640"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#141B24"/><stop offset="55%" stop-color="#263342"/><stop offset="100%" stop-color="#0B0B0D"/></linearGradient></defs><rect width="360" height="640" fill="url(#gb)"/><circle cx="180" cy="240" r="76" fill="none" stroke="${accent}" stroke-width="2" opacity="0.55"/><rect x="28" y="480" width="304" height="106" rx="10" fill="#121212" fill-opacity="0.82" stroke="#2C2C34"/><text x="180" y="522" text-anchor="middle" fill="#F2F2F2" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">${safeTitle}</text><text x="180" y="552" text-anchor="middle" fill="#A3A3AD" font-family="Segoe UI, Arial, sans-serif" font-size="12">${safeSub}</text></svg>`;
+  if (
+    typeof URL !== "undefined" &&
+    typeof URL.createObjectURL === "function" &&
+    typeof Blob !== "undefined"
+  ) {
+    try {
+      const blobUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      cachedFixtureImageBlobUrls.set(cacheKey, blobUrl);
+      return blobUrl;
+    } catch {
+      // Fallback below
+    }
+  }
+  const fallback = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  cachedFixtureImageBlobUrls.set(cacheKey, fallback);
+  return fallback;
 }
 
 export function createCinemaPlaceholderSvg(title: string, subtitle: string, accent = "#F59E0B"): string {
@@ -91,6 +127,7 @@ interface RawFixturePlan {
   stale?: boolean;
   staleLipsync?: boolean;
   multiVideoVersions?: boolean;
+  voiceMissing?: boolean;
 }
 
 const RAW_EP01_PLANS: RawFixturePlan[] = [
@@ -483,6 +520,7 @@ const RAW_EP01_PLANS: RawFixturePlan[] = [
     desc: "Les six naufragés gravissent ensemble la file d'isolateurs vers la brume grise.",
     voixOff: "Ils quittèrent la grève sans se retourner, guidés par l'acier froid vers l'inconnu.",
     rushName: "C021_Three_figures_walking_up_slope_36e338b0.mp4",
+    voiceMissing: true,
   },
 ];
 
@@ -628,14 +666,37 @@ function buildFixturePlans(): EpisodePlan[] {
     const rushRel = raw.rushName ? `05_VIDEOS_GENEREES/${raw.rushName}` : null;
     const lipsyncRel = raw.hasLipsync ? `05b_LIPSYNC_PRETS/${clipCode}_${raw.planId}_lipsync.mp4` : null;
     const voiceRel =
-      raw.speaker && raw.dialogue
-        ? `03_ASSETS_AUDIO/03a_VOIX_OFF/${raw.planId}_dlg01_${raw.speaker}.wav`
-        : raw.voixOff
-          ? `03_ASSETS_AUDIO/03a_VOIX_OFF/${raw.planId}_voix.wav`
-          : null;
+      raw.voiceMissing
+        ? null
+        : raw.speaker && raw.dialogue
+          ? `03_ASSETS_AUDIO/03a_VOIX_OFF/${raw.planId}_dlg01_${raw.speaker}.wav`
+          : raw.voixOff
+            ? `03_ASSETS_AUDIO/03a_VOIX_OFF/${raw.planId}_voix.wav`
+            : null;
     const kfUrl = isCut
       ? null
       : createCinemaPlaceholderSvg(`${clipCode} · ${raw.planId}`, raw.sceneId, "#F59E0B");
+    const kfUrlAlt = isCut
+      ? null
+      : createCinemaPlaceholderSvg(`${clipCode} · Prise 1`, raw.sceneId, "#38BDF8");
+    const hasTwoKeyframes = !isCut && raw.index === 1;
+    const isC002 = raw.index === 2;
+    const hasVoice = Boolean(voiceRel);
+    const hasRush = Boolean(rushRel);
+    const canLipsync = !isCut && hasRush && hasVoice;
+    const lipsyncDisabledReason = isCut
+      ? "Ce clip est écarté du montage."
+      : !hasRush
+        ? "Rush vidéo manquant : importez ou générez d'abord la vidéo de ce clip avant de lancer la synchro labiale."
+        : !hasVoice
+          ? "Voix manquante : générez d'abord la piste vocale de ce clip avant de lancer la synchro labiale."
+          : null;
+    const canExtractLastFrame = !isCut && raw.index > 1;
+    const lastFrameDisabledReason = isCut
+      ? "Ce clip est écarté du montage."
+      : raw.index === 1
+        ? "Aucun clip actif précédent dans le montage pour reprendre une image."
+        : null;
     const dialogueText = raw.dialogue ?? raw.voixOff ?? "";
     const dialogues =
       raw.speaker && raw.dialogue
@@ -665,6 +726,38 @@ function buildFixturePlans(): EpisodePlan[] {
     const initialVoiceUrl = voiceRel
       ? `${createFixtureAudioDataUrl()}#v=1-fixture-voice-${raw.planId}`
       : null;
+    const hasSpokenText = Boolean(raw.dialogue?.trim() || raw.voixOff?.trim());
+    const voiceStatus = voiceRel
+      ? ("generated" as const)
+      : hasSpokenText
+        ? ("planned" as const)
+        : ("muted" as const);
+    const lipsyncRequired = Boolean((raw.hasLipsync || raw.niveau === "LIPSYNC_LOCAL") && !isCut);
+    const audioBadgeMode =
+      voiceStatus === "muted"
+        ? ("muted" as const)
+        : voiceStatus === "planned"
+          ? ("voice_missing" as const)
+          : lipsyncRequired
+            ? ("voice_ready" as const)
+            : ("voice_only_no_lipsync" as const);
+    const speakerName = raw.speaker ?? (raw.voixOff ? "Narrateur" : null);
+    const resolvedVoiceInfo: { name: string | null; source: "bible" | "episode" | "fallback" } =
+      speakerName === "Claire"
+        ? { name: "Aoede", source: "bible" }
+        : speakerName === "Marc"
+          ? { name: "Charon", source: "bible" }
+          : speakerName === "Hélène"
+            ? { name: "Kore", source: "bible" }
+            : speakerName === "Catherine"
+              ? { name: "Leda", source: "bible" }
+              : speakerName === "Étienne"
+                ? { name: "Fenrir", source: "bible" }
+                : speakerName === "Thomas"
+                  ? { name: "Charon", source: "fallback" }
+                  : speakerName === "Narrateur"
+                    ? { name: "Charon", source: "bible" }
+                    : { name: null, source: "fallback" };
 
     return {
       index_1based: raw.index,
@@ -686,14 +779,50 @@ function buildFixturePlans(): EpisodePlan[] {
       duree_audio_reelle_sec: raw.audioDur,
       duree_audio_sec: raw.audioDur ?? 0,
       palier_flow_sec: raw.palier,
+      camera: isC002 ? "Plan moyen fixe" : null,
       description_visuelle: raw.desc,
       description_fr: raw.desc,
       prompt_image_en: null,
       prompt_video_en: null,
       personnages_presents: raw.speaker ? [raw.speaker] : [],
       variantes_personnages: [],
+      variantes_etat_ids: [],
+      entrees_en_cours_de_plan: isC002
+        ? [
+            {
+              entite_type: "personnage",
+              entite_id: "claire",
+              ref_id: "REF_PERSO_Claire",
+              label: "Claire",
+              description_entree_fr: "Claire apparaît sur le côté gauche dans la brume.",
+              media_url: createFixtureImageBlobUrl(
+                "entree-claire-c002",
+                "Claire",
+                "Entrée en cours de plan",
+                "#34D399",
+              ),
+            },
+          ]
+        : [],
+      raccord_plan_precedent: isC002 ? "continuer_derniere_image" : "coupe_franche",
+      visage_locuteur_degage: raw.cadrage === "FACE_CAM_LIPSYNC" ? true : null,
       personnage: raw.speaker ?? null,
       decor_id: null,
+      flow_extra_reference_ids: [],
+      flow_extra_inspiration_ids: [],
+      bruitages_sfx: isC002 ? "Ressac doux sur galets" : null,
+      intention_musicale: isC002 ? "Nappe grave retenue" : null,
+      transition_montage:
+        raw.index === 1 || raw.index === 7 || raw.index === 15
+          ? "coupe_franche"
+          : raw.index === 2 || raw.index === 8
+            ? "fondu_enchaine"
+            : "coupe_franche",
+      chevauchement_sonore: "aucun",
+      respiration:
+        raw.index === 3 || raw.index === 6 ? "pause_courte" : "normale",
+      accent_musical:
+        raw.index === 20 ? "montee_emotionnelle" : "heriter_scene",
       dialogue: dialogueText,
       emotion_vocale: raw.speaker ? "Sobre et posée" : null,
       voix_off: raw.voixOff ?? null,
@@ -702,6 +831,12 @@ function buildFixturePlans(): EpisodePlan[] {
       has_keyframe: !isCut,
       keyframe_rel_path: isCut ? null : keyframeRel,
       keyframe_media_url: kfUrl,
+      active_keyframe_version_id: hasTwoKeyframes ? 2 : !isCut ? 1 : null,
+      active_keyframe_index: hasTwoKeyframes ? 1 : 0,
+      can_lipsync: canLipsync,
+      lipsync_disabled_reason_fr: lipsyncDisabledReason,
+      can_extract_last_frame: canExtractLastFrame,
+      last_frame_disabled_reason_fr: lastFrameDisabledReason,
       has_flow_rush: Boolean(rushRel),
       flow_rush_rel_path: rushRel,
       flow_rush_media_url: null,
@@ -718,28 +853,64 @@ function buildFixturePlans(): EpisodePlan[] {
       lipsync_qc_verdict: raw.qcVerdict ?? null,
       audio_rel_paths: voiceRel ? [voiceRel] : [],
       voice_url: initialVoiceUrl,
+      voice_status: voiceStatus,
+      audio_badge_mode: audioBadgeMode,
+      resolved_voice_name: resolvedVoiceInfo.name,
+      resolved_voice_source: resolvedVoiceInfo.source,
+      resolved_speaker_label: speakerName,
       sfx_rel_path: raw.index === 3 ? "03_ASSETS_AUDIO/03b_SFX_BRUITAGES/SC01_PL03_sfx.mp3" : null,
       versions: {
         keyframe: kfUrl
-          ? {
-              active_version: 1,
-              active_index: 0,
-              total_versions: 1,
-              sha256: `fixture-kf-${raw.planId}`,
-              versions: [
-                {
-                  version: 1,
-                  label: "Essai 1",
-                  filename: `v001_${raw.planId}.png`,
-                  rel_path: `_versions/keyframes/${raw.planId}/v001.png`,
-                  sha256: `fixture-kf-${raw.planId}`,
-                  size_bytes: 3400,
-                  created_at: "2026-11-25T12:00:00+00:00",
-                  metadata: { mock_ai: true },
-                  media_url: kfUrl,
-                },
-              ],
-            }
+          ? hasTwoKeyframes
+            ? {
+                active_version: 2,
+                active_index: 1,
+                total_versions: 2,
+                sha256: `fixture-kf-${raw.planId}-v2`,
+                versions: [
+                  {
+                    version: 1,
+                    label: "Essai 1",
+                    filename: `v001_${raw.planId}.png`,
+                    rel_path: `_versions/keyframes/${raw.planId}/v001.png`,
+                    sha256: `fixture-kf-${raw.planId}-v1`,
+                    size_bytes: 3200,
+                    created_at: "2026-11-25T11:50:00+00:00",
+                    metadata: { mock_ai: true },
+                    media_url: kfUrlAlt ?? kfUrl,
+                  },
+                  {
+                    version: 2,
+                    label: "Essai 2",
+                    filename: `v002_${raw.planId}.png`,
+                    rel_path: `_versions/keyframes/${raw.planId}/v002.png`,
+                    sha256: `fixture-kf-${raw.planId}-v2`,
+                    size_bytes: 3400,
+                    created_at: "2026-11-25T12:00:00+00:00",
+                    metadata: { mock_ai: true },
+                    media_url: kfUrl,
+                  },
+                ],
+              }
+            : {
+                active_version: 1,
+                active_index: 0,
+                total_versions: 1,
+                sha256: `fixture-kf-${raw.planId}`,
+                versions: [
+                  {
+                    version: 1,
+                    label: "Essai 1",
+                    filename: `v001_${raw.planId}.png`,
+                    rel_path: `_versions/keyframes/${raw.planId}/v001.png`,
+                    sha256: `fixture-kf-${raw.planId}`,
+                    size_bytes: 3400,
+                    created_at: "2026-11-25T12:00:00+00:00",
+                    metadata: { mock_ai: true },
+                    media_url: kfUrl,
+                  },
+                ],
+              }
           : { active_version: 0, active_index: 0, total_versions: 0, versions: [] },
         voice: voiceRel
           ? {
@@ -874,6 +1045,18 @@ const FIXTURE_EP01_SCENES: EpisodeScene[] = [
     titre: "Plage de Galets Noirs",
     atmosphere: "Brume immobile, basalte froid, ressac lointain",
     decor_id: "REF_DECOR_PlageGaletsNoirs",
+    conditions_lumiere_fr: "Aube grise diffuse, brume côtière froide",
+    description_plan_maitre_fr: "Vue d'ensemble de la plage de galets noirs sous la brume matinale.",
+    transition_entree: "coupe_franche",
+    intensite_musicale: "discrete",
+    has_plan_maitre: true,
+    plan_maitre_rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/PLAN_MAITRE_PlageGaletsNoirs_SC01.png",
+    plan_maitre_media_url: createFixtureImageBlobUrl(
+      "pm-sc01",
+      "Plan Maître · Scène 1",
+      "Plage de galets noirs",
+      "#38BDF8",
+    ),
     clip_count: 6,
     active_clip_count: 6,
     discarded_clip_count: 0,
@@ -885,6 +1068,8 @@ const FIXTURE_EP01_SCENES: EpisodeScene[] = [
     titre: "Poteau d'amarrage",
     atmosphere: "Vent salé, silhouettes dans le brouillard",
     decor_id: "REF_DECOR_RivagePoteauBrume",
+    transition_entree: "fondu_enchaine",
+    intensite_musicale: "normale",
     clip_count: 8,
     active_clip_count: 8,
     discarded_clip_count: 0,
@@ -896,6 +1081,8 @@ const FIXTURE_EP01_SCENES: EpisodeScene[] = [
     titre: "Pente aux Isolateurs",
     atmosphere: "Montée sur le mâchefer, câble vert-de-gris",
     decor_id: "REF_DECOR_PenteIsolateurs",
+    transition_entree: "coupe_franche",
+    intensite_musicale: "crescendo",
     clip_count: 7,
     active_clip_count: 6,
     discarded_clip_count: 1,
@@ -914,6 +1101,11 @@ const FIXTURE_EP01_MUSIC_SEGMENTS: MusicSegment[] = [
     volume: 55,
     prompt_fr: "Piano feutré et cordes graves suspendues dans la brume côtière",
     prompt_en: "soft muted piano and sustained low strings in coastal mist, instrumental score",
+    target_duration_sec: 60,
+    actual_duration_sec: 42,
+    duration_sec: 60,
+    duration_mismatch_warning_fr:
+      "La prise actuelle dure 42 s pour une durée cible de 60 s : un recalage et fondu automatique sera appliqué à l'assemblage.",
     active_take_index: 0,
     takes: [
       {
@@ -960,6 +1152,7 @@ const FIXTURE_EP01_SFX_ITEMS: EpisodeSfxItem[] = [
     audio_rel_path: "Eau_et_Mer/ressac_galets_01.wav",
     media_url: `${createFixtureAudioDataUrl()}#sfx=Eau_et_Mer-ressac_galets_01.wav`,
     url: `${createFixtureAudioDataUrl()}#sfx=Eau_et_Mer-ressac_galets_01.wav`,
+    source: "manual",
     duration_sec: 2.4,
   },
   {
@@ -979,6 +1172,7 @@ const FIXTURE_EP01_SFX_ITEMS: EpisodeSfxItem[] = [
     audio_rel_path: "Pas/pas_galets_01.wav",
     media_url: `${createFixtureAudioDataUrl()}#sfx=Pas-pas_galets_01.wav`,
     url: `${createFixtureAudioDataUrl()}#sfx=Pas-pas_galets_01.wav`,
+    source: "auto_suggested",
     duration_sec: 2.4,
   },
 ];
@@ -1130,6 +1324,27 @@ export const FIXTURE_PROJECTS: ProjectsResponse = {
       orphan_lock_episode_dir: null,
       lock: null,
     },
+    {
+      project_id: "brumes-sans-bible",
+      display_name: "Les Brumes Sans Bible",
+      status: "Prêt pour la production",
+      mode: "serie",
+      mode_univers: "simplifie",
+      universe_mode: "express",
+      default_ratio: "9:16",
+      archived: false,
+      is_draft: false,
+      work_media_root: "<FIXTURE>/Videos/Les Brumes Sans Bible",
+      bible_root: null,
+      drive_mirror_root: null,
+      bible_exists: false,
+      bible_mirror_sync_ok: false,
+      mirror_sync_status: "MISSING",
+      work_media_exists: true,
+      orphan_lock: false,
+      orphan_lock_episode_dir: null,
+      lock: null,
+    },
   ],
 };
 
@@ -1182,6 +1397,32 @@ export const FIXTURE_EPISODES_BY_PROJECT: Record<string, EpisodesResponse> = {
     orphan_lock_episode_dir: null,
     episodes: [],
   },
+  "brumes-sans-bible": {
+    project_id: "brumes-sans-bible",
+    is_draft: false,
+    work_media_exists: true,
+    active_locks_accessible: true,
+    orphan_lock: false,
+    orphan_lock_episode_dir: null,
+    episodes: [
+      {
+        episode_id: EP_NO_BIBLE_ID,
+        episode_dir: EP_NO_BIBLE_ID,
+        episode_code: "Ep01",
+        title: "Ep01 — La Jetée Nord (sans Bible)",
+        created_date: "2026-12-12",
+        updated_at: "2026-12-12T10:00:00+00:00",
+        episode_status: "En cours",
+        local_media_missing: false,
+        has_bible_draft_dir: true,
+        is_legacy_without_bible_draft: false,
+        plan_count: 0,
+        final_video_count: 0,
+        latest_final_rel_path: null,
+        trial_of: null,
+      },
+    ],
+  },
 };
 
 export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
@@ -1189,6 +1430,85 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     project_id: "chasse-brume",
     episode_id: EP01_ID,
     episode_dir: EP01_ID,
+    bible_exists: true,
+    default_ratio: "9:16",
+    duree_totale_cible_sec: 95,
+    merged_voice_casting: [
+      {
+        character_key: "REF_PERSO_Marc",
+        speaker: "REF_PERSO_Marc",
+        label: "Marc",
+        voice_name: "Charon",
+        voice_id: "Charon",
+        nom_voix: "Charon",
+        genre: "homme",
+        langue: "fr",
+        moteur: "gemini-3.8-flash-tts",
+        profil: "Voix posée et grave",
+        style_defaut: "calme, réaliste",
+        provenance: "bible",
+        editable: false,
+      },
+      {
+        character_key: "REF_PERSO_Claire",
+        speaker: "REF_PERSO_Claire",
+        label: "Claire",
+        voice_name: "Aoede",
+        voice_id: "Aoede",
+        nom_voix: "Aoede",
+        genre: "femme",
+        langue: "fr",
+        moteur: "gemini-3.8-flash-tts",
+        profil: "Voix claire et précise",
+        style_defaut: "clinique, mesurée",
+        provenance: "bible",
+        editable: false,
+      },
+      {
+        character_key: "REF_PERSO_Helene",
+        speaker: "REF_PERSO_Helene",
+        label: "Hélène",
+        voice_name: "Kore",
+        voice_id: "Kore",
+        nom_voix: "Kore",
+        genre: "femme",
+        langue: "fr",
+        moteur: "gemini-3.8-flash-tts",
+        profil: "Voix douce et attentive",
+        style_defaut: "posée, chaleureuse",
+        provenance: "bible",
+        editable: false,
+      },
+      {
+        character_key: "REF_PERSO_VeilleurMole",
+        speaker: "REF_PERSO_VeilleurMole",
+        voice_name: "Orus",
+        voice_id: "Orus",
+        nom_voix: "Orus",
+        genre: "homme",
+        langue: "fr",
+        moteur: "gemini-3.8-flash-tts",
+        profil: "Voix rauque de marin",
+        style_defaut: "retenue, grave",
+        provenance: "episode",
+        editable: true,
+      },
+      {
+        character_key: "REF_PERSO_Thomas",
+        speaker: "REF_PERSO_Thomas",
+        label: "Thomas",
+        voice_name: "Charon",
+        voice_id: "Charon",
+        nom_voix: "Charon",
+        genre: "homme",
+        langue: "fr",
+        moteur: "gemini-3.8-flash-tts",
+        profil: "",
+        style_defaut: "",
+        provenance: "fallback",
+        editable: true,
+      },
+    ],
     title: "Ep01 — Le Réveil sur la Plage de Galets Noirs",
     episode_status: "Publié (synchronisé Bible)",
     local_media_missing: false,
@@ -1198,6 +1518,10 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     trial_label: null,
     ratio_image: "9:16",
     mode_generation_video: "MODE_ECONOMIE_PRO",
+    intention_montage_fr:
+      "Rythme posé et atmosphérique, coupes franches sur les dialogues et respirations appuyées face à la brume.",
+    can_undo_montage_plan: false,
+    montage_plan_warnings: [],
     can_assemble_final: false,
     missing_lipsync_plan_ids: [],
     stale_lipsync_plan_ids: FIXTURE_EP01_PLANS.filter((p) => p.stale_lipsync).map((p) => p.plan_id),
@@ -1285,6 +1609,10 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     trial_label: null,
     ratio_image: "9:16",
     mode_generation_video: "MODE_ECONOMIE_PRO",
+    intention_montage_fr:
+      "Rythme posé et atmosphérique, coupes franches sur les dialogues et respirations appuyées face à la brume.",
+    can_undo_montage_plan: false,
+    montage_plan_warnings: [],
     can_assemble_final: false,
     missing_lipsync_plan_ids: [],
     stale_lipsync_plan_ids: [],
@@ -1295,6 +1623,51 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     qc_lipsync_diagnostics: [],
     qc_lipsync_is_blocking: false,
     docs_present: {},
+    reference_images: [],
+    music_takes: [],
+    music_segments: [],
+    sfx_items: [],
+    scenes: [],
+    discarded_clips: [],
+    contact_sheets: [],
+    plans: [],
+  },
+  [EP_NO_BIBLE_ID]: {
+    project_id: "brumes-sans-bible",
+    episode_id: EP_NO_BIBLE_ID,
+    episode_dir: EP_NO_BIBLE_ID,
+    bible_exists: false,
+    default_ratio: "9:16",
+    duree_totale_cible_sec: 45,
+    merged_voice_casting: [],
+    title: "Ep01 — La Jetée Nord (sans Bible)",
+    episode_status: "En cours",
+    local_media_missing: false,
+    has_bible_draft_dir: true,
+    is_legacy_without_bible_draft: false,
+    parent_episode_id: null,
+    trial_label: null,
+    ratio_image: "9:16",
+    mode_generation_video: "MODE_ECONOMIE_PRO",
+    intention_montage_fr:
+      "Rythme posé et atmosphérique, coupes franches sur les dialogues et respirations appuyées face à la brume.",
+    can_undo_montage_plan: false,
+    montage_plan_warnings: [],
+    can_assemble_final: false,
+    missing_lipsync_plan_ids: [],
+    stale_lipsync_plan_ids: [],
+    video_readiness: computeVideoReadiness([]),
+    final_video_rel_path: null,
+    final_video_versions: [],
+    preview_video_rel_path: null,
+    qc_lipsync_diagnostics: [],
+    qc_lipsync_is_blocking: false,
+    docs_present: {
+      brief_technique: true,
+      lore_extrait: true,
+      script_narratif: true,
+      prompts_flow_music: true,
+    },
     reference_images: [],
     music_takes: [],
     music_segments: [],
@@ -1490,6 +1863,32 @@ export const FIXTURE_BIBLES: Record<string, BibleSummaryResponse> = {
       extra_in_mirror: [],
       modified_files: [],
       checked_at: "2026-12-08T10:00:00+00:00",
+    },
+    schema: null,
+    univers_docs: [],
+    characters: [],
+    locations: [],
+    elements: [],
+    visual_refs: { personnages: [], decors: [], elements: [] },
+    casting_voix: {},
+    episodes_index: [],
+  },
+  "brumes-sans-bible": {
+    project_id: "brumes-sans-bible",
+    read_only: true,
+    bible_exists: false,
+    bible_root: null,
+    drive_mirror_root: null,
+    mirror_sync: {
+      status: "MISSING",
+      bible_exists: false,
+      mirror_exists: false,
+      hub_file_count: 0,
+      mirror_file_count: 0,
+      missing_in_mirror: [],
+      extra_in_mirror: [],
+      modified_files: [],
+      checked_at: "2026-12-12T10:00:00+00:00",
     },
     schema: null,
     univers_docs: [],
@@ -1915,6 +2314,89 @@ export const FIXTURE_EPISODE_STORIES: Record<string, EpisodeStoryResponse> = {
       "charte_graphique.md",
     ],
   },
+  [EP_NO_BIBLE_ID]: {
+    project_id: "brumes-sans-bible",
+    episode_id: EP_NO_BIBLE_ID,
+    documents: {
+      brief_technique: {
+        filename: "brief_technique.md",
+        rel_path: "00_BRIEF_ET_LORE/brief_technique.md",
+        readonly: false,
+        exists: true,
+        total_versions: 1,
+        content: "# Brief technique — La Jetée Nord\n\nBrouillon libre avant officialisation de la Bible.",
+      },
+      lore_extrait: {
+        filename: "lore_extrait.md",
+        rel_path: "00_BRIEF_ET_LORE/lore_extrait.md",
+        readonly: false,
+        exists: true,
+        total_versions: 1,
+        content: "# Repères provisoires\n\nJetée battue par les vents.",
+      },
+      script_narratif: {
+        filename: "script_narratif.md",
+        rel_path: "00_BRIEF_ET_LORE/script_narratif.md",
+        readonly: false,
+        exists: true,
+        total_versions: 1,
+        content: "# Récit brouillon\n\nUne silhouette avance sur la jetée.",
+      },
+      prompts_flow_music: {
+        filename: "prompts_flow_music.md",
+        rel_path: "00_BRIEF_ET_LORE/prompts_flow_music.md",
+        readonly: false,
+        exists: true,
+        total_versions: 1,
+        content: "# Intentions visuelles\n\nBrume marine et cuivre oxydé.",
+      },
+    },
+    readonly_artefacts: [
+      "BATCH_GENERATION_FLOW.md",
+      "QC_REPORT.md",
+      "ADR_PLAN_DE_REVUE.md",
+      "charte_graphique.md",
+    ],
+  },
+};
+
+export const FIXTURE_EPISODE_INSPIRATIONS: Record<string, InspirationImageItem[]> = {
+  [EP01_ID]: [
+    {
+      id: "insp_fixture_silhouette_01",
+      filename: "silhouette_cire_marin.png",
+      role: "silhouette",
+      note_fr: "Coupe du ciré long et capuche sous la pluie côtière.",
+      entity_refs: ["REF_PERSO_VeilleurMole"],
+      source: "import",
+      sha256: "insp01aaabbb",
+      rel_path: "00_BRIEF_ET_LORE/images_inspiration/silhouette_cire_marin.png",
+      media_url: createFixtureImageBlobUrl(
+        "insp_fixture_silhouette_01",
+        "Guide Silhouette",
+        "Ciré marin long",
+        "#38BDF8",
+      ),
+      exists: true,
+    },
+    {
+      id: "insp_fixture_ambiance_02",
+      filename: "ambiance_brume_ambee.jpg",
+      role: "ambiance",
+      note_fr: "Halo ambré de lanterne dans une brume épaisse.",
+      entity_refs: [],
+      source: "upload",
+      sha256: "insp02cccddd",
+      rel_path: "00_BRIEF_ET_LORE/images_inspiration/ambiance_brume_ambee.jpg",
+      media_url: createFixtureImageBlobUrl(
+        "insp_fixture_ambiance_02",
+        "Guide Ambiance",
+        "Halo ambré dans la brume",
+        "#F59E0B",
+      ),
+      exists: true,
+    },
+  ],
 };
 
 export const FIXTURE_EPISODE_REFERENCES: Record<string, EpisodeReference[]> = {
@@ -1922,6 +2404,12 @@ export const FIXTURE_EPISODE_REFERENCES: Record<string, EpisodeReference[]> = {
     {
       ref_id: "REF_PERSO_Marc",
       ref_type: "PERSO",
+      nom_lisible: "Marc",
+      category: "personnage",
+      description_fr: "Marc, 44 ans, visage sobre, veste bleu pétrole humide.",
+      inspiration_ids: [],
+      status: "ready",
+      is_missing: false,
       rel_path: "00_BRIEF_ET_LORE/references/REF_PERSO_Marc.png",
       media_url: createCinemaPlaceholderSvg("Marc · Référence", "Veste bleu pétrole usée", "#34D399"),
       source: "bible",
@@ -1964,6 +2452,12 @@ export const FIXTURE_EPISODE_REFERENCES: Record<string, EpisodeReference[]> = {
     {
       ref_id: "REF_DECOR_PlageGaletsNoirs",
       ref_type: "DECOR",
+      nom_lisible: "Plage Galets Noirs",
+      category: "decor",
+      description_fr: "Grève de basalte noir sous une brume grise épaisse.",
+      inspiration_ids: [],
+      status: "ready",
+      is_missing: false,
       rel_path: "00_BRIEF_ET_LORE/references/REF_DECOR_PlageGaletsNoirs.png",
       media_url: createCinemaPlaceholderSvg(
         "Plage de galets noirs",
@@ -2000,6 +2494,12 @@ export const FIXTURE_EPISODE_REFERENCES: Record<string, EpisodeReference[]> = {
     {
       ref_id: "REF_AUTRE_IsolateurPorcelaine",
       ref_type: "AUTRE",
+      nom_lisible: "Isolateur Porcelaine",
+      category: "element",
+      description_fr: "Isolateur en porcelaine blanche fêlée serti sur câble vert-de-gris.",
+      inspiration_ids: [],
+      status: "ready",
+      is_missing: false,
       rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/REF_AUTRE_IsolateurPorcelaine.png",
       media_url: createCinemaPlaceholderSvg(
         "Isolateur en porcelaine",
@@ -2036,6 +2536,12 @@ export const FIXTURE_EPISODE_REFERENCES: Record<string, EpisodeReference[]> = {
     {
       ref_id: "REF_AUTRE_CarnetMarine",
       ref_type: "AUTRE",
+      nom_lisible: "Carnet Marine",
+      category: "element",
+      description_fr: "Carnet ouvert sur un croquis de câble coaxial.",
+      inspiration_ids: [],
+      status: "ready",
+      is_missing: false,
       rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/REF_AUTRE_CarnetMarine.png",
       media_url: createCinemaPlaceholderSvg(
         "Carnet de marine · Essai 2",
@@ -2087,6 +2593,27 @@ export const FIXTURE_EPISODE_REFERENCES: Record<string, EpisodeReference[]> = {
         },
       ],
     },
+    {
+      ref_id: "REF_PERSO_VeilleurMole",
+      ref_type: "PERSO",
+      nom_lisible: "Veilleur du Môle",
+      category: "personnage",
+      description_fr: "Silhouette en ciré sombre tenant une lanterne en laiton sur le môle.",
+      inspiration_ids: [],
+      status: "to_generate",
+      is_missing: true,
+      rel_path: null,
+      media_url: null,
+      source: "episode",
+      has_bible_canonical: false,
+      active_is_bible_canonical: false,
+      validated: false,
+      active_version: 0,
+      active_index: 0,
+      total_versions: 0,
+      sha256: null,
+      versions: [],
+    },
   ],
 };
 
@@ -2132,7 +2659,11 @@ export const FIXTURE_EPISODE_VARIANTS: Record<string, EpisodeReferenceVariant[]>
     {
       ref_id: "REF_PERSO_Claire__tenue_pluie",
       base_ref_id: "REF_PERSO_Claire",
+      entity_type: "personnage",
+      entity_slug: "Claire",
       character_name: "Claire",
+      label: "Claire — tenue pluie",
+      variant_label: "tenue pluie",
       variant: "tenue_pluie",
       filename: "REF_PERSO_Claire__tenue_pluie.png",
       rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/REF_PERSO_Claire__tenue_pluie.png",
@@ -2154,6 +2685,7 @@ export const FIXTURE_EPISODE_VARIANTS: Record<string, EpisodeReferenceVariant[]>
           size_bytes: 14600,
           created_at: "2026-12-08T09:15:00+00:00",
           metadata: {
+            entity_type: "personnage",
             character_name: "Claire",
             variant: "tenue_pluie",
             description_fr: "Claire en ciré de pluie sombre éclaboussé d'embruns.",
@@ -2163,6 +2695,92 @@ export const FIXTURE_EPISODE_VARIANTS: Record<string, EpisodeReferenceVariant[]>
             "Claire · tenue_pluie",
             "Variante épisode (ciré sombre humide)",
             "#A78BFA",
+          ),
+        },
+      ],
+    },
+    {
+      ref_id: "REF_DECOR_PlageGaletsNoirs__nuit_brumeuse",
+      base_ref_id: "REF_DECOR_PlageGaletsNoirs",
+      entity_type: "lieu",
+      entity_slug: "PlageGaletsNoirs",
+      character_name: "PlageGaletsNoirs",
+      label: "Plage Galets Noirs — nuit brumeuse",
+      variant_label: "nuit brumeuse",
+      variant: "nuit_brumeuse",
+      filename: "REF_DECOR_PlageGaletsNoirs__nuit_brumeuse.png",
+      rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/REF_DECOR_PlageGaletsNoirs__nuit_brumeuse.png",
+      media_url: createCinemaPlaceholderSvg(
+        "Plage · nuit brumeuse",
+        "Variante de lieu (épisode)",
+        "#38BDF8",
+      ),
+      sha256: "fixture-variant-plage-nuit-v1",
+      active_version: 1,
+      total_versions: 1,
+      versions: [
+        {
+          version: 1,
+          label: "Variante nuit_brumeuse",
+          filename: "v001_plage_nuit.png",
+          rel_path: "_versions/references/REF_DECOR_PlageGaletsNoirs__nuit_brumeuse/v001.png",
+          sha256: "fixture-variant-plage-nuit-v1",
+          size_bytes: 14200,
+          created_at: "2026-12-08T09:20:00+00:00",
+          metadata: {
+            entity_type: "lieu",
+            character_name: "PlageGaletsNoirs",
+            variant: "nuit_brumeuse",
+            description_fr: "Plage de galets noirs sous un éclairage nocturne diffus.",
+            mock_ai: true,
+          },
+          media_url: createCinemaPlaceholderSvg(
+            "Plage · nuit brumeuse",
+            "Variante de lieu (épisode)",
+            "#38BDF8",
+          ),
+        },
+      ],
+    },
+    {
+      ref_id: "REF_AUTRE_IsolateurPorcelaine__fissure",
+      base_ref_id: "REF_AUTRE_IsolateurPorcelaine",
+      entity_type: "element",
+      entity_slug: "IsolateurPorcelaine",
+      character_name: "IsolateurPorcelaine",
+      label: "Isolateur Porcelaine — fissuré",
+      variant_label: "fissuré",
+      variant: "fissure",
+      filename: "REF_AUTRE_IsolateurPorcelaine__fissure.png",
+      rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/REF_AUTRE_IsolateurPorcelaine__fissure.png",
+      media_url: createCinemaPlaceholderSvg(
+        "Isolateur · fissuré",
+        "Variante d'élément (épisode)",
+        "#34D399",
+      ),
+      sha256: "fixture-variant-isolateur-fissure-v1",
+      active_version: 1,
+      total_versions: 1,
+      versions: [
+        {
+          version: 1,
+          label: "Variante fissure",
+          filename: "v001_isolateur_fissure.png",
+          rel_path: "_versions/references/REF_AUTRE_IsolateurPorcelaine__fissure/v001.png",
+          sha256: "fixture-variant-isolateur-fissure-v1",
+          size_bytes: 12900,
+          created_at: "2026-12-08T09:25:00+00:00",
+          metadata: {
+            entity_type: "element",
+            character_name: "IsolateurPorcelaine",
+            variant: "fissure",
+            description_fr: "Isolateur fêlé laissant suinter une lueur ambrée.",
+            mock_ai: true,
+          },
+          media_url: createCinemaPlaceholderSvg(
+            "Isolateur · fissuré",
+            "Variante d'élément (épisode)",
+            "#34D399",
           ),
         },
       ],
@@ -2235,6 +2853,52 @@ export function buildFixtureFlowCard(
     compileFixtureFrToEn(plan.description_fr || plan.description_visuelle, "", "video").prompt_en;
   const cleaned = basePrompt.replace(/\s+/g, " ").trim().replace(/\.$/, "");
   const promptEn = `${cleaned}. Duration: ${targetDurationSec}s (${targetDurationSec} seconds), aspect ratio ${aspectRatio}. No music, no dialogue, no speech.`;
+  const cleanLabel = (raw: string) =>
+    raw
+      .replace(/^REF_(PERSO|DECOR|AUTRE)_/i, "")
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/_/g, " ")
+      .trim();
+  const entrees = plan.entrees_en_cours_de_plan ?? [];
+  const extraRefs = plan.flow_extra_reference_ids ?? [];
+  const extraInsps = plan.flow_extra_inspiration_ids ?? [];
+  const flowAttachments: FlowAttachmentItem[] = [];
+  if (plan.has_keyframe && plan.keyframe_media_url) {
+    flowAttachments.push({
+      index: 1,
+      kind: "keyframe",
+      id: plan.clip_code,
+      label: `Image clé de départ (${plan.clip_code})`,
+      media_url: plan.keyframe_media_url,
+    });
+  }
+  for (const ent of entrees) {
+    flowAttachments.push({
+      index: flowAttachments.length + 1,
+      kind: "entree_en_cours",
+      id: ent.ref_id || ent.entite_id || "",
+      label: cleanLabel(ent.label || ent.ref_id || ent.entite_id || "Entrée"),
+      media_url: ent.media_url ?? null,
+    });
+  }
+  for (const rid of extraRefs) {
+    flowAttachments.push({
+      index: flowAttachments.length + 1,
+      kind: "reference_supplementaire",
+      id: rid,
+      label: cleanLabel(rid),
+      media_url: null,
+    });
+  }
+  for (const iid of extraInsps) {
+    flowAttachments.push({
+      index: flowAttachments.length + 1,
+      kind: "inspiration",
+      id: iid,
+      label: iid,
+      media_url: null,
+    });
+  }
   return {
     project_id: projectId,
     episode_id: episodeId,
@@ -2248,6 +2912,15 @@ export function buildFixtureFlowCard(
     keyframe_url: plan.keyframe_media_url ?? null,
     keyframe_exists: plan.has_keyframe,
     niveau_fabrication: plan.niveau_fabrication,
+    cadrage_lip_sync: plan.cadrage_lip_sync,
+    visage_locuteur_degage: plan.visage_locuteur_degage ?? null,
+    raccord_plan_precedent: plan.raccord_plan_precedent ?? "coupe_franche",
+    needs_previous_last_frame: plan.raccord_plan_precedent === "continuer_derniere_image",
+    needs_multi_ref_flow: entrees.length > 0 || extraRefs.length > 0 || extraInsps.length > 0,
+    entrees_en_cours_de_plan: entrees,
+    flow_extra_reference_ids: extraRefs,
+    flow_extra_inspiration_ids: extraInsps,
+    flow_attachments: flowAttachments,
   };
 }
 

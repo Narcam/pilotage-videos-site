@@ -81,6 +81,9 @@ interface EpisodeImportPreviewProps {
 export function EpisodeImportPreview({ preview }: EpisodeImportPreviewProps) {
   const { summary } = preview;
   const isBlocked = preview.already_imported || Boolean(preview.conflict_reason);
+  const nonRatioWarnings = (preview.warnings ?? []).filter(
+    (w) => w && w !== preview.ratio_warning,
+  );
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-[#2C2C34] bg-[#121212] p-3.5 text-xs">
@@ -135,6 +138,12 @@ export function EpisodeImportPreview({ preview }: EpisodeImportPreviewProps) {
           <dt className="text-[#A3A3AD]">Autres éléments</dt>
           <dd className="font-bold text-[#F2F2F2]">{summary.elements_count}</dd>
         </div>
+        {typeof summary.inspirations_count === "number" && (
+          <div className="rounded-md border border-[#2C2C34] bg-[#1B1B20] px-2.5 py-1.5">
+            <dt className="text-[#A3A3AD]">Inspirations</dt>
+            <dd className="font-bold text-[#F2F2F2]">{summary.inspirations_count}</dd>
+          </div>
+        )}
       </dl>
 
       {preview.ratio_warning && (
@@ -144,6 +153,17 @@ export function EpisodeImportPreview({ preview }: EpisodeImportPreviewProps) {
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>{preview.ratio_warning}</p>
+        </div>
+      )}
+
+      {nonRatioWarnings.length > 0 && (
+        <div
+          role="status"
+          className="flex flex-col gap-1 rounded-md border border-[#F59E0B]/70 bg-[#241E12] p-2.5 text-[#F59E0B]"
+        >
+          {nonRatioWarnings.map((warning, idx) => (
+            <p key={idx}>{warning}</p>
+          ))}
         </div>
       )}
 

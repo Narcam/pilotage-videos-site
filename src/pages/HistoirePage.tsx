@@ -17,10 +17,10 @@ import { useEffect, useState } from "react";
 import { AsyncStateView } from "../components/AsyncStateView";
 import { DraftUniverseWorkspace } from "../components/histoire/DraftUniverseWorkspace";
 import { EpisodeReferencesPanel } from "../components/histoire/EpisodeReferencesPanel";
-import {
-  GeneratedReportsAccordion,
-  StoryDocumentsPanel,
-} from "../components/histoire/StoryDocumentsPanel";
+import { GeneratedReportsAccordion } from "../components/histoire/GeneratedReportsAccordion";
+import { InspirationLibraryPanel } from "../components/histoire/InspirationLibraryPanel";
+import { formatReadableRefLabel } from "../components/histoire/refFormatters";
+import { StoryDocumentsPanel } from "../components/histoire/StoryDocumentsPanel";
 import { VoiceTestPanel } from "../components/histoire/VoiceTestPanel";
 import { ImageLightboxDialog } from "../components/ui/ImageLightboxDialog";
 import { useStudioStore } from "../hooks/useStudioStore";
@@ -92,6 +92,9 @@ export function HistoirePage() {
   }, [highlightedRefId]);
 
   const isReadOnly = connectionState !== "connected_pc";
+  const bibleExists =
+    episodeDetail?.bible_exists ?? bible?.bible_exists ?? selectedProject?.bible_exists ?? false;
+  const isBibleLocked = !bibleExists;
 
   if (!selectedProject) {
     return (
@@ -488,7 +491,7 @@ export function HistoirePage() {
                             className="rounded-lg border border-[#2C2C34] bg-[#121212] p-3 text-xs"
                           >
                             <p className="font-bold text-[#F2F2F2]">
-                              {key.replace("REF_PERSO_", "")}
+                              {formatReadableRefLabel(key)}
                             </p>
                             <p className="mt-1 text-[#A3A3AD]">
                               {voiceName}
@@ -583,13 +586,35 @@ export function HistoirePage() {
             </div>
           )}
 
-          <StoryDocumentsPanel readOnly={isReadOnly} />
+          {isBibleLocked && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-xl border border-[#F59E0B] bg-[#241E12] p-4 text-xs text-[#F2F2F2]"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
+              <div>
+                <p className="font-bold text-[#F59E0B]">
+                  Bible canonique absente : actions génératives verrouillées
+                </p>
+                <p className="mt-1 text-[#A3A3AD]">
+                  L&apos;édition brouillon des 4 documents créatifs reste ouverte. Officialisez
+                  d&apos;abord la Bible dans Antigravity via le bandeau @ag-bible-keeper pour
+                  débloquer le découpage IA, la traduction visuelle, les éléments visuels et les
+                  tests de voix.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <StoryDocumentsPanel readOnly={isReadOnly} bibleLocked={isBibleLocked} />
+          <InspirationLibraryPanel readOnly={isReadOnly} />
           <EpisodeReferencesPanel
             readOnly={isReadOnly}
+            bibleLocked={isBibleLocked}
             highlightedRefId={highlightedRefId}
             prefill={refPrefill}
           />
-          <VoiceTestPanel readOnly={isReadOnly} />
+          <VoiceTestPanel readOnly={isReadOnly} bibleLocked={isBibleLocked} />
           <GeneratedReportsAccordion />
         </section>
       )}

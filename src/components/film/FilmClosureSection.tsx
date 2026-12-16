@@ -30,6 +30,7 @@ import {
   formatLockStatusFr,
   type TempCategoryKey,
 } from "./filmFormatters";
+import { formatReadableRefLabel } from "../histoire/refFormatters";
 
 interface FilmClosureSectionProps {
   episodeId: string;
@@ -72,21 +73,23 @@ export function FilmClosureSection({
     }
     const chars = closureState.candidates.characters.map((c) => ({
       id: c.ref_id,
-      label: c.ref_id,
+      label: formatReadableRefLabel(c.ref_id),
       groupLabel: "Personnage",
       validated: c.validated,
       defaultSelected: c.default_selected,
     }));
     const locs = closureState.candidates.locations.map((l) => ({
       id: l.ref_id,
-      label: l.ref_id,
+      label: formatReadableRefLabel(l.ref_id),
       groupLabel: "Décor",
       validated: l.validated,
       defaultSelected: l.default_selected,
     }));
     const notes = closureState.candidates.notes.map((n) => ({
       id: n.id,
-      label: n.id,
+      label: /^REF_(PERSO|DECOR|AUTRE)_/i.test(n.id)
+        ? formatReadableRefLabel(n.id)
+        : n.id,
       groupLabel: "Note d'épisode",
       validated: true,
       defaultSelected: n.default_selected,

@@ -1,24 +1,14 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Copy,
-  FileText,
-  Languages,
-  Loader2,
-  Lock,
-  Save,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { CheckCircle2, Copy, FileText, Save, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useStudioStore } from "../../hooks/useStudioStore";
+import { VisualPromptTranslatorPanel } from "./VisualPromptTranslatorPanel";
+import { buildAiBreakdownPrompt } from "./storyPromptBuilder";
 
 interface StoryDocumentsPanelProps {
   readOnly: boolean;
+  bibleLocked?: boolean;
 }
 
 const CREATIVE_TABS = [
@@ -32,26 +22,22 @@ const CREATIVE_TABS = [
   },
 ] as const;
 
-const READONLY_GENERATED_LABELS: Record<string, { label: string; docKey: string }> = {
-  "BATCH_GENERATION_FLOW.md": { label: "Préparation des plans", docKey: "batch_generation_flow" },
-  "QC_REPORT.md": { label: "Vérification finale", docKey: "qc_report" },
-  "ADR_PLAN_DE_REVUE.md": { label: "Plan de revue des voix", docKey: "adr_plan_de_revue" },
-  "charte_graphique.md": { label: "Ambiance visuelle générée", docKey: "charte_graphique" },
-};
-
 function copyToClipboard(text: string): void {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     void navigator.clipboard.writeText(text).catch(() => {});
   }
 }
 
-export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
+export function StoryDocumentsPanel({
+  readOnly,
+  bibleLocked = false,
+}: StoryDocumentsPanelProps) {
   const {
     selectedProject,
+    bible,
     episodeDetail,
     episodeStory,
     saveStoryDocument,
-    translateFrToEn,
   } = useStudioStore();
 
   const [activeTab, setActiveTab] = useState<string>("script_narratif");
@@ -59,17 +45,8 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
   const [savedFlag, setSavedFlag] = useState<string | null>(null);
   const [isSavingDoc, setSavingDoc] = useState(false);
   const [docError, setDocError] = useState<string | null>(null);
-
   const [isRelayModalOpen, setRelayModalOpen] = useState(false);
   const [relayCopied, setRelayCopied] = useState(false);
-
-  const [frInput, setFrInput] = useState("");
-  const [frTarget, setFrTarget] = useState<"image" | "video">("image");
-  const [enResult, setEnResult] = useState<string | null>(null);
-  const [enCopied, setEnCopied] = useState(false);
-  const [isTranslating, setTranslating] = useState(false);
-  const [translateWarning, setTranslateWarning] = useState<string | null>(null);
-  const [translateError, setTranslateError] = useState<string | null>(null);
 
   useEffect(() => {
     const next: Record<string, string> = {};
@@ -105,33 +82,16 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
     }
   };
 
-  const handleTranslate = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!frInput.trim()) {
-      return;
-    }
-    setTranslating(true);
-    setTranslateWarning(null);
-    setTranslateError(null);
-    setEnCopied(false);
-    try {
-      const res = await translateFrToEn(frInput.trim(), "", frTarget);
-      setEnResult(res.prompt_en);
-      if (res.used_fallback) {
-        setTranslateWarning(
-          res.warning?.trim() || "Traduction IA indisponible — texte de secours utilisé",
-        );
-      }
-    } catch (err) {
-      setTranslateError(
-        err instanceof Error ? err.message : "Impossible de traduire cette consigne visuelle.",
-      );
-    } finally {
-      setTranslating(false);
-    }
-  };
-
-  const relayPrompt = `Prépare le découpage complet de l'épisode « ${episodeDetail.title} » du projet « ${selectedProject?.display_name ?? episodeDetail.project_id} » (format ${episodeDetail.ratio_image}) à partir du récit de travail et de la mémoire de l'univers : scènes avec atmosphère, clips calibrés, descriptions visuelles, dialogues, émotions vocales et ambiances sonores.`;
+  const relayPrompt = buildAiBreakdownPrompt({
+    projectId: selectedProject?.project_id ?? episodeDetail.project_id,
+    projectDisplayName: selectedProject?.display_name ?? episodeDetail.project_id,
+    episodeId: episodeDetail.episode_id,
+    episodeTitle: episodeDetail.title,
+    defaultRatio: episodeDetail.default_ratio ?? episodeDetail.ratio_image,
+    dureeTotaleCibleSec: episodeDetail.duree_totale_cible_sec,
+    mergedVoiceCasting: episodeDetail.merged_voice_casting,
+    bibleCastingVoix: bible?.casting_voix,
+  });
 
   return (
     <div className="flex flex-col gap-5">
@@ -144,7 +104,7 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
             <FileText className="h-5 w-5 text-[#38BDF8]" aria-hidden="true" />
             <div>
               <h2 className="text-base font-bold text-[#F2F2F2]">
-                Documents créatifs de l'épisode
+                Documents créatifs de l&apos;épisode
               </h2>
               <p className="text-xs text-[#A3A3AD]">
                 4 textes modifiables directement avant de lancer le découpage avec votre assistant.
@@ -216,126 +176,43 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
         )}
 
         {!readOnly && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              disabled={isSavingDoc}
-              onClick={() => void handleSaveDoc()}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-3.5 text-xs font-bold text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#2C2C34] disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
-            >
-              <Save className="h-4 w-4" aria-hidden="true" />
-              <span>{isSavingDoc ? "Enregistrement..." : "Enregistrer ce texte"}</span>
-            </button>
+          <div className="mt-4 flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                disabled={isSavingDoc}
+                onClick={() => void handleSaveDoc()}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-3.5 text-xs font-bold text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#2C2C34] disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
+              >
+                <Save className="h-4 w-4" aria-hidden="true" />
+                <span>{isSavingDoc ? "Enregistrement..." : "Enregistrer ce texte"}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setRelayCopied(false);
-                setRelayModalOpen(true);
-              }}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#F59E0B] px-4 text-xs font-bold text-[#121212] hover:bg-[#FBBF24] md:h-9 md:min-h-0 md:min-w-0"
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              <span>Préparer le découpage avec l'IA</span>
-            </button>
+              <button
+                type="button"
+                disabled={bibleLocked}
+                onClick={() => {
+                  setRelayCopied(false);
+                  setRelayModalOpen(true);
+                }}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#F59E0B] px-4 text-xs font-bold text-[#121212] hover:bg-[#FBBF24] disabled:cursor-not-allowed disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>Préparer le découpage avec l&apos;IA</span>
+              </button>
+            </div>
+
+            {bibleLocked && (
+              <p className="text-xs text-[#F59E0B]">
+                Le découpage IA est verrouillé tant que la Bible canonique n&apos;est pas
+                officialisée dans Antigravity (utilisez le bandeau @ag-bible-keeper).
+              </p>
+            )}
           </div>
         )}
       </section>
 
-      {!readOnly && (
-        <section
-          aria-label="Traduire en consigne visuelle (FR vers EN)"
-          className="rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-5"
-        >
-          <div className="flex items-center gap-2">
-            <Languages className="h-4 w-4 text-[#38BDF8]" aria-hidden="true" />
-            <h2 className="text-sm font-bold text-[#F2F2F2]">
-              Traduire en consigne visuelle (FR → EN)
-            </h2>
-          </div>
-          <p className="mt-1 text-xs text-[#A3A3AD]">
-            Décrivez une scène ou une intention en français pour obtenir une consigne prête pour
-            les générateurs d'image ou de vidéo.
-          </p>
-
-          <form
-            aria-busy={isTranslating}
-            onSubmit={(e) => void handleTranslate(e)}
-            className="mt-3 flex flex-col gap-2.5"
-          >
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <label htmlFor="fr-en-input" className="sr-only">
-                Description visuelle en français
-              </label>
-              <input
-                id="fr-en-input"
-                type="text"
-                value={frInput}
-                onChange={(e) => setFrInput(e.target.value)}
-                placeholder="Ex. Un gardien solitaire allume une lanterne sur la plage de galets noirs..."
-                className="min-h-[44px] flex-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-3 text-xs text-[#F2F2F2] md:h-9 md:min-h-0"
-              />
-              <label htmlFor="fr-en-target" className="sr-only">
-                Cible visuelle
-              </label>
-              <select
-                id="fr-en-target"
-                value={frTarget}
-                onChange={(e) => setFrTarget(e.target.value === "video" ? "video" : "image")}
-                className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 text-xs text-[#F2F2F2] md:h-9 md:min-h-0"
-              >
-                <option value="image">Image clé</option>
-                <option value="video">Mouvement vidéo</option>
-              </select>
-              <button
-                type="submit"
-                disabled={isTranslating || !frInput.trim()}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md bg-[#38BDF8] px-3.5 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
-              >
-                {isTranslating && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                )}
-                <span>{isTranslating ? "Traduction en cours…" : "Traduire en anglais"}</span>
-              </button>
-            </div>
-          </form>
-
-          {translateError && (
-            <p role="alert" className="mt-2 text-xs text-[#FB7185]">
-              {translateError}
-            </p>
-          )}
-
-          {translateWarning && (
-            <p
-              role="status"
-              className="mt-2 flex items-center gap-1.5 rounded-md border border-[#F59E0B] bg-[#241E12] px-3 py-2 text-xs font-semibold text-[#F59E0B]"
-            >
-              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{translateWarning}</span>
-            </p>
-          )}
-
-          {enResult && (
-            <div className="mt-3 flex flex-col gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] p-3">
-              <p className="text-xs text-[#F2F2F2]">{enResult}</p>
-              <div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    copyToClipboard(enResult);
-                    setEnCopied(true);
-                  }}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] md:h-7 md:min-h-0 md:min-w-0"
-                >
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{enCopied ? "Consigne copiée" : "Copier le résultat"}</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+      <VisualPromptTranslatorPanel readOnly={readOnly} bibleLocked={bibleLocked} />
 
       <Dialog.Root open={isRelayModalOpen} onOpenChange={setRelayModalOpen}>
         <Dialog.Portal>
@@ -347,10 +224,10 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
             <div className="flex items-start justify-between gap-3 border-b border-[#2C2C34] pb-3">
               <div>
                 <Dialog.Title className="text-base font-bold text-[#F2F2F2]">
-                  Préparer le découpage avec l'IA
+                  Préparer le découpage avec l&apos;IA
                 </Dialog.Title>
                 <Dialog.Description id="ai-relay-desc" className="text-xs text-[#A3A3AD]">
-                  Copiez cette consigne prête à l'emploi dans votre assistant Antigravity pour
+                  Copiez cette consigne prête à l&apos;emploi dans votre assistant Antigravity pour
                   produire les scènes et clips de cet épisode.
                 </Dialog.Description>
               </div>
@@ -365,7 +242,7 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
               </Dialog.Close>
             </div>
 
-            <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-lg border border-[#2C2C34] bg-[#121212] p-3 text-xs text-[#F2F2F2]">
+            <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg border border-[#2C2C34] bg-[#121212] p-3 text-xs text-[#F2F2F2]">
               {relayPrompt}
             </pre>
 
@@ -394,82 +271,5 @@ export function StoryDocumentsPanel({ readOnly }: StoryDocumentsPanelProps) {
         </Dialog.Portal>
       </Dialog.Root>
     </div>
-  );
-}
-
-export function GeneratedReportsAccordion() {
-  const { episodeDetail, episodeStory } = useStudioStore();
-  const [isOpen, setIsOpen] = useState(false);
-
-  if (!episodeDetail) {
-    return null;
-  }
-
-  const readonlyArtefacts = episodeStory?.readonly_artefacts ?? [
-    "BATCH_GENERATION_FLOW.md",
-    "QC_REPORT.md",
-    "ADR_PLAN_DE_REVUE.md",
-    "charte_graphique.md",
-  ];
-
-  return (
-    <section
-      aria-label="Rapports de suivi générés (consultation)"
-      className="rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-4"
-    >
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls="generated-reports-panel"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg px-1 text-left text-xs font-bold text-[#A3A3AD] hover:text-[#F2F2F2] md:min-h-[38px]"
-      >
-        <span className="inline-flex items-center gap-2">
-          <Lock className="h-4 w-4 shrink-0 text-[#949494]" aria-hidden="true" />
-          <span>Rapports de suivi générés (consultation)</span>
-        </span>
-        {isOpen ? (
-          <ChevronDown className="h-4 w-4 shrink-0 text-[#A3A3AD]" aria-hidden="true" />
-        ) : (
-          <ChevronRight className="h-4 w-4 shrink-0 text-[#A3A3AD]" aria-hidden="true" />
-        )}
-      </button>
-
-      {isOpen && (
-        <div
-          id="generated-reports-panel"
-          className="mt-3 border-t border-[#2C2C34] pt-3"
-        >
-          <p className="text-xs text-[#A3A3AD]">
-            Fichiers de contrôle produits automatiquement par les outils de montage
-            (préparation, contrôle qualité, revue des voix). Verrouillés ici pour éviter
-            toute désynchronisation.
-          </p>
-
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {readonlyArtefacts.map((fname) => {
-              const meta = READONLY_GENERATED_LABELS[fname];
-              const present = meta ? Boolean(episodeDetail.docs_present[meta.docKey]) : false;
-              return (
-                <div
-                  key={fname}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] px-3 py-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-[#F2F2F2]">
-                      {meta?.label ?? fname}
-                    </p>
-                    <p className="truncate text-[11px] text-[#949494]">
-                      Lecture seule · {present ? "Présent" : "Non généré"}
-                    </p>
-                  </div>
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-[#949494]" aria-hidden="true" />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </section>
   );
 }
