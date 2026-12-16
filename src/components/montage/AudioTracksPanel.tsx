@@ -18,6 +18,7 @@ import type {
   EpisodePlan,
   SfxScope,
 } from "../../contracts/companionSchemas";
+import { useKeyedDebounce } from "../../hooks/useDebouncedCallback";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import {
   resolveCompanionMediaUrl,
@@ -98,6 +99,9 @@ export function AudioTracksPanel({
   const [newMusEnd, setNewMusEnd] = useState(lastSceneId);
   const [newMusPrompt, setNewMusPrompt] = useState("");
   const [musicPromptsDraft, setMusicPromptsDraft] = useState<Record<string, string>>({});
+  const [musicVolumesDraft, setMusicVolumesDraft] = useState<Record<string, number>>({});
+  const [sfxVolumesDraft, setSfxVolumesDraft] = useState<Record<string, number>>({});
+  const { schedule: scheduleAudioPatch } = useKeyedDebounce(350);
 
   // New episode SFX form
   const families = sfxLibrary?.families ?? [];
@@ -313,7 +317,14 @@ export function AudioTracksPanel({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-[#F2F2F2]">{seg.label}</h3>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-bold text-[#F2F2F2]">{seg.label}</h3>
+                          {(seg.target_duration_sec ?? seg.duration_sec) != null && (
+                            <span className="rounded-full border border-[#A78BFA]/50 bg-[#A78BFA]/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#C4B5FD]">
+                              Durée cible : {Math.round(seg.target_duration_sec ?? seg.duration_sec ?? 0)} s
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-[#A78BFA]">
                           De la scène {seg.start_scene} à la scène {seg.end_scene}
                         </p>
@@ -386,6 +397,15 @@ export function AudioTracksPanel({
                       />
                     )}
 
+                    {seg.duration_mismatch_warning_fr && (
+                      <p
+                        role="note"
+                        className="rounded-md border border-[#F59E0B]/50 bg-[#241E12] px-3 py-2 text-[11px] text-[#FCD34D]"
+                      >
+                        {seg.duration_mismatch_warning_fr}
+                      </p>
+                    )}
+
                     {!readOnly && (
                       <>
                         <div className="grid grid-cols-2 gap-2">
@@ -439,7 +459,7 @@ export function AudioTracksPanel({
 
                         <div className="flex flex-col gap-1">
                           <label htmlFor={`mus-prompt-${seg.id}`} className="text-[11px] font-semibold text-[#A3A3AD]">
-                            Intention musicale
+                            Consigne musicale envoyée à l&apos;IA
                           </label>
                           <input
                             id={`mus-prompt-${seg.id}`}
@@ -458,21 +478,29 @@ export function AudioTracksPanel({
                         <div className="flex flex-col gap-1">
                           <label htmlFor={`mus-vol-${seg.id}`} className="flex justify-between text-[11px] font-semibold text-[#A3A3AD]">
                             <span>Volume musique</span>
-                            <span className="tabular-nums text-[#F2F2F2]">{seg.volume} %</span>
+                            <span className="tabular-nums text-[#F2F2F2]">
+                              {musicVolumesDraft[seg.id] ?? seg.volume} %
+                            </span>
                           </label>
                           <input
                             id={`mus-vol-${seg.id}`}
                             type="range"
                             min={0}
                             max={100}
-                            value={seg.volume}
-                            onChange={(e) =>
-                              void runBusy(`mus-vol-${seg.id}`, () =>
-                                updateMusicSegmentAction(seg.id, {
-                                  volume: Number(e.target.value),
-                                }),
-                              )
-                            }
+                            value={musicVolumesDraft[seg.id] ?? seg.volume}
+                            onChange={(e) => {
+                              const nextVol = Number(e.target.value);
+                              setMusicVolumesDraft((prev) => ({ ...prev, [seg.id]: nextVol }));
+                              scheduleAudioPatch(
+                                `mus-vol-${seg.id}`,
+                                (vol: number) => {
+                                  void runBusy(`mus-vol-${seg.id}`, () =>
+                                    updateMusicSegmentAction(seg.id, { volume: vol }),
+                                  );
+                                },
+                                nextVol,
+                              );
+                            }}
                             className="min-h-[44px] w-full accent-[#A78BFA] md:min-h-0"
                           />
                         </div>
@@ -530,7 +558,7 @@ export function AudioTracksPanel({
             >
               <div className="flex flex-col gap-1">
                 <label htmlFor="new-mus-label" className="text-[11px] font-semibold text-[#A3A3AD]">
-                  Titre du segment musical
+                  Nom du segment
                 </label>
                 <input
                   id="new-mus-label"
@@ -577,7 +605,7 @@ export function AudioTracksPanel({
               </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="new-mus-prompt" className="text-[11px] font-semibold text-[#A3A3AD]">
-                  Ambiance musicale
+                  Consigne musicale envoyée à l&apos;IA
                 </label>
                 <input
                   id="new-mus-prompt"
@@ -721,11 +749,22 @@ export function AudioTracksPanel({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-[#F2F2F2]">{sfx.label}</h3>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-bold text-[#F2F2F2]">{sfx.label}</h3>
+                          {sfx.source === "auto_suggested" && (
+                            <span className="rounded-full border border-[#38BDF8]/50 bg-[#38BDF8]/15 px-2 py-0.5 text-[10px] font-bold text-[#38BDF8]">
+                              Suggéré
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-[#38BDF8]">
                           Famille : {fam?.label ?? sfx.family} ·{" "}
                           {sfx.scope === "clip"
-                            ? `Clip ${sfx.clip_id ?? ""}`
+                            ? `Clip ${
+                                activePlans.find(
+                                  (p) => p.plan_id === sfx.clip_id || p.clip_code === sfx.clip_id,
+                                )?.clip_code ?? ""
+                              }`
                             : sfx.scope === "scene"
                               ? `Scène ${sfx.start_scene_id}`
                               : `Scènes ${sfx.start_scene_id} → ${sfx.end_scene_id}`}
@@ -879,21 +918,29 @@ export function AudioTracksPanel({
                         <div className="flex flex-col gap-1">
                           <label htmlFor={`sfx-vol-${sfx.id}`} className="flex justify-between text-[11px] font-semibold text-[#A3A3AD]">
                             <span>Volume bruitage</span>
-                            <span className="tabular-nums text-[#F2F2F2]">{sfx.volume} %</span>
+                            <span className="tabular-nums text-[#F2F2F2]">
+                              {sfxVolumesDraft[sfx.id] ?? sfx.volume} %
+                            </span>
                           </label>
                           <input
                             id={`sfx-vol-${sfx.id}`}
                             type="range"
                             min={0}
                             max={100}
-                            value={sfx.volume}
-                            onChange={(e) =>
-                              void runBusy(`sfx-vol-${sfx.id}`, () =>
-                                updateEpisodeSfxAction(sfx.id, {
-                                  volume: Number(e.target.value),
-                                }),
-                              )
-                            }
+                            value={sfxVolumesDraft[sfx.id] ?? sfx.volume}
+                            onChange={(e) => {
+                              const nextVol = Number(e.target.value);
+                              setSfxVolumesDraft((prev) => ({ ...prev, [sfx.id]: nextVol }));
+                              scheduleAudioPatch(
+                                `sfx-vol-${sfx.id}`,
+                                (vol: number) => {
+                                  void runBusy(`sfx-vol-${sfx.id}`, () =>
+                                    updateEpisodeSfxAction(sfx.id, { volume: vol }),
+                                  );
+                                },
+                                nextVol,
+                              );
+                            }}
                             className="min-h-[44px] w-full accent-[#38BDF8] md:min-h-0"
                           />
                         </div>

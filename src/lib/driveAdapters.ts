@@ -55,11 +55,22 @@ function mapSnapshotPlan(p: SnapshotPlanInput): EpisodePlan {
     prompt_visuel_fr: p.prompt_visuel_fr ?? null,
     prompt_image_en: p.prompt_image_en ?? null,
     prompt_video_en: p.prompt_video_en ?? null,
+    camera: p.camera ?? null,
+    type_plan: p.type_plan ?? null,
+    actions_personnages: p.actions_personnages ?? null,
+    humeur: p.humeur ?? null,
     personnages_presents: p.personnages_presents ?? [],
     variantes_personnages: p.variantes_personnages ?? [],
+    variantes_etat_ids: p.variantes_etat_ids ?? [],
+    entrees_en_cours_de_plan: p.entrees_en_cours_de_plan ?? [],
+    raccord_plan_precedent: p.raccord_plan_precedent ?? null,
+    visage_locuteur_degage: p.visage_locuteur_degage ?? null,
+    est_plan_maitre: p.est_plan_maitre ?? false,
     personnage: p.personnage ?? null,
     decor_id: p.decor_id ?? null,
     elements_presents: p.elements_presents ?? [],
+    flow_extra_reference_ids: p.flow_extra_reference_ids ?? [],
+    flow_extra_inspiration_ids: p.flow_extra_inspiration_ids ?? [],
     dialogue: p.dialogue ?? p.dialogues[0]?.replique ?? p.voix_off ?? "",
     emotion_vocale: p.emotion_vocale ?? null,
     voix_off: p.voix_off,
@@ -67,10 +78,20 @@ function mapSnapshotPlan(p: SnapshotPlanInput): EpisodePlan {
     bruitages_sfx: p.bruitages_sfx ?? null,
     continuite_sfx: p.continuite_sfx ?? null,
     intention_musicale: p.intention_musicale ?? null,
+    transition_montage: p.transition_montage ?? "coupe_franche",
+    chevauchement_sonore: p.chevauchement_sonore ?? "aucun",
+    respiration: p.respiration ?? "normale",
+    accent_musical: p.accent_musical ?? "heriter_scene",
     voice_fit: p.voice_fit,
     has_keyframe: p.has_keyframe,
     keyframe_rel_path: p.keyframe_rel_path,
     keyframe_media_url: p.keyframe_media_url ?? null,
+    active_keyframe_version_id: p.active_keyframe_version_id ?? p.versions?.keyframe?.active_version ?? null,
+    active_keyframe_index: p.active_keyframe_index ?? p.versions?.keyframe?.active_index ?? 0,
+    can_lipsync: p.can_lipsync,
+    lipsync_disabled_reason_fr: p.lipsync_disabled_reason_fr ?? null,
+    can_extract_last_frame: p.can_extract_last_frame,
+    last_frame_disabled_reason_fr: p.last_frame_disabled_reason_fr ?? null,
     has_flow_rush: p.has_flow_rush,
     flow_rush_rel_path: p.flow_rush_rel_path,
     flow_rush_media_url: p.flow_rush_media_url ?? null,
@@ -87,6 +108,11 @@ function mapSnapshotPlan(p: SnapshotPlanInput): EpisodePlan {
     lipsync_qc_verdict: p.lipsync_qc_verdict,
     audio_rel_paths: p.audio_rel_paths,
     voice_url: p.voice_url ?? null,
+    voice_status: p.voice_status,
+    audio_badge_mode: p.audio_badge_mode,
+    resolved_voice_name: p.resolved_voice_name ?? null,
+    resolved_voice_source: p.resolved_voice_source,
+    resolved_speaker_label: p.resolved_speaker_label ?? null,
     sfx_rel_path: p.sfx_rel_path,
     versions: p.versions,
   };
@@ -99,6 +125,8 @@ export function computeVideoReadiness(plans: EpisodePlan[]): VideoReadiness {
   let staleRushes = 0;
   let missingLipsync = 0;
   let staleLipsync = 0;
+
+  let eligibleLipsyncCount = 0;
 
   for (const plan of plans) {
     if (plan.is_cut || plan.statut_sync === "COUPE") {
@@ -117,6 +145,12 @@ export function computeVideoReadiness(plans: EpisodePlan[]): VideoReadiness {
       } else if (plan.stale_lipsync) {
         staleLipsync += 1;
       }
+      const canLs =
+        plan.can_lipsync ??
+        (plan.has_flow_rush && (plan.audio_rel_paths.length > 0 || Boolean(plan.voice_url)));
+      if ((!plan.has_lipsync || plan.stale_lipsync) && canLs) {
+        eligibleLipsyncCount += 1;
+      }
     }
 
     const rushOk = plan.has_flow_rush && !plan.stale_rush;
@@ -133,6 +167,7 @@ export function computeVideoReadiness(plans: EpisodePlan[]): VideoReadiness {
     stale_rushes: staleRushes,
     missing_lipsync: missingLipsync,
     stale_lipsync: staleLipsync,
+    eligible_lipsync_count: eligibleLipsyncCount,
     ready_for_assembly:
       activeClips > 0 &&
       missingRushes === 0 &&
@@ -253,6 +288,8 @@ export function snapshotToEpisodeDetailResponse(
         titre: `Scène ${plan.acte}`,
         atmosphere: "",
         decor_id: null,
+        transition_entree: "coupe_franche",
+        intensite_musicale: "normale",
         clip_count: 1,
         active_clip_count: plan.is_cut ? 0 : 1,
         discarded_clip_count: plan.is_cut ? 1 : 0,
@@ -289,6 +326,9 @@ export function snapshotToEpisodeDetailResponse(
     trial_label: ep.trial_label ?? null,
     ratio_image: ep.ratio_image,
     mode_generation_video: ep.mode_generation_video,
+    intention_montage_fr: ep.intention_montage_fr ?? "",
+    can_undo_montage_plan: ep.can_undo_montage_plan ?? false,
+    montage_plan_warnings: ep.montage_plan_warnings ?? [],
     can_assemble_final: ep.can_assemble_final,
     missing_lipsync_plan_ids: ep.missing_lipsync_plan_ids,
     stale_lipsync_plan_ids: ep.stale_lipsync_plan_ids ?? [],

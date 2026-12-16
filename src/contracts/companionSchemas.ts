@@ -159,6 +159,7 @@ export const EpisodeSummarySchema = z.object({
   episode_number: z.number().int().positive().nullable().optional(),
   title: z.string().min(1),
   created_date: z.string().nullable(),
+  updated_at: z.string().nullable().optional(),
   episode_status: EpisodeStatusSchema,
   local_media_missing: z.boolean(),
   has_bible_draft_dir: z.boolean(),
@@ -228,6 +229,41 @@ export const ClipVersionsBundleSchema = z.object({
   lipsync: ClipVersionSlotSchema.optional(),
 });
 
+export const TransitionMontageHSchema = z.enum([
+  "coupe_franche",
+  "fondu_enchaine",
+  "fondu_au_noir",
+  "fondu_au_blanc",
+]);
+
+export const IntensiteMusicaleHSchema = z.enum([
+  "silence",
+  "discrete",
+  "normale",
+  "forte",
+  "crescendo",
+  "decrescendo",
+]);
+
+export const ChevauchementSonoreHSchema = z.enum([
+  "aucun",
+  "son_en_avance",
+  "son_qui_deborde",
+]);
+
+export const RespirationHSchema = z.enum([
+  "normale",
+  "pause_courte",
+  "silence_appuye",
+]);
+
+export const AccentMusicalHSchema = z.enum([
+  "heriter_scene",
+  "baisse_dramatique",
+  "silence_suspendu",
+  "montee_emotionnelle",
+]);
+
 export const EpisodeSceneSchema = z.object({
   scene_id: z.string().min(1),
   source_external_id: z.string().nullable().optional(),
@@ -235,11 +271,31 @@ export const EpisodeSceneSchema = z.object({
   titre: z.string().min(1),
   atmosphere: z.string().default(""),
   decor_id: z.string().nullable().optional(),
+  conditions_lumiere_fr: z.string().nullable().optional(),
+  description_plan_maitre_fr: z.string().nullable().optional(),
+  geometrie: z.record(z.string(), z.unknown()).nullable().optional(),
+  transition_entree: TransitionMontageHSchema.optional(),
+  transition_scene: TransitionMontageHSchema.optional(),
+  intensite_musicale: IntensiteMusicaleHSchema.optional(),
+  has_plan_maitre: z.boolean().optional(),
+  plan_maitre_rel_path: z.string().nullable().optional(),
+  plan_maitre_media_url: z.string().nullable().optional(),
   clip_count: z.number().int().nonnegative().optional(),
   active_clip_count: z.number().int().nonnegative().optional(),
   discarded_clip_count: z.number().int().nonnegative().optional(),
   clip_ids: z.array(z.string()).optional(),
 });
+
+export const VoiceStatusSchema = z.enum(["generated", "planned", "muted"]);
+
+export const AudioBadgeModeSchema = z.enum([
+  "voice_ready",
+  "voice_missing",
+  "voice_only_no_lipsync",
+  "muted",
+]);
+
+export const ResolvedVoiceSourceSchema = z.enum(["bible", "episode", "fallback"]);
 
 export const MusicTakeSchema = z.object({
   id: z.string().min(1),
@@ -250,6 +306,8 @@ export const MusicTakeSchema = z.object({
   audio_rel_path: z.string().min(1),
   media_url: z.string(),
   duration_sec: z.number().nonnegative().nullable().optional(),
+  target_duration_sec: z.number().nonnegative().nullable().optional(),
+  duration_mismatch_warning_fr: z.string().nullable().optional(),
   created_at: z.string().min(1),
 });
 
@@ -264,6 +322,10 @@ export const MusicSegmentSchema = z
     volume: z.number().min(0).max(100).default(65),
     prompt_fr: z.string().nullable().optional(),
     prompt_en: z.string().nullable().optional(),
+    target_duration_sec: z.number().nonnegative().nullable().optional(),
+    actual_duration_sec: z.number().nonnegative().nullable().optional(),
+    duration_sec: z.number().nonnegative().nullable().optional(),
+    duration_mismatch_warning_fr: z.string().nullable().optional(),
     active_take_index: z.number().int().nonnegative().default(0),
     takes: z.array(MusicTakeSchema).default([]),
   })
@@ -296,8 +358,33 @@ export const EpisodeSfxItemSchema = z.object({
   file_rel_path: z.string().nullable().optional(),
   media_url: z.string().nullable().optional(),
   url: z.string().nullable().optional(),
-  source: z.string().nullable().optional(),
+  source: z.enum(["auto_suggested", "manual"]).or(z.string()).nullable().optional(),
   duration_sec: z.number().nonnegative().nullable().optional(),
+});
+
+export const PlanEntreeEnCoursSchema = z.object({
+  entite_type: z.string().optional(),
+  entite_id: z.string().optional(),
+  ref_id: z.string().optional(),
+  label: z.string().optional(),
+  description_entree_fr: z.string().optional(),
+  media_url: z.string().nullable().optional(),
+});
+
+export const FlowAttachmentItemSchema = z.object({
+  index: z.number().int().positive(),
+  kind: z.string().min(1),
+  id: z.string().default(""),
+  label: z.string().min(1),
+  media_url: z.string().nullable().optional(),
+});
+
+export const UsedKeyframeInputSchema = z.object({
+  index: z.number().int().positive().optional(),
+  kind: z.string().min(1),
+  id: z.string().optional(),
+  label: z.string().min(1),
+  media_url: z.string().nullable().optional(),
 });
 
 export const EpisodePlanSchema = z.object({
@@ -329,11 +416,22 @@ export const EpisodePlanSchema = z.object({
   prompt_visuel_fr: z.string().nullable().optional(),
   prompt_image_en: z.string().nullable().optional(),
   prompt_video_en: z.string().nullable().optional(),
+  camera: z.string().nullable().optional(),
+  type_plan: z.string().nullable().optional(),
+  actions_personnages: z.string().nullable().optional(),
+  humeur: z.string().nullable().optional(),
   personnages_presents: z.array(z.string()).default([]),
   variantes_personnages: z.array(z.string()).optional().default([]),
+  variantes_etat_ids: z.array(z.string()).optional().default([]),
+  entrees_en_cours_de_plan: z.array(PlanEntreeEnCoursSchema).optional().default([]),
+  raccord_plan_precedent: z.string().nullable().optional(),
+  visage_locuteur_degage: z.boolean().nullable().optional(),
+  est_plan_maitre: z.boolean().optional(),
   personnage: z.string().nullable().optional(),
   decor_id: z.string().nullable().optional(),
   elements_presents: z.array(z.string()).optional(),
+  flow_extra_reference_ids: z.array(z.string()).optional().default([]),
+  flow_extra_inspiration_ids: z.array(z.string()).optional().default([]),
   dialogue: z.string().default(""),
   emotion_vocale: z.string().nullable().optional(),
   voix_off: z.string().nullable(),
@@ -341,10 +439,20 @@ export const EpisodePlanSchema = z.object({
   bruitages_sfx: z.string().nullable().optional(),
   continuite_sfx: z.string().nullable().optional(),
   intention_musicale: z.string().nullable().optional(),
+  transition_montage: TransitionMontageHSchema.optional(),
+  chevauchement_sonore: ChevauchementSonoreHSchema.optional(),
+  respiration: RespirationHSchema.optional(),
+  accent_musical: AccentMusicalHSchema.optional(),
   voice_fit: VoiceFitSchema.optional(),
   has_keyframe: z.boolean(),
   keyframe_rel_path: z.string().nullable(),
   keyframe_media_url: z.string().nullable(),
+  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  active_keyframe_index: z.number().int().nonnegative().optional(),
+  can_lipsync: z.boolean().optional(),
+  lipsync_disabled_reason_fr: z.string().nullable().optional(),
+  can_extract_last_frame: z.boolean().optional(),
+  last_frame_disabled_reason_fr: z.string().nullable().optional(),
   has_flow_rush: z.boolean(),
   flow_rush_rel_path: z.string().nullable(),
   flow_rush_media_url: z.string().nullable(),
@@ -361,6 +469,11 @@ export const EpisodePlanSchema = z.object({
   lipsync_qc_verdict: z.string().nullable(),
   audio_rel_paths: z.array(z.string()),
   voice_url: z.string().nullable().optional(),
+  voice_status: VoiceStatusSchema.optional(),
+  audio_badge_mode: AudioBadgeModeSchema.optional(),
+  resolved_voice_name: z.string().nullable().optional(),
+  resolved_voice_source: ResolvedVoiceSourceSchema.optional(),
+  resolved_speaker_label: z.string().nullable().optional(),
   sfx_rel_path: z.string().nullable(),
   versions: ClipVersionsBundleSchema.optional(),
 });
@@ -379,13 +492,44 @@ export const VideoReadinessSchema = z.object({
   stale_rushes: z.number().int().nonnegative(),
   missing_lipsync: z.number().int().nonnegative(),
   stale_lipsync: z.number().int().nonnegative(),
+  eligible_lipsync_count: z.number().int().nonnegative().optional(),
   ready_for_assembly: z.boolean(),
+});
+
+export const MergedVoiceCastingEntrySchema = z.object({
+  character_key: z.string().min(1).optional(),
+  speaker: z.string().min(1),
+  label: z.string().optional(),
+  voice_name: z.string().nullable().optional(),
+  voice_id: z.string().nullable().optional(),
+  nom_voix: z.string().nullable().optional(),
+  genre: z.string().nullable().optional(),
+  langue: z.string().optional(),
+  moteur: z.string().optional(),
+  profil: z.string().optional(),
+  style_defaut: z.string().optional(),
+  provenance: z.enum(["bible", "episode", "fallback"]),
+  editable: z.boolean().optional(),
+});
+
+export const UpdateEpisodeVoiceCastingResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  character_key: z.string().min(1),
+  voice_name: z.string().min(1),
+  merged_voice_casting: z.array(MergedVoiceCastingEntrySchema),
 });
 
 export const EpisodeDetailResponseSchema = z.object({
   project_id: z.string().min(1),
   episode_id: z.string().min(1),
   episode_dir: z.string().nullable(),
+  bible_exists: z.boolean().optional(),
+  default_ratio: z.string().min(1).optional(),
+  duree_totale_cible_sec: z.number().positive().nullable().optional(),
+  merged_voice_casting: z.array(MergedVoiceCastingEntrySchema).optional(),
+  available_voices: z.array(MergedVoiceCastingEntrySchema).optional(),
   source_external_id: z.string().nullable().optional(),
   episode_number: z.number().int().positive().nullable().optional(),
   title: z.string().min(1),
@@ -397,9 +541,13 @@ export const EpisodeDetailResponseSchema = z.object({
   trial_label: z.string().nullable().default(null),
   ratio_image: z.string().min(1),
   mode_generation_video: z.string().min(1),
+  intention_montage_fr: z.string().optional(),
+  can_undo_montage_plan: z.boolean().optional(),
+  montage_plan_warnings: z.array(z.string()).optional(),
   can_assemble_final: z.boolean(),
   missing_lipsync_plan_ids: z.array(z.string()),
   stale_lipsync_plan_ids: z.array(z.string()).default([]),
+  eligible_lipsync_count: z.number().int().nonnegative().optional(),
   video_readiness: VideoReadinessSchema,
   final_video_rel_path: z.string().nullable(),
   final_video_versions: z.array(FinalVideoVersionSchema),
@@ -513,6 +661,13 @@ export const JobsListResponseSchema = z.object({
   jobs: z.array(JobSchema),
 });
 
+export const GenerateMissingVoicesResponseSchema = z.object({
+  started: z.boolean(),
+  job: JobSchema,
+  total_missing: z.number().int().nonnegative(),
+  skipped_count: z.number().int().nonnegative(),
+});
+
 export const ApiErrorSchema = z.object({
   error: z.string().min(1),
   message: z.string().min(1),
@@ -552,6 +707,9 @@ export const ContractDumpSchema = z.object({
   clip_video_trim: z.lazy(() => ClipVideoTrimResponseSchema),
   image_retouch: z.lazy(() => ImageRetouchResponseSchema),
   scene_keyframes_batch: z.lazy(() => SceneKeyframesBatchContractSchema),
+  lot2a_v12: z.lazy(() => Lot2aV12ContractSchema).optional(),
+  lot3a_v12: z.lazy(() => Lot3aV12ContractSchema).optional(),
+  lot4a_v12: z.lazy(() => Lot4aV12ContractSchema).optional(),
 });
 
 export const CallCountersSchema = z.object({
@@ -594,11 +752,22 @@ export const VideoSnapshotPlanSchema = z.object({
   prompt_visuel_fr: z.string().nullable().optional(),
   prompt_image_en: z.string().nullable().optional(),
   prompt_video_en: z.string().nullable().optional(),
+  camera: z.string().nullable().optional(),
+  type_plan: z.string().nullable().optional(),
+  actions_personnages: z.string().nullable().optional(),
+  humeur: z.string().nullable().optional(),
   personnages_presents: z.array(z.string()).optional(),
   variantes_personnages: z.array(z.string()).optional().default([]),
+  variantes_etat_ids: z.array(z.string()).optional(),
+  entrees_en_cours_de_plan: z.array(PlanEntreeEnCoursSchema).optional(),
+  raccord_plan_precedent: z.string().nullable().optional(),
+  visage_locuteur_degage: z.boolean().nullable().optional(),
+  est_plan_maitre: z.boolean().optional(),
   personnage: z.string().nullable().optional(),
   decor_id: z.string().nullable().optional(),
   elements_presents: z.array(z.string()).optional(),
+  flow_extra_reference_ids: z.array(z.string()).optional(),
+  flow_extra_inspiration_ids: z.array(z.string()).optional(),
   dialogue: z.string().optional(),
   emotion_vocale: z.string().nullable().optional(),
   voix_off: z.string().nullable(),
@@ -606,10 +775,20 @@ export const VideoSnapshotPlanSchema = z.object({
   bruitages_sfx: z.string().nullable().optional(),
   continuite_sfx: z.string().nullable().optional(),
   intention_musicale: z.string().nullable().optional(),
+  transition_montage: TransitionMontageHSchema.optional(),
+  chevauchement_sonore: ChevauchementSonoreHSchema.optional(),
+  respiration: RespirationHSchema.optional(),
+  accent_musical: AccentMusicalHSchema.optional(),
   voice_fit: VoiceFitSchema.optional(),
   keyframe_rel_path: z.string().nullable(),
   keyframe_media_url: z.string().nullable().optional(),
   has_keyframe: z.boolean(),
+  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  active_keyframe_index: z.number().int().nonnegative().optional(),
+  can_lipsync: z.boolean().optional(),
+  lipsync_disabled_reason_fr: z.string().nullable().optional(),
+  can_extract_last_frame: z.boolean().optional(),
+  last_frame_disabled_reason_fr: z.string().nullable().optional(),
   flow_rush_rel_path: z.string().nullable(),
   flow_rush_media_url: z.string().nullable().optional(),
   video_source_url: z.string().nullable().optional(),
@@ -626,6 +805,11 @@ export const VideoSnapshotPlanSchema = z.object({
   lipsync_qc_verdict: z.string().nullable(),
   audio_rel_paths: z.array(z.string()),
   voice_url: z.string().nullable().optional(),
+  voice_status: VoiceStatusSchema.optional(),
+  audio_badge_mode: AudioBadgeModeSchema.optional(),
+  resolved_voice_name: z.string().nullable().optional(),
+  resolved_voice_source: ResolvedVoiceSourceSchema.optional(),
+  resolved_speaker_label: z.string().nullable().optional(),
   sfx_rel_path: z.string().nullable(),
   versions: ClipVersionsBundleSchema.optional(),
 });
@@ -649,6 +833,9 @@ export const VideoSnapshotEpisodeSchema = z.object({
   trial_label: z.string().nullable().optional(),
   ratio_image: z.string().default("9:16"),
   mode_generation_video: z.string().default("MODE_ECONOMIE_PRO"),
+  intention_montage_fr: z.string().optional(),
+  can_undo_montage_plan: z.boolean().optional(),
+  montage_plan_warnings: z.array(z.string()).optional(),
   call_counters: CallCountersSchema.optional(),
   docs_present: z.record(z.string(), z.boolean()).default({}),
   mirror_paths: z.record(z.string(), z.string()).default({}),
@@ -889,6 +1076,7 @@ export const EpisodeImportPreviewSummarySchema = z.object({
   personnages_count: z.number().int().nonnegative(),
   lieux_count: z.number().int().nonnegative(),
   elements_count: z.number().int().nonnegative(),
+  inspirations_count: z.number().int().nonnegative().optional(),
 });
 
 export const EpisodeImportPreviewResponseSchema = z.object({
@@ -903,6 +1091,7 @@ export const EpisodeImportPreviewResponseSchema = z.object({
   ratio_image: z.string().min(1),
   ratio_indicatif: z.string().min(1),
   ratio_warning: z.string().nullable(),
+  warnings: z.array(z.string()).optional(),
   already_imported: z.boolean(),
   conflict_kind: z.string().nullable(),
   conflict_reason: z.string().nullable(),
@@ -914,6 +1103,8 @@ export const EpisodeImportExecutedSummarySchema = z.object({
   scenes_count: z.number().int().nonnegative(),
   plans_count: z.number().int().nonnegative(),
   music_segments_count: z.number().int().nonnegative(),
+  sfx_suggested_count: z.number().int().nonnegative().optional(),
+  inspirations_count: z.number().int().nonnegative().optional(),
 });
 
 export const EpisodeImportExecutedResponseSchema = z.object({
@@ -926,8 +1117,10 @@ export const EpisodeImportExecutedResponseSchema = z.object({
   numero: z.number().int().positive(),
   ratio_image: z.string().min(1),
   ratio_warning: z.string().nullable(),
+  warnings: z.array(z.string()).optional(),
   manual_draft_instructions: z.array(EpisodeImportDraftTargetSchema),
   copied_draft_files: z.array(z.string()),
+  imported_inspirations: z.array(z.record(z.string(), z.unknown())).optional(),
   summary: EpisodeImportExecutedSummarySchema,
   lock: ProjectLockEntrySchema,
 });
@@ -953,6 +1146,14 @@ export const CompileFrToEnResponseSchema = z.object({
 export const EpisodeReferenceSchema = z.object({
   ref_id: z.string().min(1),
   ref_type: z.enum(["PERSO", "DECOR", "AUTRE"]),
+  nom_lisible: z.string().optional(),
+  category: z.enum(["personnage", "decor", "element"]).optional(),
+  description_fr: z.string().optional(),
+  sheet_mode: z.enum(["single", "turnaround_sheet"]).optional(),
+  inspiration_ids: z.array(z.string()).optional(),
+  extra_reference_ids: z.array(z.string()).optional(),
+  status: z.enum(["to_generate", "ready"]).optional(),
+  is_missing: z.boolean().optional(),
   rel_path: z.string().nullable(),
   media_url: z.string().nullable(),
   source: z.union([z.literal("bible"), z.literal("episode"), z.string()]).optional(),
@@ -964,6 +1165,38 @@ export const EpisodeReferenceSchema = z.object({
   total_versions: z.number().int().nonnegative(),
   sha256: z.string().nullable(),
   versions: z.array(VersionedAssetEntrySchema),
+});
+
+export const InspirationImageItemSchema = z.object({
+  id: z.string().min(1),
+  filename: z.string().min(1),
+  role: z.string().min(1),
+  note_fr: z.string(),
+  entity_refs: z.array(z.string()),
+  source: z.enum(["import", "upload"]),
+  sha256: z.string().optional(),
+  rel_path: z.string().optional(),
+  media_url: z.string(),
+  exists: z.boolean().optional(),
+});
+
+export const EpisodeInspirationsListResponseSchema = z.object({
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  items: z.array(InspirationImageItemSchema),
+});
+
+export const AddEpisodeInspirationResponseSchema = z.object({
+  added: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  item: InspirationImageItemSchema,
+});
+
+export const DeleteEpisodeInspirationResponseSchema = z.object({
+  deleted: z.boolean(),
+  id: z.string().min(1),
+  recycled_paths: z.array(z.string()),
 });
 
 export const EpisodeReferencesListResponseSchema = z.object({
@@ -1222,6 +1455,31 @@ export const RegenerateKeyframeResponseSchema = z.object({
   versions: ClipVersionSlotSchema,
 });
 
+export const UnifiedKeyframeGenerateResponseSchema = z.object({
+  generated: z.boolean().optional(),
+  retouched: z.boolean().optional(),
+  mode: z.enum(["from_scratch", "retouch_current", "edit_current"]).optional(),
+  count: z.number().int().min(1).max(3).optional(),
+  generated_versions: z.array(z.number().int().positive()).optional(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  prompt_image_en: z.string(),
+  keyframe_rel_path: z.string().min(1),
+  keyframe_media_url: z.string(),
+  plan_maitre_rel_path: z.string().nullable().optional(),
+  used_inputs: z.array(UsedKeyframeInputSchema).default([]),
+  used_inputs_count: z.number().int().nonnegative().optional(),
+  max_inputs: z.number().int().positive().optional(),
+  stale_rush: z.boolean(),
+  version: z.number().int().positive(),
+  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  active_keyframe_index: z.number().int().nonnegative().optional(),
+  sha256: z.string().min(1),
+  versions: ClipVersionSlotSchema,
+});
+
 export const SelectKeyframeVersionResponseSchema = z.object({
   updated: z.boolean(),
   project_id: z.string().min(1),
@@ -1230,6 +1488,8 @@ export const SelectKeyframeVersionResponseSchema = z.object({
   clip_code: z.string().min(1),
   keyframe_rel_path: z.string().min(1),
   keyframe_media_url: z.string(),
+  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  active_keyframe_index: z.number().int().nonnegative().optional(),
   stale_rush: z.boolean(),
   versions: ClipVersionSlotSchema,
 });
@@ -1419,6 +1679,15 @@ export const FlowCardResponseSchema = z.object({
   keyframe_url: z.string().nullable(),
   keyframe_exists: z.boolean(),
   niveau_fabrication: z.enum(["ANIMATION_FLOW", "LIPSYNC_LOCAL", "KEN_BURNS_2D"]),
+  cadrage_lip_sync: z.string().nullable().optional(),
+  visage_locuteur_degage: z.boolean().nullable().optional(),
+  raccord_plan_precedent: z.string().nullable().optional(),
+  needs_previous_last_frame: z.boolean().optional(),
+  needs_multi_ref_flow: z.boolean().optional(),
+  entrees_en_cours_de_plan: z.array(PlanEntreeEnCoursSchema).optional().default([]),
+  flow_extra_reference_ids: z.array(z.string()).optional().default([]),
+  flow_extra_inspiration_ids: z.array(z.string()).optional().default([]),
+  flow_attachments: z.array(FlowAttachmentItemSchema).optional().default([]),
 });
 
 export const ImportClipRushResponseSchema = z.object({
@@ -1780,7 +2049,11 @@ export const ImageRetouchResponseSchema = z.object({
 export const EpisodeReferenceVariantSchema = z.object({
   ref_id: z.string().min(1),
   base_ref_id: z.string().min(1),
+  entity_type: z.enum(["personnage", "lieu", "element"]).optional(),
+  entity_slug: z.string().optional(),
   character_name: z.string().min(1),
+  label: z.string().optional(),
+  variant_label: z.string().optional(),
   variant: z.string().min(1),
   filename: z.string().min(1),
   rel_path: z.string().min(1),
@@ -1872,6 +2145,140 @@ export const SceneKeyframesBatch409ErrorSchema = z.object({
 export const SceneKeyframesBatchContractSchema = z.object({
   job: SceneKeyframesBatchJobSchema,
   conflict_409: SceneKeyframesBatch409ErrorSchema,
+});
+
+// --- Lot 4a/4b (v1.2): Plan de Montage déclaratif H & Consigne au monteur IA ---
+
+export const MontagePlanChangeItemSchema = z.object({
+  scope: z.enum(["episode", "scene", "plan"]),
+  target_id: z.string().min(1),
+  target_label: z.string().min(1),
+  field: z.string().min(1),
+  field_label_fr: z.string().min(1),
+  before: z.unknown(),
+  before_label_fr: z.string(),
+  after: z.unknown(),
+  after_label_fr: z.string(),
+});
+
+export const MontagePlanSceneStateSchema = z.object({
+  scene_id: z.string().min(1),
+  titre: z.string(),
+  transition_entree: TransitionMontageHSchema,
+  intensite_musicale: IntensiteMusicaleHSchema,
+});
+
+export const MontagePlanPlanStateSchema = z.object({
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  scene_id: z.string().min(1),
+  titre: z.string(),
+  transition_montage: TransitionMontageHSchema,
+  chevauchement_sonore: ChevauchementSonoreHSchema,
+  respiration: RespirationHSchema,
+  accent_musical: AccentMusicalHSchema,
+  intention_musicale: z.string().nullable().optional(),
+});
+
+export const MontagePlanStateSchema = z.object({
+  intention_montage_fr: z.string(),
+  scenes: z.array(MontagePlanSceneStateSchema),
+  plans: z.array(MontagePlanPlanStateSchema),
+  can_undo_montage_plan: z.boolean(),
+  warnings: z.array(z.string()),
+});
+
+export const MontagePlanPatchSceneSchema = z.object({
+  scene_id: z.string().min(1),
+  transition_entree: TransitionMontageHSchema.optional(),
+  transition_scene: TransitionMontageHSchema.optional(),
+  intensite_musicale: IntensiteMusicaleHSchema.optional(),
+});
+
+export const MontagePlanPatchPlanSchema = z.object({
+  plan_id: z.string().min(1).optional(),
+  clip_code: z.string().min(1).optional(),
+  transition_montage: TransitionMontageHSchema.optional(),
+  chevauchement_sonore: ChevauchementSonoreHSchema.optional(),
+  respiration: RespirationHSchema.optional(),
+  accent_musical: AccentMusicalHSchema.optional(),
+  intention_musicale: z.string().nullable().optional(),
+});
+
+export const MontagePlanPatchSchema = z.object({
+  intention_montage_fr: z.string().optional(),
+  scenes: z.array(MontagePlanPatchSceneSchema).optional(),
+  plans: z.array(MontagePlanPatchPlanSchema).optional(),
+});
+
+export const UpdateMontagePlanResponseSchema = z.object({
+  status: z.literal("ok"),
+  episode_id: z.string().min(1),
+  montage_plan: MontagePlanStateSchema,
+  changes: z.array(MontagePlanChangeItemSchema),
+  can_undo_montage_plan: z.boolean(),
+  warnings: z.array(z.string()),
+});
+
+export const ProposeMontagePlanAiResponseSchema = z.object({
+  proposal_id: z.string().min(1),
+  summary_fr: z.string(),
+  patch: MontagePlanPatchSchema,
+  changes: z.array(MontagePlanChangeItemSchema),
+  warnings: z.array(z.string()),
+  model: z.string().nullable().optional(),
+  mock_ai: z.boolean().optional(),
+});
+
+export const UndoMontagePlanResponseSchema = z.object({
+  status: z.literal("ok"),
+  episode_id: z.string().min(1),
+  montage_plan: MontagePlanStateSchema,
+  can_undo_montage_plan: z.boolean(),
+  warnings: z.array(z.string()),
+});
+
+export const Lot2aV12ContractSchema = z.object({
+  state_variants: EpisodeReferenceVariantsListResponseSchema,
+  unified_keyframe_from_scratch: UnifiedKeyframeGenerateResponseSchema,
+  unified_keyframe_retouch: UnifiedKeyframeGenerateResponseSchema,
+  active_keyframe_selected: SelectKeyframeVersionResponseSchema,
+  episode_detail: EpisodeDetailResponseSchema,
+});
+
+export const Lot3aV12ContractSchema = z.object({
+  routes: z.object({
+    update_voice_casting: z.array(z.string().min(1)),
+    generate_missing_voices: z.array(z.string().min(1)),
+  }),
+  clip_voice_fields: z.array(z.string().min(1)),
+  music_segment_fields: z.array(z.string().min(1)),
+});
+
+export const Lot4aV12ContractSchema = z.object({
+  routes: z.object({
+    update_montage_plan: z.array(z.string().min(1)),
+    ai_propose: z.array(z.string().min(1)),
+    ai_apply: z.array(z.string().min(1)),
+    undo: z.array(z.string().min(1)),
+  }),
+  constants_dec17: z.object({
+    transitions_sec: z.record(z.string(), z.number()),
+    respirations_extra_sec: z.record(z.string(), z.number()),
+    respiration_cut_margin_sec: z.number(),
+    chevauchements_sec: z.record(z.string(), z.number()),
+    intensites_musicales_db: z.record(z.string(), z.number()),
+    accents_musicaux_db: z.record(z.string(), z.number()),
+    silence_suspendu_ramp_sec: z.number(),
+  }),
+  exposed_fields: z.object({
+    episode: z.array(z.string().min(1)),
+    scene: z.array(z.string().min(1)),
+    plan: z.array(z.string().min(1)),
+  }),
+  ai_propose: ProposeMontagePlanAiResponseSchema,
+  ai_apply: UpdateMontagePlanResponseSchema,
+  undo: UndoMontagePlanResponseSchema,
 });
 
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
@@ -1995,3 +2402,35 @@ export type SceneKeyframesBatchJobMetadata = z.infer<typeof SceneKeyframesBatchJ
 export type SceneKeyframesBatchJob = z.infer<typeof SceneKeyframesBatchJobSchema>;
 export type SceneKeyframesBatch409Error = z.infer<typeof SceneKeyframesBatch409ErrorSchema>;
 export type SceneKeyframesBatchContract = z.infer<typeof SceneKeyframesBatchContractSchema>;
+export type MergedVoiceCastingEntry = z.infer<typeof MergedVoiceCastingEntrySchema>;
+export type VoiceStatus = z.infer<typeof VoiceStatusSchema>;
+export type AudioBadgeMode = z.infer<typeof AudioBadgeModeSchema>;
+export type ResolvedVoiceSource = z.infer<typeof ResolvedVoiceSourceSchema>;
+export type UpdateEpisodeVoiceCastingResponse = z.infer<typeof UpdateEpisodeVoiceCastingResponseSchema>;
+export type GenerateMissingVoicesResponse = z.infer<typeof GenerateMissingVoicesResponseSchema>;
+export type InspirationImageItem = z.infer<typeof InspirationImageItemSchema>;
+export type EpisodeInspirationsListResponse = z.infer<typeof EpisodeInspirationsListResponseSchema>;
+export type AddEpisodeInspirationResponse = z.infer<typeof AddEpisodeInspirationResponseSchema>;
+export type DeleteEpisodeInspirationResponse = z.infer<typeof DeleteEpisodeInspirationResponseSchema>;
+export type PlanEntreeEnCours = z.infer<typeof PlanEntreeEnCoursSchema>;
+export type FlowAttachmentItem = z.infer<typeof FlowAttachmentItemSchema>;
+export type UsedKeyframeInput = z.infer<typeof UsedKeyframeInputSchema>;
+export type UnifiedKeyframeGenerateResponse = z.infer<typeof UnifiedKeyframeGenerateResponseSchema>;
+export type TransitionMontageH = z.infer<typeof TransitionMontageHSchema>;
+export type IntensiteMusicaleH = z.infer<typeof IntensiteMusicaleHSchema>;
+export type ChevauchementSonoreH = z.infer<typeof ChevauchementSonoreHSchema>;
+export type RespirationH = z.infer<typeof RespirationHSchema>;
+export type AccentMusicalH = z.infer<typeof AccentMusicalHSchema>;
+export type MontagePlanChangeItem = z.infer<typeof MontagePlanChangeItemSchema>;
+export type MontagePlanSceneState = z.infer<typeof MontagePlanSceneStateSchema>;
+export type MontagePlanPlanState = z.infer<typeof MontagePlanPlanStateSchema>;
+export type MontagePlanState = z.infer<typeof MontagePlanStateSchema>;
+export type MontagePlanPatchScene = z.infer<typeof MontagePlanPatchSceneSchema>;
+export type MontagePlanPatchPlan = z.infer<typeof MontagePlanPatchPlanSchema>;
+export type MontagePlanPatch = z.infer<typeof MontagePlanPatchSchema>;
+export type UpdateMontagePlanResponse = z.infer<typeof UpdateMontagePlanResponseSchema>;
+export type ProposeMontagePlanAiResponse = z.infer<typeof ProposeMontagePlanAiResponseSchema>;
+export type UndoMontagePlanResponse = z.infer<typeof UndoMontagePlanResponseSchema>;
+export type Lot2aV12Contract = z.infer<typeof Lot2aV12ContractSchema>;
+export type Lot3aV12Contract = z.infer<typeof Lot3aV12ContractSchema>;
+export type Lot4aV12Contract = z.infer<typeof Lot4aV12ContractSchema>;

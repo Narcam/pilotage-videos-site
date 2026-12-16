@@ -152,9 +152,10 @@ describe("Micro-lot 6b-fix3-spa — EpisodeReferencesPanel", () => {
     });
 
     vi.stubGlobal("fetch", fetchMock);
-    renderHistoireApp();
+    const { container } = renderHistoireApp();
 
-    const marcCard = (await screen.findByText("REF_PERSO_Marc")).closest("article");
+    await screen.findByText(/Mémoire de l'univers/i);
+    const marcCard = container.querySelector('article[data-ref-id="REF_PERSO_Marc"]') as HTMLElement | null;
     expect(marcCard).not.toBeNull();
     const card = within(marcCard!);
 
@@ -262,9 +263,10 @@ describe("Micro-lot 6b-fix3-spa — EpisodeReferencesPanel", () => {
     });
 
     vi.stubGlobal("fetch", fetchMock);
-    renderHistoireApp();
+    const { container } = renderHistoireApp();
 
-    const marcCard = (await screen.findByText("REF_PERSO_Marc")).closest("article");
+    await screen.findByText(/Mémoire de l'univers/i);
+    const marcCard = container.querySelector('article[data-ref-id="REF_PERSO_Marc"]') as HTMLElement | null;
     expect(marcCard).not.toBeNull();
 
     // 1. Nouvel essai sur la carte
@@ -294,7 +296,9 @@ describe("Micro-lot 6b-fix3-spa — EpisodeReferencesPanel", () => {
 
     // 2. Générer une référence (formulaire haut)
     fireEvent.change(screen.getByLabelText(/^Nom$/i), { target: { value: "Phare" } });
-    const createBtn = screen.getByRole("button", { name: /Générer une référence/i });
+    const createBtn = screen
+      .getAllByRole("button", { name: /Générer une référence/i })
+      .find((b) => b.closest("form"))!;
     const createForm = createBtn.closest("form");
     fireEvent.click(createBtn);
 
@@ -321,7 +325,7 @@ describe("Micro-lot 6b-fix3-spa — EpisodeReferencesPanel", () => {
     await waitFor(() => {
       expect(createBtn).toBeEnabled();
       expect(createForm).toHaveAttribute("aria-busy", "false");
-      expect(screen.getByRole("button", { name: /Générer une référence/i })).toBeInTheDocument();
+      expect(within(createForm!).getByText(/Générer une référence/i)).toBeInTheDocument();
     });
   });
 });

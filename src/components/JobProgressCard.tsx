@@ -48,13 +48,16 @@ export function JobProgressCard({
 
   const elapsed = formatElapsedMmSs(job.started_at ?? job.created_at, nowMs);
   const rawPct = clampPct(job.metadata?.progress_pct);
+  const isActive = job.status === "QUEUED" || job.status === "RUNNING";
+  const effectiveRawPct =
+    rawPct !== null ? rawPct : isActive ? (job.status === "QUEUED" ? 0 : 5) : null;
   if (monotonicRef.current.jobId !== job.job_id) {
-    monotonicRef.current = { jobId: job.job_id, maxPct: rawPct ?? 0 };
-  } else if (rawPct !== null && rawPct > monotonicRef.current.maxPct) {
-    monotonicRef.current.maxPct = rawPct;
+    monotonicRef.current = { jobId: job.job_id, maxPct: effectiveRawPct ?? 0 };
+  } else if (effectiveRawPct !== null && effectiveRawPct > monotonicRef.current.maxPct) {
+    monotonicRef.current.maxPct = effectiveRawPct;
   }
   const progressPct =
-    rawPct !== null ? Math.max(rawPct, monotonicRef.current.maxPct) : null;
+    effectiveRawPct !== null ? Math.max(effectiveRawPct, monotonicRef.current.maxPct) : null;
 
   const rawStage = job.metadata?.stage_label;
   const stageLabel =

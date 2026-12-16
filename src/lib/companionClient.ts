@@ -1,5 +1,6 @@
 import {
   AddSfxToLibraryResponseSchema,
+  AddEpisodeInspirationResponseSchema,
   BibleSummaryResponseSchema,
   CleanupTempResponseSchema,
   ClipVideoTrimResponseSchema,
@@ -13,6 +14,7 @@ import {
   CreateSceneResponseSchema,
   DeleteClipRushVersionResponseSchema,
   DeleteDraftUniverseResponseSchema,
+  DeleteEpisodeInspirationResponseSchema,
   DeleteEpisodeReferenceResponseSchema,
   DiscardClipResponseSchema,
   DraftMoodboardGenerateResponseSchema,
@@ -23,6 +25,7 @@ import {
   EpisodeImportExecutedResponseSchema,
   EpisodeImportPreviewResponseSchema,
   EpisodeImportsListResponseSchema,
+  EpisodeInspirationsListResponseSchema,
   EpisodeReferenceVariantsListResponseSchema,
   EpisodeReferencesListResponseSchema,
   EpisodeSfxCreateResponseSchema,
@@ -35,6 +38,7 @@ import {
   FlowCardResponseSchema,
   FlowInboxResponseSchema,
   GenerateEpisodeReferenceResponseSchema,
+  GenerateMissingVoicesResponseSchema,
   HealthResponseSchema,
   ImageRetouchResponseSchema,
   ImportClipRushResponseSchema,
@@ -48,6 +52,7 @@ import {
   PatchProjectArchivedResponseSchema,
   PreflightResponseSchema,
   ProjectsResponseSchema,
+  ProposeMontagePlanAiResponseSchema,
   RegenerateKeyframeResponseSchema,
   RegenerateVoiceResponseSchema,
   RenderFinal409ErrorSchema,
@@ -61,12 +66,17 @@ import {
   SelectVoiceVersionResponseSchema,
   SfxLibraryResponseSchema,
   SnapshotExportResponseSchema,
+  UndoMontagePlanResponseSchema,
+  UnifiedKeyframeGenerateResponseSchema,
   UpdateClipResponseSchema,
+  UpdateEpisodeVoiceCastingResponseSchema,
+  UpdateMontagePlanResponseSchema,
   UpdateSceneResponseSchema,
   ValidateDraftUniverseResponseSchema,
   VoiceTestResponseSchema,
   WaveformResponseSchema,
   type AddSfxToLibraryResponse,
+  type AddEpisodeInspirationResponse,
   type BibleSummaryResponse,
   type CleanupTempResponse,
   type ClipVideoTrimResponse,
@@ -80,6 +90,7 @@ import {
   type CreateSceneResponse,
   type DeleteClipRushVersionResponse,
   type DeleteDraftUniverseResponse,
+  type DeleteEpisodeInspirationResponse,
   type DeleteEpisodeReferenceResponse,
   type DiscardClipResponse,
   type DraftMoodboardGenerateResponse,
@@ -90,6 +101,7 @@ import {
   type EpisodeImportExecutedResponse,
   type EpisodeImportPreviewResponse,
   type EpisodeImportsListResponse,
+  type EpisodeInspirationsListResponse,
   type EpisodePlan,
   type EpisodeReferenceVariantsListResponse,
   type EpisodeReferencesListResponse,
@@ -103,11 +115,13 @@ import {
   type FlowCardResponse,
   type FlowInboxResponse,
   type GenerateEpisodeReferenceResponse,
+  type GenerateMissingVoicesResponse,
   type HealthResponse,
   type ImageRetouchResponse,
   type ImportClipRushResponse,
   type Job,
   type JobsListResponse,
+  type MontagePlanPatch,
   type MusicSegmentCreateResponse,
   type MusicSegmentDeleteResponse,
   type MusicSegmentGenerateResponse,
@@ -116,6 +130,7 @@ import {
   type PatchProjectArchivedResponse,
   type PreflightResponse,
   type ProjectsResponse,
+  type ProposeMontagePlanAiResponse,
   type RegenerateKeyframeResponse,
   type RegenerateVoiceResponse,
   type RenderFinal409Error,
@@ -130,7 +145,11 @@ import {
   type SfxLibraryResponse,
   type SfxScope,
   type SnapshotExportResponse,
+  type UndoMontagePlanResponse,
+  type UnifiedKeyframeGenerateResponse,
   type UpdateClipResponse,
+  type UpdateEpisodeVoiceCastingResponse,
+  type UpdateMontagePlanResponse,
   type UpdateSceneResponse,
   type ValidateDraftUniverseResponse,
   type VoiceTestResponse,
@@ -923,7 +942,63 @@ export interface GenerateEpisodeReferencePayload {
   description_fr?: string;
   style_context?: string;
   prompt_en?: string;
+  sheet_mode?: "single" | "turnaround_sheet";
+  inspiration_ids?: string[];
+  extra_reference_ids?: string[];
   mock_ai?: boolean;
+}
+
+export interface AddEpisodeInspirationPayload {
+  filename: string;
+  content_base64: string;
+  role?: string;
+  note_fr?: string;
+  entity_refs?: string[];
+}
+
+export function listEpisodeInspirations(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<EpisodeInspirationsListResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/inspirations`,
+    EpisodeInspirationsListResponseSchema,
+    { customFetch },
+  );
+}
+
+export function addEpisodeInspiration(
+  projectId: string,
+  episodeId: string,
+  payload: AddEpisodeInspirationPayload,
+  customFetch?: typeof fetch,
+): Promise<AddEpisodeInspirationResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/inspirations`,
+    AddEpisodeInspirationResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteEpisodeInspiration(
+  projectId: string,
+  episodeId: string,
+  inspirationId: string,
+  customFetch?: typeof fetch,
+): Promise<DeleteEpisodeInspirationResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/inspirations/${encodeURIComponent(inspirationId)}`,
+    DeleteEpisodeInspirationResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
 }
 
 export function generateEpisodeReference(
@@ -947,7 +1022,13 @@ export function updateEpisodeReference(
   projectId: string,
   episodeId: string,
   refId: string,
-  payload: { active_version?: number; active_index?: number; validated?: boolean },
+  payload: {
+    active_version?: number;
+    active_index?: number;
+    validated?: boolean;
+    sheet_mode?: "single" | "turnaround_sheet";
+    extra_reference_ids?: string[];
+  },
   customFetch?: typeof fetch,
 ): Promise<PatchEpisodeReferenceResponse> {
   return requestCompanionJson(
@@ -1097,6 +1178,8 @@ export interface UpdateClipPayload {
   personnages_presents?: string[];
   variantes_personnages?: string[];
   decor_id?: string | null;
+  flow_extra_reference_ids?: string[];
+  flow_extra_inspiration_ids?: string[];
   dialogue?: string;
   emotion_vocale?: string | null;
   voix_off?: string | null;
@@ -1168,6 +1251,57 @@ export function regenerateKeyframe(
   return requestCompanionJson(
     `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/regenerate-keyframe`,
     RegenerateKeyframeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UnifiedKeyframeGeneratePayload {
+  mode: "from_scratch" | "retouch_current";
+  prompt_fr?: string;
+  prompt_en?: string;
+  prompt_image_en?: string;
+  reference_ids?: string[];
+  variant_ids?: string[];
+  inspiration_ids?: string[];
+  keyframe_clip_ids?: string[];
+  preserve_composition?: boolean;
+  count?: 1 | 2 | 3;
+  compile_fr_en?: boolean;
+  mock_ai?: boolean;
+}
+
+export function generateClipKeyframeUnified(
+  projectId: string,
+  episodeId: string,
+  planId: string,
+  payload: UnifiedKeyframeGeneratePayload,
+  customFetch?: typeof fetch,
+): Promise<UnifiedKeyframeGenerateResponse> {
+  return requestCompanionJson(
+    `/api/episodes/${encodeURIComponent(projectId)}/${encodeURIComponent(episodeId)}/plans/${encodeURIComponent(planId)}/generate-keyframe`,
+    UnifiedKeyframeGenerateResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function selectClipActiveKeyframe(
+  projectId: string,
+  episodeId: string,
+  planId: string,
+  payload: { version_index: number },
+  customFetch?: typeof fetch,
+): Promise<SelectKeyframeVersionResponse> {
+  return requestCompanionJson(
+    `/api/episodes/${encodeURIComponent(projectId)}/${encodeURIComponent(episodeId)}/plans/${encodeURIComponent(planId)}/active-keyframe`,
+    SelectKeyframeVersionResponseSchema,
     {
       method: "POST",
       body: payload as unknown as Record<string, unknown>,
@@ -1927,7 +2061,10 @@ export function listEpisodeReferenceVariants(
 }
 
 export interface CreateEpisodeReferenceVariantPayload {
-  character: string;
+  character?: string;
+  entity_type?: "personnage" | "lieu" | "element";
+  entity?: string;
+  base_ref_id?: string;
   variant: string;
   description_fr?: string;
   prompt_en?: string;
@@ -1977,4 +2114,193 @@ export function startSceneMissingKeyframesBatch(
       customFetch,
     },
   );
+}
+
+// --- Lot 3a (v1.2): Casting vocal fusionné & génération des voix manquantes ---
+
+export interface UpdateEpisodeVoiceCastingPayload {
+  character_key: string;
+  voice_name: string;
+  style_defaut?: string;
+  moteur?: string;
+  label?: string;
+}
+
+export async function updateEpisodeVoiceCasting(
+  projectId: string,
+  episodeId: string,
+  payload: UpdateEpisodeVoiceCastingPayload,
+  customFetch?: typeof fetch,
+): Promise<UpdateEpisodeVoiceCastingResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/voice-casting`,
+      UpdateEpisodeVoiceCastingResponseSchema,
+      {
+        method: "PATCH",
+        body: payload as unknown as Record<string, unknown>,
+        customFetch,
+      },
+    );
+  } catch (err) {
+    if (err instanceof CompanionHttpError && err.status === 403) {
+      throw new CompanionHttpError(
+        403,
+        err.message || "Cette voix officielle de la Bible est en lecture seule.",
+        err.code ?? "forbidden",
+        err.details,
+      );
+    }
+    throw err;
+  }
+}
+
+export interface GenerateMissingVoicesPayload {
+  mock_ai?: boolean;
+}
+
+export function generateMissingVoices(
+  projectId: string,
+  episodeId: string,
+  payload: GenerateMissingVoicesPayload = {},
+  customFetch?: typeof fetch,
+): Promise<GenerateMissingVoicesResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/voices/generate-missing`,
+    GenerateMissingVoicesResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+// --- Lot 4a/4b (v1.2): Plan de Montage déclaratif H & Consigne au monteur IA ---
+
+function normalizeMontagePlanHttpError(
+  err: unknown,
+  action: "patch" | "propose" | "apply" | "undo",
+): Error {
+  if (!(err instanceof CompanionHttpError)) {
+    return err instanceof Error ? err : new Error("Impossible de mettre à jour le plan de montage.");
+  }
+  const cleanMsg = err.message.trim();
+  const isRawFallback = /^Requête locale refusée \(\d+\)/.test(cleanMsg);
+  if (err.status === 503) {
+    return new CompanionHttpError(
+      503,
+      !isRawFallback && cleanMsg
+        ? cleanMsg
+        : "Le monteur IA est indisponible sans clé API configurée sur le poste local. Utilisez les sélecteurs manuels sobres pour ajuster votre plan de montage.",
+      err.code ?? "ai_unavailable",
+      err.details,
+    );
+  }
+  if (err.status === 409) {
+    return new CompanionHttpError(
+      409,
+      !isRawFallback && cleanMsg
+        ? cleanMsg
+        : action === "undo"
+          ? "Aucune modification récente du plan de montage à annuler."
+          : "Conflit lors de la mise à jour du plan de montage.",
+      err.code ?? "conflict",
+      err.details,
+    );
+  }
+  if (err.status === 400) {
+    return new CompanionHttpError(
+      400,
+      !isRawFallback && cleanMsg
+        ? cleanMsg
+        : "Réglage du plan de montage invalide. Vérifiez les contraintes de scène et de clip.",
+      err.code ?? "validation_error",
+      err.details,
+    );
+  }
+  return err;
+}
+
+export async function patchEpisodeMontagePlan(
+  projectId: string,
+  episodeId: string,
+  patch: MontagePlanPatch,
+  customFetch?: typeof fetch,
+): Promise<UpdateMontagePlanResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/montage-plan`,
+      UpdateMontagePlanResponseSchema,
+      {
+        method: "PATCH",
+        body: patch as unknown as Record<string, unknown>,
+        customFetch,
+      },
+    );
+  } catch (err) {
+    throw normalizeMontagePlanHttpError(err, "patch");
+  }
+}
+
+export async function proposeMontagePlanAi(
+  projectId: string,
+  episodeId: string,
+  payload: { instruction_fr: string; mock_ai?: boolean },
+  customFetch?: typeof fetch,
+): Promise<ProposeMontagePlanAiResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/montage-plan/ai-propose`,
+      ProposeMontagePlanAiResponseSchema,
+      {
+        method: "POST",
+        body: payload as unknown as Record<string, unknown>,
+        customFetch,
+      },
+    );
+  } catch (err) {
+    throw normalizeMontagePlanHttpError(err, "propose");
+  }
+}
+
+export async function applyMontagePlanAi(
+  projectId: string,
+  episodeId: string,
+  payload: { proposal_id?: string; patch: MontagePlanPatch },
+  customFetch?: typeof fetch,
+): Promise<UpdateMontagePlanResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/montage-plan/ai-apply`,
+      UpdateMontagePlanResponseSchema,
+      {
+        method: "POST",
+        body: payload as unknown as Record<string, unknown>,
+        customFetch,
+      },
+    );
+  } catch (err) {
+    throw normalizeMontagePlanHttpError(err, "apply");
+  }
+}
+
+export async function undoMontagePlan(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<UndoMontagePlanResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/montage-plan/undo`,
+      UndoMontagePlanResponseSchema,
+      {
+        method: "POST",
+        body: {},
+        customFetch,
+      },
+    );
+  } catch (err) {
+    throw normalizeMontagePlanHttpError(err, "undo");
+  }
 }

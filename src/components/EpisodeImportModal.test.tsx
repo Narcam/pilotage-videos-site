@@ -36,7 +36,7 @@ function renderModalFixture(initialRoute = "/montage") {
 
 const VALID_MANUAL_STUDIO_JSON = {
   format: "studio-video-episode-import",
-  schema_version: "1.0",
+  schema_version: "1.1",
   project_id: "chasse-brume",
   source_tool: "meta-muse",
   exported_at: "2026-12-10T14:30:00+00:00",
@@ -63,7 +63,6 @@ const VALID_MANUAL_STUDIO_JSON = {
         description: "Veilleur silencieux.",
         origine: "nouveau",
         bible_ref_id: null,
-        image_reference_locale: "references_brouillon/gardien.png",
         prompt_image_reference: "Salt tower keeper",
         voix_suggestion: "Charon",
       },
@@ -77,11 +76,18 @@ const VALID_MANUAL_STUDIO_JSON = {
         description: "Clef cristalline.",
         origine: "nouveau",
         bible_ref_id: null,
-        image_reference_locale: "references_brouillon/clef.png",
         prompt_image_reference: "Salt crystal key",
       },
     ],
   },
+  images_inspiration: [
+    {
+      chemin: "images_inspiration/tour_sel_ambiance.png",
+      role: "ambiance",
+      note_fr: "Tour de sel dans la brume.",
+      entity_refs: [],
+    },
+  ],
   scenes: [
     {
       id: "sc01-tour",
@@ -152,12 +158,12 @@ describe("NewEpisodeDialog — Onglet Importer un épisode (Lot 3 REX-PV-28)", (
     expect(screen.getByTestId("selected-episode").textContent).toContain("_Ep03");
   });
 
-  it("previews manual local .studio.json with exact draft target folders and filenames (DEC-05) then imports", async () => {
+  it("previews manual local .studio.json v1.1 with inspiration warning then imports", async () => {
     const { onOpenChange } = renderModalFixture();
     const dialog = await screen.findByRole("dialog");
 
     fireEvent.click(within(dialog).getByRole("tab", { name: /Importer un épisode/i }));
-    const fileInput = within(dialog).getByLabelText(/Ou choisir un fichier d'épisode sur cet ordinateur/i);
+    const fileInput = within(dialog).getByLabelText(/Ou choisir un fichier/i);
 
     const file = new File([JSON.stringify(VALID_MANUAL_STUDIO_JSON)], "ep04-manuelle.studio.json", {
       type: "application/json",
@@ -165,10 +171,7 @@ describe("NewEpisodeDialog — Onglet Importer un épisode (Lot 3 REX-PV-28)", (
     fireEvent.change(fileInput, { target: { files: [file] } });
 
     await within(dialog).findByText(/Épisode 4 — La Tour de Sel/i);
-    expect(within(dialog).getByText(/00_BRIEF_ET_LORE\/references/i)).toBeInTheDocument();
-    expect(within(dialog).getByText(/REF_PERSO_GardienduSel\.png/i)).toBeInTheDocument();
-    expect(within(dialog).getByText(/02_ASSETS_VISUELS\/02a_REFERENCES/i)).toBeInTheDocument();
-    expect(within(dialog).getByText(/REF_AUTRE_Clefdesel\.png/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/image\(s\) d'inspiration déclarée\(s\)/i)).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole("button", { name: /Importer cet épisode/i }));
 
@@ -178,12 +181,30 @@ describe("NewEpisodeDialog — Onglet Importer un épisode (Lot 3 REX-PV-28)", (
     expect(screen.getByTestId("current-route").textContent).toBe("/histoire");
   });
 
+  it("rejects legacy v1.0 .studio.json with readable error in role=alert", async () => {
+    const { onOpenChange } = renderModalFixture();
+    const dialog = await screen.findByRole("dialog");
+
+    fireEvent.click(within(dialog).getByRole("tab", { name: /Importer un épisode/i }));
+    const fileInput = within(dialog).getByLabelText(/Ou choisir un fichier/i);
+
+    const legacyPayload = { ...VALID_MANUAL_STUDIO_JSON, schema_version: "1.0" };
+    const file = new File([JSON.stringify(legacyPayload)], "legacy-v10.studio.json", {
+      type: "application/json",
+    });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert.textContent).toMatch(/v1\.1.*requis|v1\.0/i);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it("blocks duplicate episode conflict (HTTP 409) without closing modal or navigating (DEC-06)", async () => {
     const { onOpenChange } = renderModalFixture();
     const dialog = await screen.findByRole("dialog");
 
     fireEvent.click(within(dialog).getByRole("tab", { name: /Importer un épisode/i }));
-    const fileInput = within(dialog).getByLabelText(/Ou choisir un fichier d'épisode sur cet ordinateur/i);
+    const fileInput = within(dialog).getByLabelText(/Ou choisir un fichier/i);
 
     const dupPayload = {
       ...VALID_MANUAL_STUDIO_JSON,
@@ -213,7 +234,7 @@ describe("NewEpisodeDialog — Onglet Importer un épisode (Lot 3 REX-PV-28)", (
     const dialog = await screen.findByRole("dialog");
 
     fireEvent.click(within(dialog).getByRole("tab", { name: /Importer un épisode/i }));
-    const fileInput = within(dialog).getByLabelText(/Ou choisir un fichier d'épisode sur cet ordinateur/i);
+    const fileInput = within(dialog).getByLabelText(/Ou choisir un fichier/i);
 
     const badFile = new File(["{ invalid json"], "corrompu.studio.json", {
       type: "application/json",

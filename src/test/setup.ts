@@ -1,7 +1,14 @@
+import { afterEach } from "vitest";
 import { z } from "zod";
 import "@testing-library/jest-dom/vitest";
 
 z.config({ jitless: true });
+
+afterEach(() => {
+  if (typeof window !== "undefined") {
+    window.localStorage?.clear?.();
+  }
+});
 
 function createMemoryStorage(): Storage {
   const store = new Map<string, string>();

@@ -6,14 +6,16 @@ import {
   Play,
   Sparkles,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type {
   FilmStateResponse,
   Job,
   RenderFinal409Error,
 } from "../../contracts/companionSchemas";
+import { sanitizeJobErrorForDisplay, type FailedJobAlert } from "../../hooks/useStudioStore";
 import { isRenderFinalBlockedError } from "../../lib/companionClient";
+import { sanitizeMontagePlanText } from "../../lib/montagePlanLabels";
 import { JobProgressCard } from "../JobProgressCard";
 import { formatBlockingReasonFr } from "./filmFormatters";
 
@@ -22,7 +24,10 @@ interface FilmAssemblySectionProps {
   jobs: Job[];
   isFixture: boolean;
   localMediaMissing: boolean;
+  intentionMontageFr?: string;
+  montagePlanWarnings?: string[];
   lastRenderBlockedError: RenderFinal409Error | null;
+  lastFailedJobAlert?: FailedJobAlert | null;
   onStartPreview: () => Promise<Job | null>;
   onStartFinal: () => Promise<Job | null>;
   onCancelJob: (jobId: string) => Promise<void>;
@@ -35,7 +40,10 @@ export function FilmAssemblySection({
   jobs,
   isFixture,
   localMediaMissing,
+  intentionMontageFr,
+  montagePlanWarnings = [],
   lastRenderBlockedError,
+  lastFailedJobAlert = null,
   onStartPreview,
   onStartFinal,
   onCancelJob,
@@ -58,6 +66,22 @@ export function FilmAssemblySection({
       (j.status === "QUEUED" || j.status === "RUNNING"),
   );
   const isJobRunning = Boolean(activePreviewJob || activeFinalJob);
+  const latestFailedRenderJob = jobs.find(
+    (j) =>
+      (j.action === "render_preview" || j.action === "render_final") &&
+      j.status === "FAILED",
+  );
+  const hasFailedRenderAlert = Boolean(
+    lastFailedJobAlert &&
+      (lastFailedJobAlert.action === "render_preview" ||
+        lastFailedJobAlert.action === "render_final"),
+  );
+
+  useEffect(() => {
+    if (latestFailedRenderJob || hasFailedRenderAlert || lastRenderBlockedError) {
+      setStatusMessage(null);
+    }
+  }, [hasFailedRenderAlert, lastRenderBlockedError, latestFailedRenderJob]);
 
   const blockingClips =
     lastRenderBlockedError?.blocking_clips ?? filmState?.blocking_lipsync_clips ?? [];
@@ -132,6 +156,29 @@ export function FilmAssemblySection({
         </p>
       )}
 
+      {(Boolean(intentionMontageFr?.trim()) || montagePlanWarnings.length > 0) && (
+        <div className="flex flex-col gap-1.5 rounded-lg border border-[#2C2C34] bg-[#121212] p-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-[#F2F2F2]">Plan de montage</span>
+            <button
+              type="button"
+              onClick={() => navigate("/montage")}
+              className="text-[11px] font-semibold text-[#A78BFA] hover:underline"
+            >
+              Ajuster dans Montage
+            </button>
+          </div>
+          {intentionMontageFr?.trim() && (
+            <p className="text-[#A3A3AD]">{sanitizeMontagePlanText(intentionMontageFr)}</p>
+          )}
+          {montagePlanWarnings.map((w) => (
+            <p key={w} className="text-[11px] text-[#F59E0B]">
+              {sanitizeMontagePlanText(w)}
+            </p>
+          ))}
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2.5">
         <button
           type="button"
@@ -172,14 +219,30 @@ export function FilmAssemblySection({
         />
       )}
 
-      {statusMessage && !isJobRunning && (
-        <p
-          role="status"
-          className="flex items-center gap-2 rounded-lg border border-[#34D399] bg-[#121212] px-3 py-2 text-xs font-semibold text-[#34D399]"
+      {statusMessage &&
+        !isJobRunning &&
+        !latestFailedRenderJob &&
+        !hasFailedRenderAlert &&
+        !lastRenderBlockedError && (
+          <p
+            role="status"
+            className="flex items-center gap-2 rounded-lg border border-[#34D399] bg-[#121212] px-3 py-2 text-xs font-semibold text-[#34D399]"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{statusMessage}</span>
+          </p>
+        )}
+
+      {latestFailedRenderJob && !hasFailedRenderAlert && (
+        <div
+          role="alert"
+          className="rounded-lg border border-[#FB7185] bg-[#261318] px-3 py-2.5 text-xs font-semibold text-[#FB7185]"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{statusMessage}</span>
-        </p>
+          {sanitizeJobErrorForDisplay(
+            latestFailedRenderJob.error,
+            latestFailedRenderJob.action,
+          )}
+        </div>
       )}
 
       {errorMessage && (

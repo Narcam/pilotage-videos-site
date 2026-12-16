@@ -2,7 +2,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  ClipboardCopy,
   Film,
   FolderDown,
   Image as ImageIcon,
@@ -24,8 +23,13 @@ import {
   type KenBurnsMotion,
 } from "../../lib/companionClient";
 import { buildFixtureFlowCard } from "../../lib/fixtureData";
+import {
+  formatFlowInboxItemLabel,
+  sanitizeMontageUiMessage,
+} from "../histoire/refFormatters";
 import { JobProgressCard } from "../JobProgressCard";
 import { MediaImagePreview, MediaVideoPreview } from "../MediaPreview";
+import { FlowCardPanel } from "./FlowCardPanel";
 
 export type VideoCompareMode = "after" | "before" | "split";
 
@@ -93,9 +97,12 @@ export function ClipVideoPanel({
   const {
     isFixture,
     flowInbox,
+    episodeReferences,
+    episodeInspirations,
     jobs,
     refreshFlowInboxAction,
     loadClipFlowCardAction,
+    updateClipAction,
     importClipRushAction,
     selectClipRushVersionAction,
     deleteClipRushVersionAction,
@@ -192,6 +199,8 @@ export function ClipVideoPanel({
     plan.plan_id,
     plan.prompt_image_en,
     plan.prompt_video_en,
+    plan.flow_extra_reference_ids,
+    plan.flow_extra_inspiration_ids,
     readOnly,
   ]);
 
@@ -316,13 +325,13 @@ export function ClipVideoPanel({
       }
     } catch (err) {
       if (err instanceof CompanionHttpError && err.status === 409) {
-        setErrorMsg(
-          err.message?.trim()
-            ? err.message
-            : "Ajoutez d'abord la vidéo source et la voix de ce clip.",
-        );
+        const rawMsg = err.message?.trim()
+          ? err.message
+          : "Ajoutez d'abord la vidéo source et la voix de ce clip.";
+        setErrorMsg(sanitizeMontageUiMessage(rawMsg));
       } else {
-        setErrorMsg(err instanceof Error ? err.message : "Action vidéo impossible sur ce clip.");
+        const rawMsg = err instanceof Error ? err.message : "Action vidéo impossible sur ce clip.";
+        setErrorMsg(sanitizeMontageUiMessage(rawMsg));
       }
     } finally {
       setBusyKey(null);
@@ -377,7 +386,7 @@ export function ClipVideoPanel({
         });
         switchCompareToBefore();
       },
-      `Vidéo « ${file.name} » importée`,
+      `Vidéo « ${formatFlowInboxItemLabel(file.name, plan.clip_code)} » importée`,
     );
   };
 
@@ -405,10 +414,9 @@ export function ClipVideoPanel({
           : "Aperçu vidéo du clip";
     const fileLabel =
       mode === "before"
-        ? plan.flow_rush_rel_path?.split("/").pop() ?? "Aucune vidéo source"
-        : plan.lipsync_rel_path?.split("/").pop() ??
-          plan.flow_rush_rel_path?.split("/").pop() ??
-          "Aucune vidéo prête";
+        ? activeRushEntry?.label || (plan.has_flow_rush ? "Vidéo source active" : "Aucune vidéo source")
+        : activeLipsyncEntry?.label ||
+          (plan.has_lipsync ? "Visage synchronisé" : plan.has_flow_rush ? "Vidéo source active" : "Aucune vidéo prête");
 
     const videoCacheKey =
       mode === "before"
@@ -724,7 +732,7 @@ export function ClipVideoPanel({
         <div className="flex flex-col gap-1.5 rounded-md border border-[#2C2C34] bg-[#121212] p-2.5">
           <button
             type="button"
-            disabled={busyKey !== null}
+            disabled={busyKey !== null || plan.can_extract_last_frame === false}
             onClick={() =>
               void runAction("raccord-prev", async () => {
                 const res = await extractKeyframeFromPreviousClipAction(plan.plan_id);
@@ -741,7 +749,9 @@ export function ClipVideoPanel({
             <span>Reprendre la dernière image du clip précédent</span>
           </button>
           <p className="text-[11px] text-[#A3A3AD]">
-            Extrait la dernière image du clip actif précédent comme nouvelle image clé de ce clip.
+            {plan.can_extract_last_frame === false && plan.last_frame_disabled_reason_fr
+              ? plan.last_frame_disabled_reason_fr
+              : "Extrait la dernière image du clip actif précédent comme nouvelle image clé de ce clip."}
           </p>
         </div>
       )}
@@ -855,53 +865,31 @@ export function ClipVideoPanel({
       {/* B1. Carte Google Flow + Boîte de réception (ANIMATION_FLOW & LIPSYNC_LOCAL, édition uniquement) */}
       {showFlowTools && (
         <div className="flex flex-col gap-3 border-t border-[#2C2C34] pt-3">
-          {/* Carte Google Flow */}
-          <div className="flex flex-col gap-2 rounded-md border border-[#2C2C34] bg-[#121212] p-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#F59E0B]">Carte Google Flow</span>
-              {flowCard && (
-                <span className="rounded bg-[#24242A] px-2 py-0.5 text-[11px] font-semibold text-[#F2F2F2]">
-                  Durée : {flowCard.target_duration_sec} s · {flowCard.aspect_ratio}
-                </span>
-              )}
-            </div>
-
-            {flowCard ? (
-              <>
-                <p className="rounded border border-[#2C2C34] bg-[#0B0B0D] p-2 text-[11px] leading-relaxed text-[#F2F2F2]">
-                  {flowCard.prompt_en}
-                </p>
-                <p className="break-all text-[11px] text-[#A3A3AD]">
-                  Nom de fichier conseillé :{" "}
-                  <span className="font-semibold text-[#F2F2F2]">{flowCard.suggested_filename}</span>
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyPrompt()}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#F59E0B] px-3 text-xs font-bold text-[#121212] hover:opacity-90 md:h-8 md:min-h-0"
-                  >
-                    <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{copiedPrompt ? "Copié" : "Copier la consigne Flow"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!flowCard.keyframe_exists}
-                    onClick={() => void handleCopyKeyframe()}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 text-xs font-semibold text-[#F2F2F2] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
-                  >
-                    <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{copiedKeyframe ? "Image copiée" : "Copier l'image clé"}</span>
-                  </button>
-                </div>
-                <p className="text-[11px] leading-snug text-[#A3A3AD]">
-                  Dans Google Flow (Omni Flash 1.2) : réglez la résolution sur 360p pour tester le mouvement, puis cliquez « Mettre à l&apos;échelle en 1080p » sur la prise validée avant de la télécharger.
-                </p>
-              </>
-            ) : (
-              <p className="text-xs text-[#949494]">Préparation de la carte Google Flow…</p>
-            )}
-          </div>
+          <FlowCardPanel
+            projectId={projectId}
+            episodeId={episodeId}
+            plan={plan}
+            flowCard={flowCard}
+            episodeReferences={episodeReferences}
+            episodeInspirations={episodeInspirations}
+            copiedPrompt={copiedPrompt}
+            copiedKeyframe={copiedKeyframe}
+            busy={busyKey !== null}
+            onCopyPrompt={() => void handleCopyPrompt()}
+            onCopyKeyframe={() => void handleCopyKeyframe()}
+            onUpdateExtras={(extraRefs, extraInsps) =>
+              runAction("flow-extras", async () => {
+                await updateClipAction(plan.plan_id, {
+                  flow_extra_reference_ids: extraRefs,
+                  flow_extra_inspiration_ids: extraInsps,
+                });
+                if (!isFixture) {
+                  const updatedCard = await loadClipFlowCardAction(plan.plan_id);
+                  setRemoteFlowCard(updatedCard);
+                }
+              })
+            }
+          />
 
           {/* Boîte de réception Google Flow (Téléchargements) */}
           <div className="flex flex-col gap-2 rounded-md border border-[#2C2C34] bg-[#121212] p-2.5">
@@ -944,7 +932,7 @@ export function ClipVideoPanel({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         <span className="break-all font-semibold text-[#F2F2F2]">
-                          {item.filename}
+                          {formatFlowInboxItemLabel(item.filename, item.suggested_clip_code)}
                         </span>
                         {isSuggested && (
                           <span className="rounded-full bg-[#34D399] px-2 py-0.5 text-[10px] font-bold text-[#121212]">
@@ -970,7 +958,7 @@ export function ClipVideoPanel({
                                 });
                                 switchCompareToBefore();
                               },
-                              `Vidéo « ${item.filename} » importée`,
+                              `Vidéo « ${formatFlowInboxItemLabel(item.filename, item.suggested_clip_code)} » importée`,
                             )
                           }
                           className="inline-flex min-h-[44px] items-center gap-1 rounded bg-[#38BDF8] px-2.5 text-[11px] font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-7 md:min-h-0"
@@ -1071,28 +1059,38 @@ export function ClipVideoPanel({
               onCancel={(jobId) => void cancelActiveJob(jobId)}
             />
           ) : (
-            <button
-              type="button"
-              disabled={busyKey !== null}
-              onClick={() =>
-                void runAction(
-                  "lipsync",
-                  async () => {
-                    await runClipLipsyncAction(plan.plan_id, {
-                      face_side:
-                        plan.face_side === "left" || plan.face_side === "right"
-                          ? plan.face_side
-                          : "center",
-                    });
-                  },
-                  "Synchronisation du visage lancée",
-                )
-              }
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40 md:h-9 md:min-h-0"
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Synchroniser le visage sur ce clip</span>
-            </button>
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                disabled={busyKey !== null || plan.can_lipsync === false}
+                onClick={() =>
+                  void runAction(
+                    "lipsync",
+                    async () => {
+                      await runClipLipsyncAction(plan.plan_id, {
+                        face_side:
+                          plan.face_side === "left" || plan.face_side === "right"
+                            ? plan.face_side
+                            : "center",
+                      });
+                    },
+                    "Synchronisation du visage lancée",
+                  )
+                }
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40 md:h-9 md:min-h-0"
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Synchroniser le visage sur ce clip</span>
+              </button>
+              {plan.can_lipsync === false && (
+                <p className="text-[11px] text-[#F59E0B]">
+                  {sanitizeMontageUiMessage(
+                    plan.lipsync_disabled_reason_fr ||
+                      "Ajoutez d'abord la vidéo source et la voix de ce clip.",
+                  )}
+                </p>
+              )}
+            </div>
           )}
         </div>
       )}
