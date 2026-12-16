@@ -248,6 +248,17 @@ export const EpisodeSceneSchema = z.object({
   clip_ids: z.array(z.string()).optional(),
 });
 
+export const VoiceStatusSchema = z.enum(["generated", "planned", "muted"]);
+
+export const AudioBadgeModeSchema = z.enum([
+  "voice_ready",
+  "voice_missing",
+  "voice_only_no_lipsync",
+  "muted",
+]);
+
+export const ResolvedVoiceSourceSchema = z.enum(["bible", "episode", "fallback"]);
+
 export const MusicTakeSchema = z.object({
   id: z.string().min(1),
   version: z.number().int().positive(),
@@ -257,6 +268,8 @@ export const MusicTakeSchema = z.object({
   audio_rel_path: z.string().min(1),
   media_url: z.string(),
   duration_sec: z.number().nonnegative().nullable().optional(),
+  target_duration_sec: z.number().nonnegative().nullable().optional(),
+  duration_mismatch_warning_fr: z.string().nullable().optional(),
   created_at: z.string().min(1),
 });
 
@@ -271,6 +284,10 @@ export const MusicSegmentSchema = z
     volume: z.number().min(0).max(100).default(65),
     prompt_fr: z.string().nullable().optional(),
     prompt_en: z.string().nullable().optional(),
+    target_duration_sec: z.number().nonnegative().nullable().optional(),
+    actual_duration_sec: z.number().nonnegative().nullable().optional(),
+    duration_sec: z.number().nonnegative().nullable().optional(),
+    duration_mismatch_warning_fr: z.string().nullable().optional(),
     active_take_index: z.number().int().nonnegative().default(0),
     takes: z.array(MusicTakeSchema).default([]),
   })
@@ -303,7 +320,7 @@ export const EpisodeSfxItemSchema = z.object({
   file_rel_path: z.string().nullable().optional(),
   media_url: z.string().nullable().optional(),
   url: z.string().nullable().optional(),
-  source: z.string().nullable().optional(),
+  source: z.enum(["auto_suggested", "manual"]).or(z.string()).nullable().optional(),
   duration_sec: z.number().nonnegative().nullable().optional(),
 });
 
@@ -410,6 +427,11 @@ export const EpisodePlanSchema = z.object({
   lipsync_qc_verdict: z.string().nullable(),
   audio_rel_paths: z.array(z.string()),
   voice_url: z.string().nullable().optional(),
+  voice_status: VoiceStatusSchema.optional(),
+  audio_badge_mode: AudioBadgeModeSchema.optional(),
+  resolved_voice_name: z.string().nullable().optional(),
+  resolved_voice_source: ResolvedVoiceSourceSchema.optional(),
+  resolved_speaker_label: z.string().nullable().optional(),
   sfx_rel_path: z.string().nullable(),
   versions: ClipVersionsBundleSchema.optional(),
 });
@@ -433,7 +455,10 @@ export const VideoReadinessSchema = z.object({
 });
 
 export const MergedVoiceCastingEntrySchema = z.object({
+  character_key: z.string().min(1).optional(),
   speaker: z.string().min(1),
+  label: z.string().optional(),
+  voice_name: z.string().nullable().optional(),
   voice_id: z.string().nullable().optional(),
   nom_voix: z.string().nullable().optional(),
   genre: z.string().nullable().optional(),
@@ -441,7 +466,17 @@ export const MergedVoiceCastingEntrySchema = z.object({
   moteur: z.string().optional(),
   profil: z.string().optional(),
   style_defaut: z.string().optional(),
-  provenance: z.enum(["bible", "episode"]),
+  provenance: z.enum(["bible", "episode", "fallback"]),
+  editable: z.boolean().optional(),
+});
+
+export const UpdateEpisodeVoiceCastingResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  character_key: z.string().min(1),
+  voice_name: z.string().min(1),
+  merged_voice_casting: z.array(MergedVoiceCastingEntrySchema),
 });
 
 export const EpisodeDetailResponseSchema = z.object({
@@ -581,6 +616,13 @@ export const JobsListResponseSchema = z.object({
   jobs: z.array(JobSchema),
 });
 
+export const GenerateMissingVoicesResponseSchema = z.object({
+  started: z.boolean(),
+  job: JobSchema,
+  total_missing: z.number().int().nonnegative(),
+  skipped_count: z.number().int().nonnegative(),
+});
+
 export const ApiErrorSchema = z.object({
   error: z.string().min(1),
   message: z.string().min(1),
@@ -711,6 +753,11 @@ export const VideoSnapshotPlanSchema = z.object({
   lipsync_qc_verdict: z.string().nullable(),
   audio_rel_paths: z.array(z.string()),
   voice_url: z.string().nullable().optional(),
+  voice_status: VoiceStatusSchema.optional(),
+  audio_badge_mode: AudioBadgeModeSchema.optional(),
+  resolved_voice_name: z.string().nullable().optional(),
+  resolved_voice_source: ResolvedVoiceSourceSchema.optional(),
+  resolved_speaker_label: z.string().nullable().optional(),
   sfx_rel_path: z.string().nullable(),
   versions: ClipVersionsBundleSchema.optional(),
 });
@@ -2167,6 +2214,11 @@ export type SceneKeyframesBatchJob = z.infer<typeof SceneKeyframesBatchJobSchema
 export type SceneKeyframesBatch409Error = z.infer<typeof SceneKeyframesBatch409ErrorSchema>;
 export type SceneKeyframesBatchContract = z.infer<typeof SceneKeyframesBatchContractSchema>;
 export type MergedVoiceCastingEntry = z.infer<typeof MergedVoiceCastingEntrySchema>;
+export type VoiceStatus = z.infer<typeof VoiceStatusSchema>;
+export type AudioBadgeMode = z.infer<typeof AudioBadgeModeSchema>;
+export type ResolvedVoiceSource = z.infer<typeof ResolvedVoiceSourceSchema>;
+export type UpdateEpisodeVoiceCastingResponse = z.infer<typeof UpdateEpisodeVoiceCastingResponseSchema>;
+export type GenerateMissingVoicesResponse = z.infer<typeof GenerateMissingVoicesResponseSchema>;
 export type InspirationImageItem = z.infer<typeof InspirationImageItemSchema>;
 export type EpisodeInspirationsListResponse = z.infer<typeof EpisodeInspirationsListResponseSchema>;
 export type AddEpisodeInspirationResponse = z.infer<typeof AddEpisodeInspirationResponseSchema>;

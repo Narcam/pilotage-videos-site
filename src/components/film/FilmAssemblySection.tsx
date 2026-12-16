@@ -6,13 +6,14 @@ import {
   Play,
   Sparkles,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type {
   FilmStateResponse,
   Job,
   RenderFinal409Error,
 } from "../../contracts/companionSchemas";
+import { sanitizeJobErrorForDisplay, type FailedJobAlert } from "../../hooks/useStudioStore";
 import { isRenderFinalBlockedError } from "../../lib/companionClient";
 import { JobProgressCard } from "../JobProgressCard";
 import { formatBlockingReasonFr } from "./filmFormatters";
@@ -23,6 +24,7 @@ interface FilmAssemblySectionProps {
   isFixture: boolean;
   localMediaMissing: boolean;
   lastRenderBlockedError: RenderFinal409Error | null;
+  lastFailedJobAlert?: FailedJobAlert | null;
   onStartPreview: () => Promise<Job | null>;
   onStartFinal: () => Promise<Job | null>;
   onCancelJob: (jobId: string) => Promise<void>;
@@ -36,6 +38,7 @@ export function FilmAssemblySection({
   isFixture,
   localMediaMissing,
   lastRenderBlockedError,
+  lastFailedJobAlert = null,
   onStartPreview,
   onStartFinal,
   onCancelJob,
@@ -58,6 +61,22 @@ export function FilmAssemblySection({
       (j.status === "QUEUED" || j.status === "RUNNING"),
   );
   const isJobRunning = Boolean(activePreviewJob || activeFinalJob);
+  const latestFailedRenderJob = jobs.find(
+    (j) =>
+      (j.action === "render_preview" || j.action === "render_final") &&
+      j.status === "FAILED",
+  );
+  const hasFailedRenderAlert = Boolean(
+    lastFailedJobAlert &&
+      (lastFailedJobAlert.action === "render_preview" ||
+        lastFailedJobAlert.action === "render_final"),
+  );
+
+  useEffect(() => {
+    if (latestFailedRenderJob || hasFailedRenderAlert || lastRenderBlockedError) {
+      setStatusMessage(null);
+    }
+  }, [hasFailedRenderAlert, lastRenderBlockedError, latestFailedRenderJob]);
 
   const blockingClips =
     lastRenderBlockedError?.blocking_clips ?? filmState?.blocking_lipsync_clips ?? [];
@@ -172,14 +191,30 @@ export function FilmAssemblySection({
         />
       )}
 
-      {statusMessage && !isJobRunning && (
-        <p
-          role="status"
-          className="flex items-center gap-2 rounded-lg border border-[#34D399] bg-[#121212] px-3 py-2 text-xs font-semibold text-[#34D399]"
+      {statusMessage &&
+        !isJobRunning &&
+        !latestFailedRenderJob &&
+        !hasFailedRenderAlert &&
+        !lastRenderBlockedError && (
+          <p
+            role="status"
+            className="flex items-center gap-2 rounded-lg border border-[#34D399] bg-[#121212] px-3 py-2 text-xs font-semibold text-[#34D399]"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{statusMessage}</span>
+          </p>
+        )}
+
+      {latestFailedRenderJob && !hasFailedRenderAlert && (
+        <div
+          role="alert"
+          className="rounded-lg border border-[#FB7185] bg-[#261318] px-3 py-2.5 text-xs font-semibold text-[#FB7185]"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{statusMessage}</span>
-        </p>
+          {sanitizeJobErrorForDisplay(
+            latestFailedRenderJob.error,
+            latestFailedRenderJob.action,
+          )}
+        </div>
       )}
 
       {errorMessage && (

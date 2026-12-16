@@ -15,13 +15,14 @@ export interface BuildAiBreakdownPromptInput {
 function formatVoiceSummaryLine(
   speaker: string,
   voiceName: string,
-  provenance: "bible" | "episode",
+  provenance: "bible" | "episode" | "fallback",
   genre?: string | null,
 ): string {
   const label = formatReadableRefLabel(speaker);
   const isNarrator = speaker.toUpperCase() === "NARRATEUR" || label.toLowerCase().includes("narrateur");
   const usage = isNarrator ? "voix off / narration" : "dialogues parlés";
-  const provLabel = provenance === "bible" ? "Bible" : "Épisode";
+  const provLabel =
+    provenance === "bible" ? "Bible" : provenance === "episode" ? "Épisode" : "Secours";
   const genrePart = genre ? `, ${genre}` : "";
   return `- ${label} : ${voiceName} (${usage}${genrePart} · ${provLabel})`;
 }

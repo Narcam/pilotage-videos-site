@@ -760,8 +760,8 @@ describe("Micro-lot 6b-fix4-spa — Finitions UX", () => {
       expect(createVariantBtn).toBeEnabled();
     });
 
-    // 3. Régénérer la voix
-    const voiceBtn = screen.getByRole("button", { name: /Régénérer la voix/i });
+    // 3. Générer / Régénérer la voix
+    const voiceBtn = screen.getByRole("button", { name: /Générer la voix|Régénérer la voix/i });
     fireEvent.click(voiceBtn);
 
     await waitFor(() => {

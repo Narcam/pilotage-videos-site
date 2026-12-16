@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useKeyedDebounce } from "../../hooks/useDebouncedCallback";
 import type {
   BibleSummaryResponse,
   EpisodeDetailResponse,
@@ -245,6 +246,7 @@ export function ClipInspectorPanel({
   } = useStudioStore();
 
   const dialogueTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const { schedule: scheduleDebouncedSave } = useKeyedDebounce(350);
 
   const [descriptionFr, setDescriptionFr] = useState("");
   const [promptImageEn, setPromptImageEn] = useState("");
@@ -403,6 +405,21 @@ export function ClipInspectorPanel({
           episodeId,
         )
       : null;
+
+  const hasGeneratedVoice =
+    plan.voice_status === "generated" ||
+    (plan.voice_status == null &&
+      (voiceTotal > 0 || plan.audio_rel_paths.length > 0 || Boolean(resolvedVoiceUrl)));
+
+  const resolvedSpeakerLabel =
+    plan.resolved_speaker_label ||
+    (selectedPersonnageValue
+      ? formatReadableRefLabel(selectedPersonnageValue)
+      : plan.voix_off
+        ? "Narrateur"
+        : "Aucun locuteur");
+  const resolvedVoiceName = plan.resolved_voice_name ?? null;
+  const resolvedVoiceSource = plan.resolved_voice_source ?? null;
 
   const runAction = async (
     key: string,
@@ -676,6 +693,19 @@ export function ClipInspectorPanel({
                   aria-busy={busyAction === "regen-voice"}
                   className="rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3"
                 >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[#F2F2F2]">
+                      {resolvedSpeakerLabel}
+                      {resolvedVoiceName ? ` · Voix : ${resolvedVoiceName}` : ""}
+                    </span>
+                    {resolvedVoiceSource === "fallback" && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/60 bg-[#F59E0B]/15 px-2 py-0.5 text-[10px] font-bold text-[#F59E0B]">
+                        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                        <span>Secours</span>
+                      </span>
+                    )}
+                  </div>
+
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
@@ -690,7 +720,7 @@ export function ClipInspectorPanel({
                               personnage: selectedPersonnageValue || undefined,
                               emotion_vocale: emotionVocale.trim() || undefined,
                             }),
-                          "Nouvelle prise de voix générée",
+                          hasGeneratedVoice ? "Nouvelle prise de voix générée" : "Voix générée",
                         )
                       }
                       className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#34D399] bg-[#121212] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
@@ -703,11 +733,13 @@ export function ClipInspectorPanel({
                       <span>
                         {busyAction === "regen-voice"
                           ? "Génération de la voix en cours…"
-                          : "Régénérer la voix"}
+                          : hasGeneratedVoice
+                            ? "Régénérer la voix"
+                            : "Générer la voix"}
                       </span>
                     </button>
 
-                    {voiceTotal > 0 && (
+                    {hasGeneratedVoice && voiceTotal > 0 && (
                       <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
                         <button
                           type="button"
@@ -746,7 +778,11 @@ export function ClipInspectorPanel({
                     )}
                   </div>
 
-                  {(voiceTotal > 0 || plan.audio_rel_paths.length > 0) && (
+                  {!hasGeneratedVoice ? (
+                    <p className="mt-2 rounded-md border border-dashed border-[#7A7A7A]/70 bg-[#121212] px-3 py-2 text-xs text-[#A3A3AD]">
+                      Voix non encore générée
+                    </p>
+                  ) : (
                     <div className="mt-2 flex flex-col gap-2">
                       <WaveformTrack
                         label={`Forme d'onde de la voix (${plan.clip_code})`}
@@ -1064,21 +1100,21 @@ export function ClipInspectorPanel({
                       step={5}
                       disabled={!plan.has_audio}
                       value={ambientVolumePct}
-                      onChange={(e) => setAmbientVolumePct(Number(e.target.value))}
-                      onMouseUp={() =>
-                        void runAction("ambient", () =>
-                          updateClipAction(plan.plan_id, {
-                            audio_natif_volume: Number((ambientVolumePct / 100).toFixed(2)),
-                          }),
-                        )
-                      }
-                      onBlur={() =>
-                        void runAction("ambient", () =>
-                          updateClipAction(plan.plan_id, {
-                            audio_natif_volume: Number((ambientVolumePct / 100).toFixed(2)),
-                          }),
-                        )
-                      }
+                      onChange={(e) => {
+                        const nextPct = Number(e.target.value);
+                        setAmbientVolumePct(nextPct);
+                        scheduleDebouncedSave(
+                          `ambient-${plan.plan_id}`,
+                          (valPct: number) => {
+                            void runAction("ambient", () =>
+                              updateClipAction(plan.plan_id, {
+                                audio_natif_volume: Number((valPct / 100).toFixed(2)),
+                              }),
+                            );
+                          },
+                          nextPct,
+                        );
+                      }}
                       className="min-h-[44px] w-full accent-[#F59E0B] disabled:opacity-40 md:min-h-0"
                     />
                     {!plan.has_audio && (

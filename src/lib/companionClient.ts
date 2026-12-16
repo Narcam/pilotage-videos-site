@@ -38,6 +38,7 @@ import {
   FlowCardResponseSchema,
   FlowInboxResponseSchema,
   GenerateEpisodeReferenceResponseSchema,
+  GenerateMissingVoicesResponseSchema,
   HealthResponseSchema,
   ImageRetouchResponseSchema,
   ImportClipRushResponseSchema,
@@ -66,6 +67,7 @@ import {
   SnapshotExportResponseSchema,
   UnifiedKeyframeGenerateResponseSchema,
   UpdateClipResponseSchema,
+  UpdateEpisodeVoiceCastingResponseSchema,
   UpdateSceneResponseSchema,
   ValidateDraftUniverseResponseSchema,
   VoiceTestResponseSchema,
@@ -110,6 +112,7 @@ import {
   type FlowCardResponse,
   type FlowInboxResponse,
   type GenerateEpisodeReferenceResponse,
+  type GenerateMissingVoicesResponse,
   type HealthResponse,
   type ImageRetouchResponse,
   type ImportClipRushResponse,
@@ -139,6 +142,7 @@ import {
   type SnapshotExportResponse,
   type UnifiedKeyframeGenerateResponse,
   type UpdateClipResponse,
+  type UpdateEpisodeVoiceCastingResponse,
   type UpdateSceneResponse,
   type ValidateDraftUniverseResponse,
   type VoiceTestResponse,
@@ -2097,6 +2101,66 @@ export function startSceneMissingKeyframesBatch(
   return requestCompanionJson(
     `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/generate-missing-keyframes`,
     SceneKeyframesBatchJobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+// --- Lot 3a (v1.2): Casting vocal fusionné & génération des voix manquantes ---
+
+export interface UpdateEpisodeVoiceCastingPayload {
+  character_key: string;
+  voice_name: string;
+  style_defaut?: string;
+  moteur?: string;
+  label?: string;
+}
+
+export async function updateEpisodeVoiceCasting(
+  projectId: string,
+  episodeId: string,
+  payload: UpdateEpisodeVoiceCastingPayload,
+  customFetch?: typeof fetch,
+): Promise<UpdateEpisodeVoiceCastingResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/voice-casting`,
+      UpdateEpisodeVoiceCastingResponseSchema,
+      {
+        method: "PATCH",
+        body: payload as unknown as Record<string, unknown>,
+        customFetch,
+      },
+    );
+  } catch (err) {
+    if (err instanceof CompanionHttpError && err.status === 403) {
+      throw new CompanionHttpError(
+        403,
+        err.message || "Cette voix officielle de la Bible est en lecture seule.",
+        err.code ?? "forbidden",
+        err.details,
+      );
+    }
+    throw err;
+  }
+}
+
+export interface GenerateMissingVoicesPayload {
+  mock_ai?: boolean;
+}
+
+export function generateMissingVoices(
+  projectId: string,
+  episodeId: string,
+  payload: GenerateMissingVoicesPayload = {},
+  customFetch?: typeof fetch,
+): Promise<GenerateMissingVoicesResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/voices/generate-missing`,
+    GenerateMissingVoicesResponseSchema,
     {
       method: "POST",
       body: payload as unknown as Record<string, unknown>,

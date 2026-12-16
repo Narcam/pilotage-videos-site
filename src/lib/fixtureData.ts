@@ -127,6 +127,7 @@ interface RawFixturePlan {
   stale?: boolean;
   staleLipsync?: boolean;
   multiVideoVersions?: boolean;
+  voiceMissing?: boolean;
 }
 
 const RAW_EP01_PLANS: RawFixturePlan[] = [
@@ -519,6 +520,7 @@ const RAW_EP01_PLANS: RawFixturePlan[] = [
     desc: "Les six naufragés gravissent ensemble la file d'isolateurs vers la brume grise.",
     voixOff: "Ils quittèrent la grève sans se retourner, guidés par l'acier froid vers l'inconnu.",
     rushName: "C021_Three_figures_walking_up_slope_36e338b0.mp4",
+    voiceMissing: true,
   },
 ];
 
@@ -664,11 +666,13 @@ function buildFixturePlans(): EpisodePlan[] {
     const rushRel = raw.rushName ? `05_VIDEOS_GENEREES/${raw.rushName}` : null;
     const lipsyncRel = raw.hasLipsync ? `05b_LIPSYNC_PRETS/${clipCode}_${raw.planId}_lipsync.mp4` : null;
     const voiceRel =
-      raw.speaker && raw.dialogue
-        ? `03_ASSETS_AUDIO/03a_VOIX_OFF/${raw.planId}_dlg01_${raw.speaker}.wav`
-        : raw.voixOff
-          ? `03_ASSETS_AUDIO/03a_VOIX_OFF/${raw.planId}_voix.wav`
-          : null;
+      raw.voiceMissing
+        ? null
+        : raw.speaker && raw.dialogue
+          ? `03_ASSETS_AUDIO/03a_VOIX_OFF/${raw.planId}_dlg01_${raw.speaker}.wav`
+          : raw.voixOff
+            ? `03_ASSETS_AUDIO/03a_VOIX_OFF/${raw.planId}_voix.wav`
+            : null;
     const kfUrl = isCut
       ? null
       : createCinemaPlaceholderSvg(`${clipCode} · ${raw.planId}`, raw.sceneId, "#F59E0B");
@@ -722,6 +726,38 @@ function buildFixturePlans(): EpisodePlan[] {
     const initialVoiceUrl = voiceRel
       ? `${createFixtureAudioDataUrl()}#v=1-fixture-voice-${raw.planId}`
       : null;
+    const hasSpokenText = Boolean(raw.dialogue?.trim() || raw.voixOff?.trim());
+    const voiceStatus = voiceRel
+      ? ("generated" as const)
+      : hasSpokenText
+        ? ("planned" as const)
+        : ("muted" as const);
+    const lipsyncRequired = Boolean((raw.hasLipsync || raw.niveau === "LIPSYNC_LOCAL") && !isCut);
+    const audioBadgeMode =
+      voiceStatus === "muted"
+        ? ("muted" as const)
+        : voiceStatus === "planned"
+          ? ("voice_missing" as const)
+          : lipsyncRequired
+            ? ("voice_ready" as const)
+            : ("voice_only_no_lipsync" as const);
+    const speakerName = raw.speaker ?? (raw.voixOff ? "Narrateur" : null);
+    const resolvedVoiceInfo: { name: string | null; source: "bible" | "episode" | "fallback" } =
+      speakerName === "Claire"
+        ? { name: "Aoede", source: "bible" }
+        : speakerName === "Marc"
+          ? { name: "Charon", source: "bible" }
+          : speakerName === "Hélène"
+            ? { name: "Kore", source: "bible" }
+            : speakerName === "Catherine"
+              ? { name: "Leda", source: "bible" }
+              : speakerName === "Étienne"
+                ? { name: "Fenrir", source: "bible" }
+                : speakerName === "Thomas"
+                  ? { name: "Charon", source: "fallback" }
+                  : speakerName === "Narrateur"
+                    ? { name: "Charon", source: "bible" }
+                    : { name: null, source: "fallback" };
 
     return {
       index_1based: raw.index,
@@ -806,6 +842,11 @@ function buildFixturePlans(): EpisodePlan[] {
       lipsync_qc_verdict: raw.qcVerdict ?? null,
       audio_rel_paths: voiceRel ? [voiceRel] : [],
       voice_url: initialVoiceUrl,
+      voice_status: voiceStatus,
+      audio_badge_mode: audioBadgeMode,
+      resolved_voice_name: resolvedVoiceInfo.name,
+      resolved_voice_source: resolvedVoiceInfo.source,
+      resolved_speaker_label: speakerName,
       sfx_rel_path: raw.index === 3 ? "03_ASSETS_AUDIO/03b_SFX_BRUITAGES/SC01_PL03_sfx.mp3" : null,
       versions: {
         keyframe: kfUrl
@@ -1043,6 +1084,11 @@ const FIXTURE_EP01_MUSIC_SEGMENTS: MusicSegment[] = [
     volume: 55,
     prompt_fr: "Piano feutré et cordes graves suspendues dans la brume côtière",
     prompt_en: "soft muted piano and sustained low strings in coastal mist, instrumental score",
+    target_duration_sec: 60,
+    actual_duration_sec: 42,
+    duration_sec: 60,
+    duration_mismatch_warning_fr:
+      "La prise actuelle dure 42 s pour une durée cible de 60 s : un recalage et fondu automatique sera appliqué à l'assemblage.",
     active_take_index: 0,
     takes: [
       {
@@ -1089,6 +1135,7 @@ const FIXTURE_EP01_SFX_ITEMS: EpisodeSfxItem[] = [
     audio_rel_path: "Eau_et_Mer/ressac_galets_01.wav",
     media_url: `${createFixtureAudioDataUrl()}#sfx=Eau_et_Mer-ressac_galets_01.wav`,
     url: `${createFixtureAudioDataUrl()}#sfx=Eau_et_Mer-ressac_galets_01.wav`,
+    source: "manual",
     duration_sec: 2.4,
   },
   {
@@ -1108,6 +1155,7 @@ const FIXTURE_EP01_SFX_ITEMS: EpisodeSfxItem[] = [
     audio_rel_path: "Pas/pas_galets_01.wav",
     media_url: `${createFixtureAudioDataUrl()}#sfx=Pas-pas_galets_01.wav`,
     url: `${createFixtureAudioDataUrl()}#sfx=Pas-pas_galets_01.wav`,
+    source: "auto_suggested",
     duration_sec: 2.4,
   },
 ];
@@ -1370,7 +1418,10 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
     duree_totale_cible_sec: 95,
     merged_voice_casting: [
       {
+        character_key: "REF_PERSO_Marc",
         speaker: "REF_PERSO_Marc",
+        label: "Marc",
+        voice_name: "Charon",
         voice_id: "Charon",
         nom_voix: "Charon",
         genre: "homme",
@@ -1379,9 +1430,13 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
         profil: "Voix posée et grave",
         style_defaut: "calme, réaliste",
         provenance: "bible",
+        editable: false,
       },
       {
+        character_key: "REF_PERSO_Claire",
         speaker: "REF_PERSO_Claire",
+        label: "Claire",
+        voice_name: "Aoede",
         voice_id: "Aoede",
         nom_voix: "Aoede",
         genre: "femme",
@@ -1390,9 +1445,13 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
         profil: "Voix claire et précise",
         style_defaut: "clinique, mesurée",
         provenance: "bible",
+        editable: false,
       },
       {
+        character_key: "REF_PERSO_Helene",
         speaker: "REF_PERSO_Helene",
+        label: "Hélène",
+        voice_name: "Kore",
         voice_id: "Kore",
         nom_voix: "Kore",
         genre: "femme",
@@ -1401,9 +1460,12 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
         profil: "Voix douce et attentive",
         style_defaut: "posée, chaleureuse",
         provenance: "bible",
+        editable: false,
       },
       {
+        character_key: "REF_PERSO_VeilleurMole",
         speaker: "REF_PERSO_VeilleurMole",
+        voice_name: "Orus",
         voice_id: "Orus",
         nom_voix: "Orus",
         genre: "homme",
@@ -1412,6 +1474,22 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
         profil: "Voix rauque de marin",
         style_defaut: "retenue, grave",
         provenance: "episode",
+        editable: true,
+      },
+      {
+        character_key: "REF_PERSO_Thomas",
+        speaker: "REF_PERSO_Thomas",
+        label: "Thomas",
+        voice_name: "Charon",
+        voice_id: "Charon",
+        nom_voix: "Charon",
+        genre: "homme",
+        langue: "fr",
+        moteur: "gemini-3.8-flash-tts",
+        profil: "",
+        style_defaut: "",
+        provenance: "fallback",
+        editable: true,
       },
     ],
     title: "Ep01 — Le Réveil sur la Plage de Galets Noirs",

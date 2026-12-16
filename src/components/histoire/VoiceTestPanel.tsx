@@ -2,6 +2,7 @@ import { Loader2, Mic, Play, Square, Volume2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../../lib/companionClient";
+import { VoiceCastingEditor } from "../audio/VoiceCastingEditor";
 import { MediaAudioPreview } from "../MediaPreview";
 import { formatReadableRefLabel } from "./refFormatters";
 
@@ -136,16 +137,22 @@ export function VoiceTestPanel({ readOnly, bibleLocked = false }: VoiceTestPanel
       label: string;
       voice: string;
       gender: string | null;
-      provenance: "bible" | "episode";
+      provenance: "bible" | "episode" | "fallback";
     }> = [];
 
     if (merged && merged.length > 0) {
       for (const entry of merged) {
-        const cleanName = formatReadableRefLabel(entry.speaker);
-        const voiceName = cleanVoiceName(entry.nom_voix ?? entry.voice_id);
-        const provLabel = entry.provenance === "bible" ? "Bible" : "Épisode";
+        const charKey = entry.character_key ?? entry.speaker;
+        const cleanName = entry.label || formatReadableRefLabel(charKey);
+        const voiceName = cleanVoiceName(entry.voice_name ?? entry.nom_voix ?? entry.voice_id);
+        const provLabel =
+          entry.provenance === "bible"
+            ? "Bible"
+            : entry.provenance === "episode"
+              ? "Épisode"
+              : "Secours";
         mapped.push({
-          speaker: entry.speaker,
+          speaker: charKey,
           label: `${cleanName} (${voiceName}) · ${provLabel}`,
           voice: voiceName,
           gender: entry.genre ?? null,
@@ -345,10 +352,16 @@ export function VoiceTestPanel({ readOnly, bibleLocked = false }: VoiceTestPanel
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                   chosenOption.provenance === "bible"
                     ? "bg-[#34D399] text-[#121212]"
-                    : "bg-[#38BDF8] text-[#121212]"
+                    : chosenOption.provenance === "episode"
+                      ? "bg-[#38BDF8] text-[#121212]"
+                      : "bg-[#F59E0B] text-[#121212]"
                 }`}
               >
-                {chosenOption.provenance === "bible" ? "Bible" : "Épisode"}
+                {chosenOption.provenance === "bible"
+                  ? "Bible"
+                  : chosenOption.provenance === "episode"
+                    ? "Épisode"
+                    : "Secours"}
               </span>
             )}
           </div>
@@ -449,6 +462,8 @@ export function VoiceTestPanel({ readOnly, bibleLocked = false }: VoiceTestPanel
           />
         </div>
       )}
+
+      <VoiceCastingEditor readOnly={readOnly || bibleLocked} />
     </section>
   );
 }

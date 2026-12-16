@@ -104,6 +104,11 @@ function mapSnapshotPlan(p: SnapshotPlanInput): EpisodePlan {
     lipsync_qc_verdict: p.lipsync_qc_verdict,
     audio_rel_paths: p.audio_rel_paths,
     voice_url: p.voice_url ?? null,
+    voice_status: p.voice_status,
+    audio_badge_mode: p.audio_badge_mode,
+    resolved_voice_name: p.resolved_voice_name ?? null,
+    resolved_voice_source: p.resolved_voice_source,
+    resolved_speaker_label: p.resolved_speaker_label ?? null,
     sfx_rel_path: p.sfx_rel_path,
     versions: p.versions,
   };

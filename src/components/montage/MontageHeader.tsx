@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Archive, CheckCircle2, Copy, Play, RotateCcw, Sparkles, Square, X } from "lucide-react";
+import { Archive, CheckCircle2, Copy, Mic, Play, RotateCcw, Sparkles, Square, Volume2, X } from "lucide-react";
 import { useState } from "react";
 import {
   LipsyncBatch409ErrorSchema,
@@ -8,6 +8,7 @@ import {
 } from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { CompanionHttpError } from "../../lib/companionClient";
+import { VoiceCastingEditor } from "../audio/VoiceCastingEditor";
 import { sanitizeMontageUiMessage } from "../histoire/refFormatters";
 import { JobProgressCard } from "../JobProgressCard";
 
@@ -49,6 +50,7 @@ export function MontageHeader({
     duplicateEpisodeAction,
     restoreClipAction,
     runEpisodeLipsyncBatchAction,
+    generateMissingVoicesAction,
     cancelActiveJob,
     jobs,
     lastFailedJobAlert,
@@ -56,6 +58,7 @@ export function MontageHeader({
   } = useStudioStore();
   const [discardedOpen, setDiscardedOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [castingOpen, setCastingOpen] = useState(false);
   const [trialLabel, setTrialLabel] = useState("Essai rythme alternatif");
   const [switchToTrial, setSwitchToTrial] = useState(true);
   const [busyAction, setBusyAction] = useState(false);
@@ -69,6 +72,27 @@ export function MontageHeader({
     episodeDetail.eligible_lipsync_count ??
     readiness.eligible_lipsync_count ??
     pendingLipsyncCount;
+  const missingVoicesCount = episodeDetail.plans.filter((p) => {
+    if (p.is_cut || p.statut_sync.toUpperCase() === "COUPE") {
+      return false;
+    }
+    if (p.voice_status === "planned") {
+      return true;
+    }
+    if (p.voice_status === "generated" || p.voice_status === "muted") {
+      return false;
+    }
+    const hasSpoken = Boolean(
+      p.dialogue?.trim() || p.voix_off?.trim() || p.dialogues.length > 0,
+    );
+    return hasSpoken && p.audio_rel_paths.length === 0 && !p.voice_url;
+  }).length;
+  const activeVoicesBatchJob = jobs.find(
+    (j) =>
+      j.action === "generate_missing_voices" &&
+      j.metadata?.episode_id === episodeDetail.episode_id &&
+      (j.status === "QUEUED" || j.status === "RUNNING"),
+  );
   const activeBatchJob = jobs.find(
     (j) =>
       j.action === "lipsync_local" &&
@@ -86,6 +110,32 @@ export function MontageHeader({
     typeof activeKeyframesBatchJob?.metadata?.scene_id === "string"
       ? activeKeyframesBatchJob.metadata.scene_id
       : null;
+
+  const handleGenerateMissingVoices = async () => {
+    if (readOnly || missingVoicesCount === 0) {
+      return;
+    }
+    setBusyAction(true);
+    setErrorMsg(null);
+    setErrorDetails([]);
+    setFeedback(null);
+    try {
+      const job = await generateMissingVoicesAction();
+      if (job) {
+        setFeedback(
+          `Génération de ${missingVoicesCount} voix manquante${missingVoicesCount > 1 ? "s" : ""} lancée`,
+        );
+      }
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error && err.message.trim()
+          ? sanitizeMontageUiMessage(err.message)
+          : "Impossible de lancer la génération des voix manquantes.",
+      );
+    } finally {
+      setBusyAction(false);
+    }
+  };
 
   const handleBatchLipsync = async () => {
     if (readOnly) {
@@ -339,6 +389,52 @@ export function MontageHeader({
           />
         )}
 
+        {!readOnly && activeVoicesBatchJob && (
+          <JobProgressCard
+            job={activeVoicesBatchJob}
+            title="Génération des voix manquantes…"
+            accent="sky"
+            onCancel={(jobId) => void cancelActiveJob(jobId)}
+          />
+        )}
+
+        {!readOnly && !activeVoicesBatchJob && (
+          <div className="flex flex-col items-start gap-0.5">
+            <button
+              type="button"
+              disabled={busyAction || missingVoicesCount === 0}
+              title={
+                missingVoicesCount === 0
+                  ? "Toutes les voix parlées sont déjà générées."
+                  : `Générer ${missingVoicesCount} voix manquante(s)`
+              }
+              onClick={() => void handleGenerateMissingVoices()}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#34D399] bg-[#1B1B20] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-45 md:h-9 md:min-h-0 md:min-w-0"
+            >
+              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {missingVoicesCount > 0
+                  ? `Générer les voix manquantes (${missingVoicesCount})`
+                  : "Générer les voix manquantes"}
+              </span>
+            </button>
+            {missingVoicesCount === 0 && (
+              <span className="text-[11px] text-[#A3A3AD]">
+                Toutes les voix parlées sont déjà générées.
+              </span>
+            )}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setCastingOpen(true)}
+          className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#38BDF8] bg-[#1B1B20] px-3 text-xs font-bold text-[#38BDF8] hover:bg-[#24242A] md:h-9 md:min-h-0 md:min-w-0"
+        >
+          <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Casting vocal</span>
+        </button>
+
         {!readOnly && !activeBatchJob && pendingLipsyncCount > 0 && (
           <div className="flex flex-col items-start gap-1">
             <button
@@ -551,6 +647,37 @@ export function MontageHeader({
                 </button>
               </div>
             </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* Modale Casting vocal fusionné */}
+      <Dialog.Root open={castingOpen} onOpenChange={setCastingOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70" />
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-5 text-[#F2F2F2] shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-[#2C2C34] pb-3">
+              <div>
+                <Dialog.Title className="text-base font-bold text-[#F2F2F2]">
+                  Casting vocal fusionné
+                </Dialog.Title>
+                <Dialog.Description className="text-xs text-[#A3A3AD]">
+                  Voix officielles de la Bible (verrouillées) et voix personnalisables pour cet épisode.
+                </Dialog.Description>
+              </div>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Fermer le casting vocal"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#24242A] text-[#F2F2F2] md:h-8 md:w-8 md:min-h-0 md:min-w-0"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </Dialog.Close>
+            </div>
+            <div className="mt-4">
+              <VoiceCastingEditor readOnly={readOnly} compact />
+            </div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

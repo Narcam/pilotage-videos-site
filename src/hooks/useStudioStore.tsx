@@ -95,6 +95,7 @@ import {
   generateClipKeyframeUnified as apiGenerateClipKeyframeUnified,
   generateDraftMoodboard as apiGenerateDraftMoodboard,
   generateEpisodeReference as apiGenerateEpisodeReference,
+  generateMissingVoices as apiGenerateMissingVoices,
   generateMusicTake as apiGenerateMusicTake,
   generateVoiceTest as apiGenerateVoiceTest,
   getClipFlowCard as apiGetClipFlowCard,
@@ -137,6 +138,7 @@ import {
   updateDraftUniverse as apiUpdateDraftUniverse,
   updateEpisodeReference as apiUpdateEpisodeReference,
   updateEpisodeSfx as apiUpdateEpisodeSfx,
+  updateEpisodeVoiceCasting as apiUpdateEpisodeVoiceCasting,
   updateMusicSegment as apiUpdateMusicSegment,
   updateScene as apiUpdateScene,
   validateDraftUniverse as apiValidateDraftUniverse,
@@ -154,6 +156,7 @@ import {
   type CreateMusicSegmentPayload,
   type CreateScenePayload,
   type GenerateEpisodeReferencePayload,
+  type GenerateMissingVoicesPayload,
   type GenerateVoiceTestPayload,
   type GetWaveformQuery,
   type ImportClipRushPayload,
@@ -170,6 +173,7 @@ import {
   type UpdateClipPayload,
   type UpdateDraftUniversePayload,
   type UpdateEpisodeSfxPayload,
+  type UpdateEpisodeVoiceCastingPayload,
   type UpdateMusicSegmentPayload,
   type UpdateScenePayload,
   type VersionSelectionInput,
@@ -288,10 +292,14 @@ function defaultFailedJobMessageFr(action?: string): string {
       return "L'assemblage du film final a échoué.";
     case "scene_keyframes_batch":
       return "La génération des images clés de la scène a échoué sur votre poste local.";
+    case "generate_missing_voices":
+      return "La génération des voix manquantes a échoué sur votre poste local.";
     default:
       return "Une tâche de fabrication a échoué sur votre poste local.";
   }
 }
+
+const PROCESS_EXIT_CODE_REGEX = /\bProcess exited with code\s+(-?\d+)\b/gi;
 
 const SHELL_TOKEN_REGEX = /\bpower[s]hell\b/gi;
 const ANSI_CSI_REGEX = /\u001b\[[0-?]*[ -/]*[@-~]/g;
@@ -315,12 +323,14 @@ export function sanitizeJobTextForDisplay(
     .replace(ANSI_OSC_REGEX, "")
     .replace(ANSI_CSI_REGEX, "")
     .replace(ANSI_ESC_REGEX, "")
+    .replace(PROCESS_EXIT_CODE_REGEX, "")
     .replace(/["'][A-Za-z]:[\\/][^"'\r\n]+["']/g, "fichier local")
     .replace(/[A-Za-z]:[\\/][^\s"'<>|)\],;]+/g, "fichier local")
     .replace(/[A-Za-z]:[\\/]/g, "")
     .replace(SHELL_TOKEN_REGEX, "console")
     .replace(/[\u20AC\u0024]/g, "")
     .replace(/\s+/g, " ")
+    .replace(/^[\s:—–-]+|[\s:—–-]+$/g, "")
     .trim();
   return cleaned || null;
 }
@@ -330,6 +340,13 @@ export function sanitizeJobErrorForDisplay(
   action?: string,
 ): string {
   const fallback = defaultFailedJobMessageFr(action);
+  if (rawError && /\bProcess exited with code\s+2\b/i.test(rawError)) {
+    const cleanedWithoutExit = sanitizeJobTextForDisplay(rawError);
+    if (!cleanedWithoutExit || cleanedWithoutExit === "fichier local") {
+      return "Contrôle qualité bloquant avant assemblage : vérifiez que tous les rushs actifs et voix parlées sont prêts.";
+    }
+    return cleanedWithoutExit;
+  }
   return sanitizeJobTextForDisplay(rawError) ?? fallback;
 }
 
@@ -468,6 +485,8 @@ export interface StudioStoreValue {
   ) => Promise<EpisodeReferenceVariant | null>;
   regenerateVoiceAction: (clipId: string, payload?: { text_fr?: string; dialogue?: string; personnage?: string; emotion_vocale?: string }) => Promise<void>;
   selectVoiceVersionAction: (clipId: string, patch: { active_index?: number; active_version?: number }) => Promise<void>;
+  updateEpisodeVoiceCastingAction: (payload: UpdateEpisodeVoiceCastingPayload) => Promise<void>;
+  generateMissingVoicesAction: (payload?: GenerateMissingVoicesPayload) => Promise<Job | null>;
   duplicateEpisodeAction: (payload: { trial_label?: string; switchToTrial?: boolean }) => Promise<EpisodeDuplicateResponse | void>;
   loadWaveform: (query: GetWaveformQuery) => Promise<WaveformResponse>;
   addSfxToLibraryAction: (payload: AddSfxToLibraryPayload) => Promise<AddSfxToLibraryResponse>;
@@ -4251,6 +4270,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             stale_lipsync: p.lipsync_required && p.has_lipsync ? true : false,
             audio_rel_paths: p.audio_rel_paths.length > 0 ? p.audio_rel_paths : [audioRel],
             voice_url: audioUrl,
+            voice_status: "generated" as const,
+            audio_badge_mode: (p.lipsync_required ? "voice_ready" : "voice_only_no_lipsync") as
+              | "voice_ready"
+              | "voice_only_no_lipsync",
             versions: {
               ...p.versions,
               keyframe: p.versions?.keyframe ?? {
@@ -4301,6 +4324,204 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       await refreshDetailFromPc();
     },
     [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
+  );
+
+  const updateEpisodeVoiceCastingAction = useCallback(
+    async (payload: UpdateEpisodeVoiceCastingPayload): Promise<void> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return;
+        }
+        const normKey = payload.character_key.replace(/^REF_PERSO_/i, "").toLowerCase();
+        const existingCasting = current.merged_voice_casting ?? [];
+        const targetEntry = existingCasting.find((item) => {
+          const itemKey = (item.character_key ?? item.speaker).replace(/^REF_PERSO_/i, "").toLowerCase();
+          return itemKey === normKey || item.speaker === payload.character_key;
+        });
+        if (targetEntry && (targetEntry.provenance === "bible" || targetEntry.editable === false)) {
+          throw new CompanionHttpError(
+            403,
+            "La voix officielle Bible de ce personnage est en lecture seule.",
+            "forbidden",
+          );
+        }
+        const nextCasting = targetEntry
+          ? existingCasting.map((item) => {
+              const itemKey = (item.character_key ?? item.speaker).replace(/^REF_PERSO_/i, "").toLowerCase();
+              if (itemKey !== normKey && item.speaker !== payload.character_key) {
+                return item;
+              }
+              return {
+                ...item,
+                voice_name: payload.voice_name,
+                voice_id: payload.voice_name,
+                nom_voix: payload.voice_name,
+                provenance: "episode" as const,
+                editable: true,
+              };
+            })
+          : [
+              ...existingCasting,
+              {
+                character_key: payload.character_key,
+                speaker: payload.character_key,
+                label: payload.label ?? payload.character_key.replace(/^REF_PERSO_/i, ""),
+                voice_name: payload.voice_name,
+                voice_id: payload.voice_name,
+                nom_voix: payload.voice_name,
+                langue: "fr",
+                moteur: payload.moteur ?? "gemini-3.8-flash-tts",
+                provenance: "episode" as const,
+                editable: true,
+              },
+            ];
+        const nextPlans = current.plans.map((plan) => {
+          const planSpeaker = (plan.personnage ?? plan.dialogues[0]?.locuteur ?? "").replace(/^REF_PERSO_/i, "").toLowerCase();
+          if (!planSpeaker || planSpeaker !== normKey) {
+            return plan;
+          }
+          return {
+            ...plan,
+            resolved_voice_name: payload.voice_name,
+            resolved_voice_source: "episode" as const,
+          };
+        });
+        commitFixtureDetail(selectedEpisodeId, {
+          ...current,
+          merged_voice_casting: nextCasting,
+          available_voices: nextCasting,
+          plans: nextPlans,
+        });
+        return;
+      }
+      const res = await apiUpdateEpisodeVoiceCasting(selectedProjectId, selectedEpisodeId, payload);
+      setEpisodeDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              merged_voice_casting: res.merged_voice_casting,
+              available_voices: res.merged_voice_casting,
+            }
+          : prev,
+      );
+      await refreshDetailFromPc();
+    },
+    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
+  );
+
+  const generateMissingVoicesAction = useCallback(
+    async (payload: GenerateMissingVoicesPayload = {}): Promise<Job | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        const generatedPlans: string[] = [];
+        const nextPlans = current.plans.map((plan) => {
+          if (plan.is_cut || plan.statut_sync.toUpperCase() === "COUPE") {
+            return plan;
+          }
+          const hasSpoken = Boolean(
+            plan.dialogue?.trim() || plan.voix_off?.trim() || plan.dialogues.length > 0,
+          );
+          const alreadyHasVoice =
+            plan.voice_status === "generated" ||
+            plan.audio_rel_paths.length > 0 ||
+            Boolean(plan.voice_url);
+          if (!hasSpoken || alreadyHasVoice) {
+            return plan;
+          }
+          generatedPlans.push(plan.plan_id);
+          const audioRel = `03_ASSETS_AUDIO/03a_VOIX_OFF/${plan.plan_id}_voix.wav`;
+          const audioUrl = `${createFixtureAudioDataUrl()}#v=1-fixture-voice-${plan.plan_id}`;
+          const nextAudioBadgeMode = plan.lipsync_required ? "voice_ready" : "voice_only_no_lipsync";
+          return {
+            ...plan,
+            voice_status: "generated" as const,
+            audio_badge_mode: nextAudioBadgeMode as "voice_ready" | "voice_only_no_lipsync",
+            audio_rel_paths: [audioRel],
+            voice_url: audioUrl,
+            can_lipsync: Boolean(plan.has_flow_rush),
+            versions: {
+              keyframe: plan.versions?.keyframe ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+              voice: {
+                active_version: 1,
+                active_index: 0,
+                total_versions: 1,
+                sha256: `fixture-voice-${plan.plan_id}`,
+                versions: [
+                  {
+                    version: 1,
+                    label: "Essai 1",
+                    filename: `v001_${plan.plan_id}.wav`,
+                    rel_path: `_versions/voix/${plan.plan_id}/v001.wav`,
+                    sha256: `fixture-voice-${plan.plan_id}`,
+                    size_bytes: 24000,
+                    created_at: new Date().toISOString(),
+                    metadata: { duration_sec: plan.duree_audio_sec ?? 2.5, mock_ai: true },
+                    media_url: audioUrl,
+                  },
+                ],
+              },
+              rush: plan.versions?.rush,
+              lipsync: plan.versions?.lipsync,
+            },
+          };
+        });
+        commitFixtureDetail(selectedEpisodeId, { ...current, plans: nextPlans });
+        const now = new Date().toISOString();
+        const job: Job = {
+          job_id: `job_fixture_voices_${Date.now()}`,
+          action: "generate_missing_voices",
+          kind: "generate_missing_voices",
+          status: "SUCCEEDED",
+          resumable: false,
+          cancellable: false,
+          exit_code: 0,
+          created_at: now,
+          started_at: now,
+          finished_at: now,
+          lines: [
+            generatedPlans.length > 0
+              ? `${generatedPlans.length} voix générée(s) avec succès.`
+              : "Aucune voix manquante à générer.",
+          ],
+          next_line: 1,
+          result: {
+            generated_count: generatedPlans.length,
+            generated_plans: generatedPlans,
+          },
+          error: null,
+          metadata: {
+            project_id: selectedProjectId,
+            episode_id: selectedEpisodeId,
+            progress_pct: 100,
+            stage_label: "Génération des voix terminée",
+          },
+        };
+        setJobsData((prev) => ({ jobs: [job, ...prev.jobs] }));
+        return job;
+      }
+      const res = await apiGenerateMissingVoices(selectedProjectId, selectedEpisodeId, payload);
+      trackedSessionJobIdsRef.current.add(res.job.job_id);
+      setJobsData((prev) => ({
+        jobs: [res.job, ...prev.jobs.filter((j) => j.job_id !== res.job.job_id)],
+      }));
+      return res.job;
+    },
+    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, selectedEpisodeId, selectedProjectId],
   );
 
   const selectVoiceVersionAction = useCallback(
@@ -7553,6 +7774,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     createEpisodeReferenceVariantAction,
     regenerateVoiceAction,
     selectVoiceVersionAction,
+    updateEpisodeVoiceCastingAction,
+    generateMissingVoicesAction,
     duplicateEpisodeAction,
     loadWaveform,
     addSfxToLibraryAction,
