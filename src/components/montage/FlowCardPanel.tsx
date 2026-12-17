@@ -1,7 +1,10 @@
-import { ClipboardCopy, Image as ImageIcon, Layers } from "lucide-react";
+import { CheckCircle2, ClipboardCopy, Image as ImageIcon, Layers } from "lucide-react";
+import { useEffect, useState } from "react";
 import type {
   EpisodePlan,
   EpisodeReference,
+  EpisodeReferenceVariant,
+  FlowAttachmentItem,
   FlowCardResponse,
   InspirationImageItem,
 } from "../../contracts/companionSchemas";
@@ -18,13 +21,60 @@ interface FlowCardPanelProps {
   plan: EpisodePlan;
   flowCard: FlowCardResponse | null;
   episodeReferences: EpisodeReference[];
+  episodeVariants?: EpisodeReferenceVariant[];
   episodeInspirations: InspirationImageItem[];
   copiedPrompt: boolean;
-  copiedKeyframe: boolean;
   busy: boolean;
   onCopyPrompt: () => void;
-  onCopyKeyframe: () => void;
   onUpdateExtras: (extraRefs: string[], extraInsps: string[]) => Promise<void>;
+}
+
+async function convertBlobToPng(blob: Blob): Promise<Blob> {
+  if (blob.type === "image/png" || typeof createImageBitmap !== "function") {
+    return blob;
+  }
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return blob;
+    }
+    ctx.drawImage(bitmap, 0, 0);
+    return await new Promise<Blob>((resolve) => {
+      canvas.toBlob((out) => resolve(out ?? blob), "image/png");
+    });
+  } catch {
+    return blob;
+  }
+}
+
+async function copyAttachmentImageToClipboard(mediaUrl: string | null): Promise<void> {
+  if (!mediaUrl || typeof navigator === "undefined") {
+    return;
+  }
+  try {
+    if (
+      navigator.clipboard?.write &&
+      typeof ClipboardItem !== "undefined" &&
+      typeof fetch === "function"
+    ) {
+      const res = await fetch(mediaUrl);
+      const rawBlob = await res.blob();
+      const pngBlob = await convertBlobToPng(rawBlob);
+      await navigator.clipboard.write([
+        new ClipboardItem({ [pngBlob.type || "image/png"]: pngBlob }),
+      ]);
+      return;
+    }
+  } catch {
+    // Fallback to writeText below
+  }
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(mediaUrl).catch(() => {});
+  }
 }
 
 export function FlowCardPanel({
@@ -33,19 +83,55 @@ export function FlowCardPanel({
   plan,
   flowCard,
   episodeReferences,
+  episodeVariants = [],
   episodeInspirations,
   copiedPrompt,
-  copiedKeyframe,
   busy,
   onCopyPrompt,
-  onCopyKeyframe,
   onUpdateExtras,
 }: FlowCardPanelProps) {
-  const extraRefs = plan.flow_extra_reference_ids ?? [];
-  const extraInsps = plan.flow_extra_inspiration_ids ?? [];
+  const serverExtraRefs =
+    flowCard?.extra_reference_ids ??
+    flowCard?.flow_extra_reference_ids ??
+    plan.flow_extra_reference_ids ??
+    [];
+  const serverExtraInsps =
+    flowCard?.extra_inspiration_ids ??
+    flowCard?.flow_extra_inspiration_ids ??
+    plan.flow_extra_inspiration_ids ??
+    [];
+
+  const [localExtraRefs, setLocalExtraRefs] = useState<string[]>(serverExtraRefs);
+  const [localExtraInsps, setLocalExtraInsps] = useState<string[]>(serverExtraInsps);
+  const [copiedAttachmentKey, setCopiedAttachmentKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLocalExtraRefs(serverExtraRefs);
+  }, [plan.plan_id, serverExtraRefs.join("|")]);
+
+  useEffect(() => {
+    setLocalExtraInsps(serverExtraInsps);
+  }, [plan.plan_id, serverExtraInsps.join("|")]);
+
   const baseRefs = episodeReferences.filter((r) => !r.ref_id.includes("__"));
   const attachments = flowCard?.flow_attachments ?? [];
   const entrees = flowCard?.entrees_en_cours_de_plan ?? plan.entrees_en_cours_de_plan ?? [];
+  const promptText = flowCard?.flow_prompt_en || flowCard?.prompt_en || "";
+
+  const handleExtrasChange = async (nextRefs: string[], nextInsps: string[]) => {
+    setLocalExtraRefs(nextRefs);
+    setLocalExtraInsps(nextInsps);
+    await onUpdateExtras(nextRefs, nextInsps);
+  };
+
+  const handleCopyAttachment = async (att: FlowAttachmentItem, resolvedUrl: string | null) => {
+    const key = `${att.index}-${att.kind}-${att.id}`;
+    await copyAttachmentImageToClipboard(resolvedUrl);
+    setCopiedAttachmentKey(key);
+    setTimeout(() => {
+      setCopiedAttachmentKey((prev) => (prev === key ? null : prev));
+    }, 2000);
+  };
 
   return (
     <div className="flex flex-col gap-2.5 rounded-md border border-[#2C2C34] bg-[#121212] p-2.5">
@@ -106,7 +192,7 @@ export function FlowCardPanel({
       {flowCard ? (
         <>
           <p className="rounded border border-[#2C2C34] bg-[#0B0B0D] p-2 text-[11px] leading-relaxed text-[#F2F2F2]">
-            {flowCard.prompt_en}
+            {promptText}
           </p>
           <p className="break-all text-[11px] text-[#A3A3AD]">
             Nom de fichier conseillé :{" "}
@@ -121,24 +207,60 @@ export function FlowCardPanel({
           {attachments.length > 0 && (
             <div className="rounded border border-[#2C2C34] bg-[#1B1B20] p-2 text-[11px]">
               <p className="font-bold text-[#F2F2F2]">Pièces jointes Flow (ordre exact) :</p>
-              <ol className="mt-1 flex flex-col gap-1 text-[#A3A3AD]">
-                {attachments.map((att) => (
-                  <li key={`${att.index}-${att.kind}-${att.id}`} className="flex items-center gap-1.5">
-                    <span className="font-bold text-[#38BDF8]">Image {att.index}</span>
-                    <span>— {formatReadableRefLabel(att.id || att.label, att.label)}</span>
-                  </li>
-                ))}
+              <ol className="mt-1.5 flex flex-col gap-1.5 text-[#A3A3AD]">
+                {attachments.map((att) => {
+                  const key = `${att.index}-${att.kind}-${att.id}`;
+                  const attUrl = att.media_url
+                    ? resolveCompanionMediaUrl(att.media_url, projectId, episodeId)
+                    : null;
+                  const cleanAttLabel = formatReadableRefLabel(att.id || att.label, att.label);
+                  const isCopied = copiedAttachmentKey === key;
+                  return (
+                    <li
+                      key={key}
+                      className="flex items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#121212] px-2 py-1.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        {attUrl && (
+                          <img
+                            src={attUrl}
+                            alt={`Image ${att.index} — ${cleanAttLabel}`}
+                            className="h-8 w-8 shrink-0 rounded border border-[#2C2C34] object-cover"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <span className="font-bold text-[#38BDF8]">Image {att.index}</span>{" "}
+                          <span className="text-[#F2F2F2]">— {cleanAttLabel}</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!attUrl}
+                        onClick={() => void handleCopyAttachment(att, attUrl)}
+                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded border border-[#7A7A7A] bg-[#1B1B20] px-2 text-[11px] font-semibold text-[#F2F2F2] hover:bg-[#24242A] disabled:opacity-40"
+                      >
+                        {isCopied ? (
+                          <CheckCircle2 className="h-3 w-3 text-[#34D399]" aria-hidden="true" />
+                        ) : (
+                          <ImageIcon className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        <span>{isCopied ? "Copiée !" : "Copier l'image"}</span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ol>
             </div>
           )}
 
           <FlowExtraAttachmentsPicker
             baseRefs={baseRefs}
+            episodeVariants={episodeVariants}
             episodeInspirations={episodeInspirations}
-            extraRefs={extraRefs}
-            extraInsps={extraInsps}
+            extraRefs={localExtraRefs}
+            extraInsps={localExtraInsps}
             busy={busy}
-            onUpdateExtras={onUpdateExtras}
+            onUpdateExtras={handleExtrasChange}
           />
 
           <div className="flex flex-wrap gap-2">
@@ -149,15 +271,6 @@ export function FlowCardPanel({
             >
               <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{copiedPrompt ? "Copié" : "Copier la consigne Flow"}</span>
-            </button>
-            <button
-              type="button"
-              disabled={!flowCard.keyframe_exists}
-              onClick={onCopyKeyframe}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 text-xs font-semibold text-[#F2F2F2] hover:bg-[#24242A] disabled:opacity-40"
-            >
-              <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{copiedKeyframe ? "Image copiée" : "Copier l'image clé"}</span>
             </button>
           </div>
           <p className="text-[11px] leading-snug text-[#A3A3AD]">

@@ -30,6 +30,8 @@ export function EpisodeReferencesPanel({
     generateReference,
     updateReference,
     deleteReference,
+    validateReferenceAction,
+    deleteReferenceVersionAction,
   } = useStudioStore();
 
   const [refType, setRefType] = useState<RefKind>("PERSO");
@@ -125,14 +127,37 @@ export function EpisodeReferencesPanel({
     }
   };
 
-  const handleToggleValidate = async (refId: string, currentValidated: boolean) => {
+  const handleValidateTrial = async (
+    refId: string,
+    versionId: string | null,
+    validated: boolean,
+  ) => {
     setBusyRefId(refId);
     setErrorText(null);
     try {
-      await updateReference(refId, { validated: !currentValidated });
+      await validateReferenceAction(refId, {
+        ...(versionId ? { version_id: versionId } : {}),
+        validated,
+      });
+      setRefRefreshNonces((prev) => ({ ...prev, [refId]: (prev[refId] ?? 0) + 1 }));
     } catch (err) {
-      setErrorText(err instanceof Error ? err.message : "Impossible de valider cette référence.");
+      setErrorText(err instanceof Error ? err.message : "Impossible de valider cet essai.");
     } finally {
+      setBusyRefId(null);
+    }
+  };
+
+  const handleDeleteTrial = async (refId: string, versionId: string) => {
+    setBusyRefId(refId);
+    setDeleting(true);
+    setErrorText(null);
+    try {
+      await deleteReferenceVersionAction(refId, versionId);
+      setRefRefreshNonces((prev) => ({ ...prev, [refId]: (prev[refId] ?? 0) + 1 }));
+    } catch (err) {
+      setErrorText(err instanceof Error ? err.message : "Impossible de supprimer cet essai.");
+    } finally {
+      setDeleting(false);
       setBusyRefId(null);
     }
   };
@@ -343,7 +368,8 @@ export function EpisodeReferencesPanel({
               inspirations={episodeInspirations}
               onGenerateTrial={handleCardGenerateTrial}
               onStepVersion={handleStepVersion}
-              onToggleValidate={handleToggleValidate}
+              onValidateTrial={handleValidateTrial}
+              onDeleteTrial={handleDeleteTrial}
               onRequestDelete={setDeleteTarget}
               onOpenLightbox={setLightboxState}
             />

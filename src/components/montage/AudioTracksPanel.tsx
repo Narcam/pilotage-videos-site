@@ -19,6 +19,7 @@ import type {
   SfxScope,
 } from "../../contracts/companionSchemas";
 import { useKeyedDebounce } from "../../hooks/useDebouncedCallback";
+import { uiVolumeToDb } from "../../hooks/useAudioTrackGain";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import {
   resolveCompanionMediaUrl,
@@ -394,6 +395,7 @@ export function AudioTracksPanel({
                         key={musicSrc}
                         src={musicSrc}
                         label={`${seg.label} — ${activeTake?.title ?? "Prise"}`}
+                        volume={musicVolumesDraft[seg.id] ?? seg.volume}
                       />
                     )}
 
@@ -495,7 +497,10 @@ export function AudioTracksPanel({
                                 `mus-vol-${seg.id}`,
                                 (vol: number) => {
                                   void runBusy(`mus-vol-${seg.id}`, () =>
-                                    updateMusicSegmentAction(seg.id, { volume: vol }),
+                                    updateMusicSegmentAction(seg.id, {
+                                      volume: vol,
+                                      volume_db: uiVolumeToDb(vol),
+                                    }),
                                   );
                                 },
                                 nextVol,
@@ -839,6 +844,7 @@ export function AudioTracksPanel({
                         key={sfxSrc}
                         src={sfxSrc}
                         label={currentVariant?.title ?? sfx.label}
+                        volume={sfxVolumesDraft[sfx.id] ?? sfx.volume}
                       />
                     )}
 
@@ -935,7 +941,10 @@ export function AudioTracksPanel({
                                 `sfx-vol-${sfx.id}`,
                                 (vol: number) => {
                                   void runBusy(`sfx-vol-${sfx.id}`, () =>
-                                    updateEpisodeSfxAction(sfx.id, { volume: vol }),
+                                    updateEpisodeSfxAction(sfx.id, {
+                                      volume: vol,
+                                      volume_db: uiVolumeToDb(vol),
+                                    }),
                                   );
                                 },
                                 nextVol,

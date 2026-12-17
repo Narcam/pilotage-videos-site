@@ -98,6 +98,7 @@ export function ClipVideoPanel({
     isFixture,
     flowInbox,
     episodeReferences,
+    episodeReferenceVariants,
     episodeInspirations,
     jobs,
     refreshFlowInboxAction,
@@ -139,7 +140,6 @@ export function ClipVideoPanel({
   const [remoteFlowCard, setRemoteFlowCard] = useState<FlowCardResponse | null>(null);
   const [motion, setMotion] = useState<KenBurnsMotion>("zoom_in");
   const [copiedPrompt, setCopiedPrompt] = useState(false);
-  const [copiedKeyframe, setCopiedKeyframe] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -153,14 +153,27 @@ export function ClipVideoPanel({
     if (!isFixture || readOnly || plan.niveau_fabrication === "KEN_BURNS_2D") {
       return null;
     }
-    return buildFixtureFlowCard(plan, projectId, episodeId, aspectRatio.replace(/\s*\/\s*/, ":"));
-  }, [aspectRatio, episodeId, isFixture, plan, projectId, readOnly]);
+    return buildFixtureFlowCard(plan, projectId, episodeId, aspectRatio.replace(/\s*\/\s*/, ":"), {
+      episodeReferences,
+      episodeVariants: episodeReferenceVariants,
+      episodeInspirations,
+    });
+  }, [
+    aspectRatio,
+    episodeId,
+    episodeInspirations,
+    episodeReferenceVariants,
+    episodeReferences,
+    isFixture,
+    plan,
+    projectId,
+    readOnly,
+  ]);
 
   const flowCard = isFixture ? fixtureFlowCard : remoteFlowCard;
 
   useEffect(() => {
     setCopiedPrompt(false);
-    setCopiedKeyframe(false);
     setStatusMsg(null);
     setErrorMsg(null);
     if (!plan.has_before_after && compareMode !== "after") {
@@ -201,13 +214,26 @@ export function ClipVideoPanel({
     plan.prompt_video_en,
     plan.flow_extra_reference_ids,
     plan.flow_extra_inspiration_ids,
+    plan.keyframe_validated,
+    plan.validated_keyframe_version_id,
+    plan.active_keyframe_version_id,
+    plan.keyframe_media_url,
+    plan.versions?.keyframe?.sha256,
     readOnly,
   ]);
 
   const rushSlot = plan.versions?.rush;
   const rushTotal = rushSlot?.total_versions ?? (plan.has_flow_rush ? 1 : 0);
   const rushIndex = rushSlot?.active_index ?? 0;
-  const activeRushEntry = rushSlot?.versions[rushIndex] ?? null;
+  const [previewRushIndex, setPreviewRushIndex] = useState(rushIndex);
+
+  useEffect(() => {
+    setPreviewRushIndex(rushIndex);
+  }, [plan.plan_id, rushIndex, rushTotal]);
+
+  const safePreviewRushIndex = rushTotal > 0 ? Math.max(0, Math.min(previewRushIndex, rushTotal - 1)) : 0;
+  const activeRushEntry = rushSlot?.versions[safePreviewRushIndex] ?? rushSlot?.versions[rushIndex] ?? null;
+  const isPreviewRushActive = safePreviewRushIndex === rushIndex;
 
   const lipsyncSlot = plan.versions?.lipsync;
   const lipsyncTotal = lipsyncSlot?.total_versions ?? (plan.has_lipsync ? 1 : 0);
@@ -243,7 +269,10 @@ export function ClipVideoPanel({
 
   const flowRushSrc = canLoadCompanionMedia
     ? resolveCompanionMediaUrl(
-        plan.video_source_url ?? plan.flow_rush_media_url ?? plan.flow_rush_rel_path,
+        (!isPreviewRushActive && activeRushEntry?.media_url) ||
+          plan.video_source_url ||
+          plan.flow_rush_media_url ||
+          plan.flow_rush_rel_path,
         projectId,
         episodeId,
       )
@@ -350,22 +379,6 @@ export function ClipVideoPanel({
       setTimeout(() => setCopiedPrompt(false), 2000);
     } catch {
       setCopiedPrompt(true);
-    }
-  };
-
-  const handleCopyKeyframe = async () => {
-    try {
-      if (!isFixture && keyframeSrc && typeof navigator !== "undefined" && navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
-        const res = await fetch(keyframeSrc);
-        const blob = await res.blob();
-        await navigator.clipboard.write([new ClipboardItem({ [blob.type || "image/png"]: blob })]);
-      } else if (typeof navigator !== "undefined" && navigator.clipboard?.writeText && keyframeSrc) {
-        await navigator.clipboard.writeText(keyframeSrc);
-      }
-      setCopiedKeyframe(true);
-      setTimeout(() => setCopiedKeyframe(false), 2000);
-    } catch {
-      setCopiedKeyframe(true);
     }
   };
 
@@ -588,38 +601,56 @@ export function ClipVideoPanel({
                     type="button"
                     aria-label="Prise vidéo précédente"
                     disabled={rushTotal <= 1 || busyKey !== null}
-                    onClick={() =>
-                      void runAction("step-rush", async () => {
-                        await selectClipRushVersionAction(plan.plan_id, {
-                          active_index: (rushIndex - 1 + rushTotal) % rushTotal,
-                        });
-                        switchCompareToBefore();
-                      })
-                    }
+                    onClick={() => {
+                      setPreviewRushIndex((safePreviewRushIndex - 1 + rushTotal) % rushTotal);
+                      switchCompareToBefore();
+                    }}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
-                    Vidéo {rushIndex + 1} / {rushTotal}
+                    Vidéo {safePreviewRushIndex + 1} / {rushTotal}
                   </span>
                   <button
                     type="button"
                     aria-label="Prise vidéo suivante"
                     disabled={rushTotal <= 1 || busyKey !== null}
-                    onClick={() =>
-                      void runAction("step-rush", async () => {
-                        await selectClipRushVersionAction(plan.plan_id, {
-                          active_index: (rushIndex + 1) % rushTotal,
-                        });
-                        switchCompareToBefore();
-                      })
-                    }
+                    onClick={() => {
+                      setPreviewRushIndex((safePreviewRushIndex + 1) % rushTotal);
+                      switchCompareToBefore();
+                    }}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#F2F2F2] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
                   >
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
+                {isPreviewRushActive ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#34D399]/20 px-2 py-0.5 text-[11px] font-bold text-[#34D399]">
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                    <span>Vidéo active</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busyKey !== null}
+                    onClick={() =>
+                      void runAction(
+                        "select-rush",
+                        async () => {
+                          await selectClipRushVersionAction(plan.plan_id, {
+                            active_index: safePreviewRushIndex,
+                          });
+                          switchCompareToBefore();
+                        },
+                        "Prise vidéo active mise à jour",
+                      )
+                    }
+                    className="inline-flex min-h-[36px] items-center rounded-md bg-[#34D399] px-2.5 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40 md:h-7 md:min-h-0"
+                  >
+                    Utiliser cette vidéo
+                  </button>
+                )}
                 {activeRushEntry?.label && (
                   <span className="text-[11px] font-medium text-[#A3A3AD]">
                     {activeRushEntry.label}
@@ -871,12 +902,11 @@ export function ClipVideoPanel({
             plan={plan}
             flowCard={flowCard}
             episodeReferences={episodeReferences}
+            episodeVariants={episodeReferenceVariants}
             episodeInspirations={episodeInspirations}
             copiedPrompt={copiedPrompt}
-            copiedKeyframe={copiedKeyframe}
             busy={busyKey !== null}
             onCopyPrompt={() => void handleCopyPrompt()}
-            onCopyKeyframe={() => void handleCopyKeyframe()}
             onUpdateExtras={(extraRefs, extraInsps) =>
               runAction("flow-extras", async () => {
                 await updateClipAction(plan.plan_id, {

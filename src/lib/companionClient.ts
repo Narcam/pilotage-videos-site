@@ -12,10 +12,12 @@ import {
   CreateEpisodeReferenceVariantResponseSchema,
   CreateEpisodeResponseSchema,
   CreateSceneResponseSchema,
+  DeleteClipKeyframeVersionResponseSchema,
   DeleteClipRushVersionResponseSchema,
   DeleteDraftUniverseResponseSchema,
   DeleteEpisodeInspirationResponseSchema,
   DeleteEpisodeReferenceResponseSchema,
+  DeleteEpisodeReferenceVersionResponseSchema,
   DiscardClipResponseSchema,
   DraftMoodboardGenerateResponseSchema,
   DraftUniverseSchema,
@@ -72,7 +74,9 @@ import {
   UpdateEpisodeVoiceCastingResponseSchema,
   UpdateMontagePlanResponseSchema,
   UpdateSceneResponseSchema,
+  ValidateClipKeyframeResponseSchema,
   ValidateDraftUniverseResponseSchema,
+  ValidateEpisodeReferenceResponseSchema,
   VoiceTestResponseSchema,
   WaveformResponseSchema,
   type AddSfxToLibraryResponse,
@@ -88,10 +92,12 @@ import {
   type CreateEpisodeReferenceVariantResponse,
   type CreateEpisodeResponse,
   type CreateSceneResponse,
+  type DeleteClipKeyframeVersionResponse,
   type DeleteClipRushVersionResponse,
   type DeleteDraftUniverseResponse,
   type DeleteEpisodeInspirationResponse,
   type DeleteEpisodeReferenceResponse,
+  type DeleteEpisodeReferenceVersionResponse,
   type DiscardClipResponse,
   type DraftMoodboardGenerateResponse,
   type DraftUniverse,
@@ -151,7 +157,9 @@ import {
   type UpdateEpisodeVoiceCastingResponse,
   type UpdateMontagePlanResponse,
   type UpdateSceneResponse,
+  type ValidateClipKeyframeResponse,
   type ValidateDraftUniverseResponse,
+  type ValidateEpisodeReferenceResponse,
   type VoiceTestResponse,
   type WaveformResponse,
 } from "../contracts/companionSchemas";
@@ -268,7 +276,14 @@ export function appendCacheBustParam(url: string, token: string): string {
 }
 
 export function resolveClipKeyframeMediaUrl(
-  plan: Pick<EpisodePlan, "keyframe_media_url" | "keyframe_rel_path" | "versions">,
+  plan: Pick<
+    EpisodePlan,
+    | "keyframe_media_url"
+    | "keyframe_rel_path"
+    | "keyframe_validated"
+    | "validated_keyframe_version_id"
+    | "versions"
+  >,
   projectId: string,
   episodeId: string,
   options?: {
@@ -282,7 +297,17 @@ export function resolveClipKeyframeMediaUrl(
   const canLoadCompanionMedia = options?.canLoadCompanionMedia ?? true;
   const kfSlot = plan.versions?.keyframe;
   const kfIndex = kfSlot?.active_index ?? 0;
-  const activeEntry = kfSlot?.versions?.[kfIndex];
+  const validatedVid =
+    plan.keyframe_validated && plan.validated_keyframe_version_id != null
+      ? String(plan.validated_keyframe_version_id)
+      : null;
+  const validatedEntry =
+    validatedVid && kfSlot?.versions
+      ? kfSlot.versions.find(
+          (v) => v.version_id === validatedVid || `v${v.version}` === validatedVid || String(v.version) === validatedVid,
+        )
+      : undefined;
+  const activeEntry = validatedEntry ?? kfSlot?.versions?.[kfIndex];
 
   const rawSource = isFixture
     ? activeEntry?.media_url ?? plan.keyframe_media_url
@@ -1063,6 +1088,41 @@ export function deleteEpisodeReference(
   );
 }
 
+export function validateEpisodeReference(
+  projectId: string,
+  episodeId: string,
+  refId: string,
+  payload: { version_id?: string | number; version_index?: number; validated: boolean },
+  customFetch?: typeof fetch,
+): Promise<ValidateEpisodeReferenceResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/${encodeURIComponent(refId)}/validate`,
+    ValidateEpisodeReferenceResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteEpisodeReferenceVersion(
+  projectId: string,
+  episodeId: string,
+  refId: string,
+  versionId: string | number,
+  customFetch?: typeof fetch,
+): Promise<DeleteEpisodeReferenceVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/${encodeURIComponent(refId)}/versions/${encodeURIComponent(String(versionId))}`,
+    DeleteEpisodeReferenceVersionResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
+}
+
 export interface GenerateVoiceTestPayload {
   speaker: string;
   voice?: string;
@@ -1328,6 +1388,41 @@ export function selectKeyframeVersion(
   );
 }
 
+export function validateClipKeyframe(
+  projectId: string,
+  episodeId: string,
+  clipCode: string,
+  payload: { version_id?: string | number; version_index?: number; validated: boolean },
+  customFetch?: typeof fetch,
+): Promise<ValidateClipKeyframeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipCode)}/keyframe/validate`,
+    ValidateClipKeyframeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteClipKeyframeVersion(
+  projectId: string,
+  episodeId: string,
+  clipCode: string,
+  versionId: string | number,
+  customFetch?: typeof fetch,
+): Promise<DeleteClipKeyframeVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipCode)}/keyframe/versions/${encodeURIComponent(String(versionId))}`,
+    DeleteClipKeyframeVersionResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
+}
+
 export function regenerateVoice(
   projectId: string,
   episodeId: string,
@@ -1483,6 +1578,7 @@ export interface UpdateEpisodeSfxPayload {
   target_clip_id?: string | null;
   clip_code?: string | null;
   volume?: number;
+  volume_db?: number;
   family?: string;
   filename?: string | null;
   library_rel_path?: string | null;
@@ -1555,6 +1651,7 @@ export interface UpdateMusicSegmentPayload {
   start_scene?: string;
   end_scene?: string;
   volume?: number;
+  volume_db?: number;
   prompt_fr?: string;
   prompt_en?: string;
   active_take_index?: number;

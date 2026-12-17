@@ -25,6 +25,7 @@ import { computeFixtureVoiceFit } from "../../lib/fixtureData";
 import { formatReadableRefLabel, sanitizeMontageUiMessage } from "../histoire/refFormatters";
 import { MediaAudioPreview } from "../MediaPreview";
 import { ClipVideoPanel, type VideoCompareMode } from "./ClipVideoPanel";
+import { FabricationModeControl } from "./FabricationModeControl";
 import { MobileClipNotesPanel } from "./MobileClipNotesPanel";
 import { MontagePlanClipControls } from "./MontagePlanClipControls";
 import { ReadOnlyClipDetails } from "./ReadOnlyClipDetails";
@@ -240,6 +241,8 @@ export function ClipInspectorPanel({
     patchMontagePlanAction,
     generateClipKeyframeUnifiedAction,
     selectClipActiveKeyframeAction,
+    validateClipKeyframeAction,
+    deleteClipKeyframeVersionAction,
     createEpisodeReferenceVariantAction,
     regenerateVoiceAction,
     selectVoiceVersionAction,
@@ -696,6 +699,29 @@ export function ClipInspectorPanel({
                       "Prise active mise à jour",
                     );
                   }}
+                  onValidateKeyframe={async (versionId, validated) => {
+                    await runAction(
+                      "validate-kf",
+                      async () => {
+                        await validateClipKeyframeAction(plan.plan_id, {
+                          version_id: versionId,
+                          validated,
+                        });
+                      },
+                      validated
+                        ? "Image clé validée pour la scène et Flow"
+                        : "Validation de l'image clé retirée",
+                    );
+                  }}
+                  onDeleteKeyframeVersion={async (versionId) => {
+                    await runAction(
+                      "delete-kf",
+                      async () => {
+                        await deleteClipKeyframeVersionAction(plan.plan_id, versionId);
+                      },
+                      "Essai d'image clé supprimé",
+                    );
+                  }}
                   onCreateVariant={async (variantPayload) => {
                     await runAction(
                       "create-variant",
@@ -974,43 +1000,20 @@ export function ClipInspectorPanel({
                   </div>
 
                   {/* Mode de fabrication */}
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-[#A3A3AD]">Mode de fabrication</span>
-                    <div className="grid grid-cols-1 gap-1.5" role="group" aria-label="Mode de fabrication">
-                      {(
-                        [
-                          ["ANIMATION_FLOW", "Animation Google Flow"],
-                          ["LIPSYNC_LOCAL", "Synchronisation labiale PC"],
-                          ["KEN_BURNS_2D", "Image animée 2D"],
-                        ] as const
-                      ).map(([modeKey, modeLabel]) => {
-                        const selected = niveau === modeKey;
-                        return (
-                          <button
-                            key={modeKey}
-                            type="button"
-                            aria-pressed={selected}
-                            onClick={() => {
-                              setNiveau(modeKey);
-                              void runAction("mode", () =>
-                                updateClipAction(plan.plan_id, {
-                                  niveau_fabrication: modeKey,
-                                  duree_cible_sec: modeKey === "KEN_BURNS_2D" ? "auto" : dureeCible,
-                                }),
-                              );
-                            }}
-                            className={`min-h-[44px] rounded-md border px-3 py-1.5 text-left text-xs font-semibold md:min-h-0 ${
-                              selected
-                                ? "border-[#F59E0B] bg-[#F59E0B] font-bold text-[#121212]"
-                                : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2] hover:bg-[#24242A]"
-                            }`}
-                          >
-                            {modeLabel}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <FabricationModeControl
+                    idPrefix={`inspector-${plan.plan_id}`}
+                    value={niveau}
+                    disabled={busyAction !== null}
+                    onChange={(modeKey) => {
+                      setNiveau(modeKey);
+                      void runAction("mode", () =>
+                        updateClipAction(plan.plan_id, {
+                          niveau_fabrication: modeKey,
+                          duree_cible_sec: modeKey === "KEN_BURNS_2D" ? "auto" : dureeCible,
+                        }),
+                      );
+                    }}
+                  />
 
                   {/* Durée cible */}
                   <div className="flex flex-col gap-1">

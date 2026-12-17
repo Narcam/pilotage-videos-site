@@ -36,6 +36,8 @@ interface UnifiedKeyframePanelProps {
   busyAction: string | null;
   onGenerateUnified: (payload: UnifiedKeyframeGeneratePayload) => Promise<UsedKeyframeInput[]>;
   onSelectActiveKeyframe: (versionIndex: number) => Promise<void>;
+  onValidateKeyframe?: (versionId: string, validated: boolean) => Promise<void>;
+  onDeleteKeyframeVersion?: (versionId: string) => Promise<void>;
   onCreateVariant: (payload: CreateEpisodeReferenceVariantPayload) => Promise<void>;
 }
 
@@ -57,6 +59,8 @@ export function UnifiedKeyframePanel({
   busyAction,
   onGenerateUnified,
   onSelectActiveKeyframe,
+  onValidateKeyframe,
+  onDeleteKeyframeVersion,
   onCreateVariant,
 }: UnifiedKeyframePanelProps) {
   const activeIndex = plan.versions?.keyframe?.active_index ?? 0;
@@ -131,6 +135,8 @@ export function UnifiedKeyframePanel({
         usedInputs={usedInputs}
         onStepPreview={setPreviewIndex}
         onSelectActiveKeyframe={onSelectActiveKeyframe}
+        onValidateKeyframe={onValidateKeyframe}
+        onDeleteKeyframeVersion={onDeleteKeyframeVersion}
       />
 
       <KeyframeModeToggle

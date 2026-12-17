@@ -163,7 +163,7 @@ describe("Micro-lot 6b-fix3-spa — EpisodeReferencesPanel", () => {
     expect(card.getByText("Essai 1 / 2")).toBeInTheDocument();
     expect(card.getByText("Validée dans la Bible")).toBeInTheDocument();
     expect(card.queryByRole("button", { name: /Supprimer/i })).not.toBeInTheDocument();
-    expect(card.queryByRole("button", { name: /Valider cette référence/i })).not.toBeInTheDocument();
+    expect(card.queryByRole("button", { name: /Valider cet essai pour la Bible/i })).not.toBeInTheDocument();
 
     // Basculer sur Essai 2/2 (essai épisode)
     fireEvent.click(card.getByRole("button", { name: /Essai suivant pour Marc/i }));
@@ -172,8 +172,8 @@ describe("Micro-lot 6b-fix3-spa — EpisodeReferencesPanel", () => {
     });
 
     expect(card.queryByText("Validée dans la Bible")).not.toBeInTheDocument();
-    expect(card.getByRole("button", { name: /Valider cette référence/i })).toBeInTheDocument();
-    const deleteBtn = card.getByRole("button", { name: /Supprimer Marc/i });
+    expect(card.getByRole("button", { name: /Valider cet essai pour la Bible/i })).toBeInTheDocument();
+    const deleteBtn = card.getByRole("button", { name: /Supprimer la fiche Marc/i });
     expect(deleteBtn).toBeInTheDocument();
 
     // Revenir sur Essai 1/2 : le badge "Validée dans la Bible" réapparaît aussitôt
@@ -190,7 +190,7 @@ describe("Micro-lot 6b-fix3-spa — EpisodeReferencesPanel", () => {
       expect(card.getByText("Essai 2 / 2")).toBeInTheDocument();
     });
 
-    fireEvent.click(card.getByRole("button", { name: /Supprimer Marc/i }));
+    fireEvent.click(card.getByRole("button", { name: /Supprimer la fiche Marc/i }));
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).queryByRole("button", { name: /Supprimer toute la référence/i }),
