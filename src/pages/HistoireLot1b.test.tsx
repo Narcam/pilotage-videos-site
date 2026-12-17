@@ -56,11 +56,14 @@ describe("Lot 1b (v1.2) — Tests négatifs & invariants Histoire", () => {
     expect(within(refsSection).getByLabelText(/^Nom$/i)).toBeDisabled();
     expect(within(refsSection).getByRole("button", { name: /Générer une référence/i })).toBeDisabled();
 
-    // 3. Tests de voix disabled
-    const voiceSection = screen.getByRole("region", { name: /Tests de voix/i });
-    expect(within(voiceSection).getByLabelText(/Personnage \/ Voix/i)).toBeDisabled();
-    expect(within(voiceSection).getByRole("button", { name: /Écoute brouillon instantanée/i })).toBeDisabled();
-    expect(within(voiceSection).getByRole("button", { name: /Générer un essai voix finale/i })).toBeDisabled();
+    // 3. Casting vocal locked
+    const voiceSection = screen.getByRole("region", { name: /Casting vocal/i });
+    expect(
+      within(voiceSection).getByText(/Casting vocal verrouillé tant que la Bible canonique/i),
+    ).toBeInTheDocument();
+    for (const sel of within(voiceSection).queryAllByRole("combobox")) {
+      expect(sel).toBeDisabled();
+    }
 
     // 4. Les 4 documents créatifs restent éditables et enregistrables
     const editor = screen.getByRole("textbox", { name: /Récit & dialogues/i }) as HTMLTextAreaElement;
@@ -221,8 +224,9 @@ describe("Lot 1b (v1.2) — Tests négatifs & invariants Histoire", () => {
     expect(within(veilleurCard!).getByText("À générer")).toBeInTheDocument();
     expect(within(veilleurCard!).getByText("Veilleur du Môle")).toBeInTheDocument();
 
-    const voiceSelect = screen.getByLabelText(/Personnage \/ Voix/i) as HTMLSelectElement;
-    expect(voiceSelect.textContent).toContain("Veilleur Mole (Orus) · Épisode");
+    const castingRegion = screen.getByRole("region", { name: /Casting vocal/i });
+    expect(within(castingRegion).getByText("Veilleur Mole")).toBeInTheDocument();
+    expect(within(castingRegion).getAllByText("Épisode").length).toBeGreaterThan(0);
   });
 
   it("persiste le dernier couple (project_id, episode_id) dans localStorage au F5 et gère le fallback", async () => {

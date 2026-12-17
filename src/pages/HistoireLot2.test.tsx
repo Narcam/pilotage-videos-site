@@ -215,7 +215,7 @@ describe("Sous-lot 3b — Lot 2 (REX-PV-26 & REX-PV-27)", () => {
     expect(within(carnetCard!).getByText("Essai 2 / 2")).toBeInTheDocument();
 
     // Step 1: delete only the active trial
-    fireEvent.click(within(carnetCard!).getByRole("button", { name: /Supprimer Carnet Marine/i }));
+    fireEvent.click(within(carnetCard!).getByRole("button", { name: /Supprimer la fiche Carnet Marine/i }));
     const confirmDialog = await screen.findByRole("dialog");
     expect(within(confirmDialog).getByText(/Corbeille Windows/i)).toBeInTheDocument();
     fireEvent.click(within(confirmDialog).getByRole("button", { name: /Supprimer cet essai/i }));
@@ -225,7 +225,7 @@ describe("Sous-lot 3b — Lot 2 (REX-PV-26 & REX-PV-27)", () => {
     });
 
     // Step 2: delete the whole reference
-    fireEvent.click(within(carnetCard!).getByRole("button", { name: /Supprimer Carnet Marine/i }));
+    fireEvent.click(within(carnetCard!).getByRole("button", { name: /Supprimer la fiche Carnet Marine/i }));
     const confirmAllDialog = await screen.findByRole("dialog");
     fireEvent.click(
       within(confirmAllDialog).getByRole("button", { name: /Déplacer dans la Corbeille/i }),

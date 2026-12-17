@@ -102,9 +102,15 @@ export function MontagePlanClipControls({
 
   return (
     <section aria-label="Plan de montage" className="flex flex-col gap-3 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
-      <div className="flex items-center gap-1.5">
-        <Sliders className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
-        <h3 className="text-xs font-bold text-[#F2F2F2]">Plan de montage</h3>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-1.5">
+          <Sliders className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
+          <h3 className="text-xs font-bold text-[#F2F2F2]">Plan de montage</h3>
+        </div>
+        <p className="text-[11px] leading-snug text-[#949494]">
+          Appliqué automatiquement au rendu final (transitions, pauses et dynamique musicale) — ne
+          modifie pas l&apos;image ni la vidéo du clip.
+        </p>
       </div>
       {scene && (
         <MontagePlanSceneControls

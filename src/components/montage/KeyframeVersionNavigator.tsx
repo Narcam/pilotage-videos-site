@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, ShieldCheck, Trash2 } from "lucide-react";
 import type { EpisodePlan, EpisodeScene, UsedKeyframeInput } from "../../contracts/companionSchemas";
 import {
   resolveClipKeyframeMediaUrl,
@@ -6,6 +6,17 @@ import {
 } from "../../lib/companionClient";
 import { formatReadableRefLabel } from "../histoire/refFormatters";
 import { MediaImagePreview } from "../MediaPreview";
+
+function normalizeVersionToken(raw: string | number | null | undefined): string | null {
+  if (raw == null) {
+    return null;
+  }
+  const str = String(raw).trim();
+  if (!str) {
+    return null;
+  }
+  return /^\d+$/.test(str) ? `v${str}` : str;
+}
 
 interface KeyframeVersionNavigatorProps {
   projectId: string;
@@ -19,6 +30,8 @@ interface KeyframeVersionNavigatorProps {
   usedInputs: UsedKeyframeInput[];
   onStepPreview: (nextIndex: number) => void;
   onSelectActiveKeyframe: (versionIndex: number) => Promise<void>;
+  onValidateKeyframe?: (versionId: string, validated: boolean) => Promise<void>;
+  onDeleteKeyframeVersion?: (versionId: string) => Promise<void>;
 }
 
 export function KeyframeVersionNavigator({
@@ -33,12 +46,27 @@ export function KeyframeVersionNavigator({
   usedInputs,
   onStepPreview,
   onSelectActiveKeyframe,
+  onValidateKeyframe,
+  onDeleteKeyframeVersion,
 }: KeyframeVersionNavigatorProps) {
   const kfSlot = plan.versions?.keyframe;
   const kfTotal = kfSlot?.total_versions ?? (plan.has_keyframe ? 1 : 0);
   const activeIndex = kfSlot?.active_index ?? 0;
   const previewEntry = kfSlot?.versions?.[previewIndex];
   const isCurrentPreviewActive = kfTotal > 0 && previewIndex === activeIndex;
+  const displayedVersionId =
+    normalizeVersionToken(previewEntry?.version_id ?? previewEntry?.version) ??
+    normalizeVersionToken(kfSlot?.active_version) ??
+    "v1";
+  const validatedVersionId = normalizeVersionToken(
+    plan.validated_keyframe_version_id ?? kfSlot?.validated_version_id,
+  );
+  const isPlanValidated = Boolean(plan.keyframe_validated ?? kfSlot?.validated);
+  const isDisplayedValidated = Boolean(
+    isPlanValidated &&
+      displayedVersionId &&
+      (!validatedVersionId || validatedVersionId === displayedVersionId),
+  );
   const previewSrc = isCurrentPreviewActive
     ? resolveClipKeyframeMediaUrl(plan, projectId, episodeId, {
         isFixture,
@@ -92,45 +120,89 @@ export function KeyframeVersionNavigator({
       </div>
 
       {kfTotal > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
-            <button
-              type="button"
-              aria-label="Image clé précédente"
-              disabled={kfTotal <= 1 || busyAction !== null}
-              onClick={() => onStepPreview((previewIndex - 1 + kfTotal) % kfTotal)}
-              className="inline-flex h-7 w-7 items-center justify-center text-[#F2F2F2] disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
-              Image {previewIndex + 1} / {kfTotal}
-            </span>
-            <button
-              type="button"
-              aria-label="Image clé suivante"
-              disabled={kfTotal <= 1 || busyAction !== null}
-              onClick={() => onStepPreview((previewIndex + 1) % kfTotal)}
-              className="inline-flex h-7 w-7 items-center justify-center text-[#F2F2F2] disabled:opacity-40"
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#121212] px-1.5 py-0.5">
+              <button
+                type="button"
+                aria-label="Image clé précédente"
+                disabled={kfTotal <= 1 || busyAction !== null}
+                onClick={() => onStepPreview((previewIndex - 1 + kfTotal) % kfTotal)}
+                className="inline-flex h-7 w-7 items-center justify-center text-[#F2F2F2] disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span className="px-1 text-xs font-bold tabular-nums text-[#F2F2F2]">
+                Image {previewIndex + 1} / {kfTotal}
+              </span>
+              <button
+                type="button"
+                aria-label="Image clé suivante"
+                disabled={kfTotal <= 1 || busyAction !== null}
+                onClick={() => onStepPreview((previewIndex + 1) % kfTotal)}
+                className="inline-flex h-7 w-7 items-center justify-center text-[#F2F2F2] disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {isDisplayedValidated ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#34D399]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#34D399]">
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                  <span>Image validée</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center rounded-full border border-[#7A7A7A] bg-[#24242A] px-2.5 py-0.5 text-[11px] font-semibold text-[#D4D4DC]">
+                  Essai non validé
+                </span>
+              )}
+              {isCurrentPreviewActive ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#38BDF8]/20 px-2 py-0.5 text-[11px] font-bold text-[#38BDF8]">
+                  <span>Prise active</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={() => void onSelectActiveKeyframe(previewIndex)}
+                  className="inline-flex h-7 items-center rounded-md bg-[#34D399] px-2.5 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40"
+                >
+                  Utiliser cette prise
+                </button>
+              )}
+            </div>
           </div>
-          {isCurrentPreviewActive ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#34D399]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#34D399]">
-              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-              <span>Prise active</span>
-            </span>
-          ) : (
-            <button
-              type="button"
-              disabled={busyAction !== null}
-              onClick={() => void onSelectActiveKeyframe(previewIndex)}
-              className="inline-flex h-7 items-center rounded-md bg-[#34D399] px-2.5 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40"
-            >
-              Utiliser cette prise
-            </button>
-          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {onValidateKeyframe && (
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void onValidateKeyframe(displayedVersionId, !isDisplayedValidated)}
+                className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-bold disabled:opacity-40 md:h-8 md:min-h-0 ${
+                  isDisplayedValidated
+                    ? "border border-[#34D399] bg-[#13221D] text-[#34D399]"
+                    : "bg-[#38BDF8] text-[#121212] hover:opacity-90"
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {isDisplayedValidated ? "Retirer la validation" : "Valider cette image"}
+                </span>
+              </button>
+            )}
+            {onDeleteKeyframeVersion && (
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void onDeleteKeyframeVersion(displayedVersionId)}
+                className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-md border border-[#FB7185]/60 bg-[#24171B] px-2.5 text-xs font-semibold text-[#FB7185] hover:bg-[#311B21] disabled:opacity-40 md:h-8 md:min-h-0"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Supprimer cet essai</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 

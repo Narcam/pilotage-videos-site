@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Film, Image as ImageIcon, Volume2 } from "lucide-react";
+import { useAudioTrackGain } from "../hooks/useAudioTrackGain";
 import { useDriveMediaUrl } from "../hooks/useDriveMediaUrl";
 import { COMPANION_BASE_URL } from "../lib/companionClient";
 import { isFixtureModeEnabled } from "../lib/fixtureData";
@@ -156,12 +157,14 @@ export function MediaVideoPreview({
 interface MediaAudioPreviewProps {
   src: string | null;
   label: string;
+  volume?: number;
 }
 
-export function MediaAudioPreview({ src, label }: MediaAudioPreviewProps) {
+export function MediaAudioPreview({ src, label, volume }: MediaAudioPreviewProps) {
   const fixtureMode = isFixtureModeEnabled();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const safeSrc = sanitizeMediaSrc(src, fixtureMode);
+  useAudioTrackGain(audioRef, volume);
 
   useEffect(() => {
     const el = audioRef.current;

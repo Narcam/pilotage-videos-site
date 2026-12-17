@@ -131,7 +131,9 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
     fireEvent.blur(ambientSlider);
 
     // Micro-setting 2: Switch to Image animée 2D -> voice_fit automatic
-    fireEvent.click(screen.getByRole("button", { name: /^Image animée 2D$/i }));
+    fireEvent.change(screen.getByLabelText(/Style d'animation/i), {
+      target: { value: "KEN_BURNS_2D" },
+    });
     await waitFor(() => {
       expect(screen.getByText(/Automatique \(Image animée 2D\)/i)).toBeInTheDocument();
       expect(
@@ -389,9 +391,11 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
     fireEvent.change(within(newClipDialog).getByLabelText(/Description visuelle du clip/i), {
       target: { value: "Gros plan parlant sans rush" },
     });
-    fireEvent.change(within(newClipDialog).getByLabelText(/Mode de fabrication/i), {
-      target: { value: "LIPSYNC_LOCAL" },
-    });
+    fireEvent.click(
+      within(newClipDialog).getByRole("checkbox", {
+        name: /Synchronisation labiale PC/i,
+      }),
+    );
     fireEvent.click(within(newClipDialog).getByRole("button", { name: /Créer ce clip/i }));
 
     await waitFor(() => {
@@ -658,9 +662,11 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     fireEvent.change(within(dialog).getByLabelText(/Description visuelle du clip/i), {
       target: { value: "Plan parlant sans vidéo ni voix" },
     });
-    fireEvent.change(within(dialog).getByLabelText(/Mode de fabrication/i), {
-      target: { value: "LIPSYNC_LOCAL" },
-    });
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", {
+        name: /Synchronisation labiale PC/i,
+      }),
+    );
     fireEvent.click(within(dialog).getByRole("button", { name: /Créer ce clip/i }));
 
     await waitFor(() => {
@@ -1161,9 +1167,11 @@ describe("Atelier Montage J5.5b-fix (?fixture=1)", () => {
     fireEvent.change(within(dialog).getByLabelText(/Description visuelle du clip/i), {
       target: { value: "Nouveau plan parlant test" },
     });
-    fireEvent.change(within(dialog).getByLabelText(/Mode de fabrication/i), {
-      target: { value: "LIPSYNC_LOCAL" },
-    });
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", {
+        name: /Synchronisation labiale PC/i,
+      }),
+    );
     fireEvent.click(within(dialog).getByRole("button", { name: /Créer ce clip/i }));
 
     await waitFor(() => {

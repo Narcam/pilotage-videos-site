@@ -98,7 +98,11 @@ export function KeyframeInputsSelector({
   }));
 
   const otherSceneKeyframes = scenePlans.filter(
-    (p) => !p.is_cut && p.plan_id !== currentPlanId && p.has_keyframe,
+    (p) =>
+      !p.is_cut &&
+      p.plan_id !== currentPlanId &&
+      p.has_keyframe &&
+      p.keyframe_validated === true,
   );
 
   return (
@@ -151,11 +155,15 @@ export function KeyframeInputsSelector({
         onToggle={(id) => onChangeInspirations(toggleId(selectedInspirationIds, id, limitReached))}
       />
 
-      {otherSceneKeyframes.length > 0 && (
-        <fieldset className="flex flex-col gap-1">
-          <legend className="text-[11px] font-semibold text-[#A3A3AD]">
-            Autres images clés validées de la scène
-          </legend>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-[11px] font-semibold text-[#A3A3AD]">
+          Autres images clés validées de la scène
+        </legend>
+        {otherSceneKeyframes.length === 0 ? (
+          <p className="text-[11px] text-[#949494]">
+            Aucune autre image clé validée dans cette scène
+          </p>
+        ) : (
           <div className="flex flex-wrap gap-1.5">
             {otherSceneKeyframes.map((scPlan) => {
               const checked = selectedKeyframeClipIds.includes(scPlan.clip_code);
@@ -184,8 +192,8 @@ export function KeyframeInputsSelector({
               );
             })}
           </div>
-        </fieldset>
-      )}
+        )}
+      </fieldset>
     </div>
   );
 }
