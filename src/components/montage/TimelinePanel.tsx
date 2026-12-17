@@ -577,6 +577,19 @@ export function TimelinePanel({
                             <span>Vidéo à rafraîchir</span>
                           </span>
                         )}
+                        {plan.qc_blocker_reason_fr && (
+                          <span
+                            title={plan.qc_blocker_reason_fr}
+                            className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              isSelected && !isPlayingClip
+                                ? "bg-[#121212] text-[#FB7185]"
+                                : "bg-[#FB7185]/20 text-[#FB7185]"
+                            }`}
+                          >
+                            <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
+                            <span>Durée à corriger</span>
+                          </span>
+                        )}
                         {voiceIssue && (
                           <span
                             className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${

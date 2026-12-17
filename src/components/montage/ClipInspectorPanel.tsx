@@ -518,11 +518,11 @@ export function ClipInspectorPanel({
         <p className="text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
           Inspecteur du clip
         </p>
-        <div className="mt-1 flex min-w-0 max-w-full flex-wrap items-start justify-between gap-x-2 gap-y-1.5">
+        <div className="mt-1 flex min-w-0 max-w-full flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
           <h2 className="min-w-0 break-words text-base font-bold text-[#F2F2F2]">
             Clip {plan.index_1based} ({plan.clip_code})
           </h2>
-          <span className="max-w-full whitespace-normal break-words rounded bg-[#24242A] px-2 py-0.5 text-[11px] font-semibold leading-snug text-[#A3A3AD]">
+          <span className="inline-flex min-w-0 max-w-full shrink whitespace-normal break-words rounded bg-[#24242A] px-2 py-0.5 text-[11px] font-semibold leading-snug text-[#A3A3AD]">
             {fabricationDisplayLabel(niveau)}
           </span>
         </div>

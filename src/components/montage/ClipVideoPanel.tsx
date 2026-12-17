@@ -962,7 +962,10 @@ export function ClipVideoPanel({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         <span className="break-all font-semibold text-[#F2F2F2]">
-                          {formatFlowInboxItemLabel(item.filename, item.suggested_clip_code)}
+                          {formatFlowInboxItemLabel(
+                            item.filename,
+                            item.suggested_clip_code ?? plan.clip_code,
+                          )}
                         </span>
                         {isSuggested && (
                           <span className="rounded-full bg-[#34D399] px-2 py-0.5 text-[10px] font-bold text-[#121212]">
@@ -988,7 +991,10 @@ export function ClipVideoPanel({
                                 });
                                 switchCompareToBefore();
                               },
-                              `Vidéo « ${formatFlowInboxItemLabel(item.filename, item.suggested_clip_code)} » importée`,
+                              `Vidéo « ${formatFlowInboxItemLabel(
+                                item.filename,
+                                item.suggested_clip_code ?? plan.clip_code,
+                              )} » importée`,
                             )
                           }
                           className="inline-flex min-h-[44px] items-center gap-1 rounded bg-[#38BDF8] px-2.5 text-[11px] font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-7 md:min-h-0"
