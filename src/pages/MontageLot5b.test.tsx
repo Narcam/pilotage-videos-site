@@ -7,7 +7,7 @@ import { ReferenceCard } from "../components/histoire/ReferenceCard";
 import { AudioTracksPanel } from "../components/montage/AudioTracksPanel";
 import type { EpisodeDetailResponse, EpisodeReference } from "../contracts/companionSchemas";
 import { StudioProvider } from "../hooks/useStudioStore";
-import { uiVolumeToDb } from "../hooks/useAudioTrackGain";
+import { uiVolumeToDb, uiVolumeToElementVolume } from "../hooks/useAudioTrackGain";
 import * as companionClient from "../lib/companionClient";
 import { createFixtureAudioDataUrl, FIXTURE_EPISODE_DETAILS, EP01_ID } from "../lib/fixtureData";
 
@@ -269,7 +269,7 @@ describe("Lot 5b — Correctifs v1.2.1 (Validation par version, Flow multi-ref, 
     fireEvent.change(musicSlider, { target: { value: "25" } });
     const musicAudio = container.querySelector("audio") as HTMLAudioElement | null;
     expect(musicAudio).not.toBeNull();
-    expect(musicAudio!.volume).toBeCloseTo(0.25, 2);
+    expect(musicAudio!.volume).toBeCloseTo(uiVolumeToElementVolume(25), 2);
 
     // Switch to SFX tab and test SFX slider
     const sfxTab = screen.getByRole("tab", { name: /Bruitages/i });
@@ -279,7 +279,7 @@ describe("Lot 5b — Correctifs v1.2.1 (Validation par version, Flow multi-ref, 
     const sfxSliders = await screen.findAllByLabelText(/Volume bruitage/i);
     fireEvent.change(sfxSliders[0]!, { target: { value: "40" } });
     const sfxAudios = container.querySelectorAll("audio");
-    expect(sfxAudios[0]!.volume).toBeCloseTo(0.4, 2);
+    expect(sfxAudios[0]!.volume).toBeCloseTo(uiVolumeToElementVolume(40), 2);
 
     // Verify debounce sends volume + volume_db to companionClient when called directly
     const musPatchSpy = vi.spyOn(companionClient, "updateMusicSegment").mockResolvedValue({

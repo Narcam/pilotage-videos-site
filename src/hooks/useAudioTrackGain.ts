@@ -22,47 +22,29 @@ export function uiVolumeToLinearGain(volume: number): number {
   return Math.pow(10, db / 20);
 }
 
-interface AudioGainPipeline {
-  ctx: AudioContext;
-  gain: GainNode;
+export function uiVolumeToElementVolume(volume: number): number {
+  const clampedVol = Math.max(
+    0,
+    Math.min(100, Number.isFinite(volume) ? volume : DEFAULT_UI_VOLUME),
+  );
+  if (clampedVol <= 0) {
+    return 0;
+  }
+  return Math.max(0, Math.min(1, Math.pow(clampedVol / 100, 1.6)));
 }
 
-const elementGainNodes = new WeakMap<HTMLAudioElement, AudioGainPipeline>();
-let sharedAudioContext: AudioContext | null = null;
-
-function getAudioContextConstructor(): typeof AudioContext | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  const win = window as Window & {
-    AudioContext?: typeof AudioContext;
-    webkitAudioContext?: typeof AudioContext;
-  };
-  return win.AudioContext ?? win.webkitAudioContext ?? null;
-}
-
-function getOrCreateGainPipeline(audioEl: HTMLAudioElement): AudioGainPipeline | null {
-  const existing = elementGainNodes.get(audioEl);
-  if (existing) {
-    return existing;
-  }
-  const Ctor = getAudioContextConstructor();
-  if (!Ctor) {
-    return null;
+export function applyAudioElementVolume(
+  audioEl: HTMLAudioElement | null,
+  volume?: number,
+): void {
+  if (!audioEl || volume === undefined) {
+    return;
   }
   try {
-    if (!sharedAudioContext) {
-      sharedAudioContext = new Ctor();
-    }
-    const source = sharedAudioContext.createMediaElementSource(audioEl);
-    const gain = sharedAudioContext.createGain();
-    source.connect(gain);
-    gain.connect(sharedAudioContext.destination);
-    const pipeline = { ctx: sharedAudioContext, gain };
-    elementGainNodes.set(audioEl, pipeline);
-    return pipeline;
+    audioEl.muted = false;
+    audioEl.volume = uiVolumeToElementVolume(volume);
   } catch {
-    return null;
+    // Ignore in restricted environments
   }
 }
 
@@ -75,26 +57,13 @@ export function useAudioTrackGain(
     if (!audioEl || volume === undefined) {
       return;
     }
-    const clampedVol = Math.max(0, Math.min(100, Number.isFinite(volume) ? volume : DEFAULT_UI_VOLUME));
-    const linearGain = uiVolumeToLinearGain(clampedVol);
-    const fallbackElementVolume = Math.max(0, Math.min(1, clampedVol / 100));
-
-    const pipeline = getOrCreateGainPipeline(audioEl);
-    if (pipeline) {
-      try {
-        pipeline.gain.gain.value = linearGain;
-        if (pipeline.ctx.state === "suspended" && typeof pipeline.ctx.resume === "function") {
-          void pipeline.ctx.resume().catch(() => {});
-        }
-      } catch {
-        // Fallback below
-      }
-    }
-
-    try {
-      audioEl.volume = fallbackElementVolume;
-    } catch {
-      // Ignore in restricted environments
-    }
+    const syncVolume = () => applyAudioElementVolume(audioEl, volume);
+    syncVolume();
+    audioEl.addEventListener("loadedmetadata", syncVolume);
+    audioEl.addEventListener("play", syncVolume);
+    return () => {
+      audioEl.removeEventListener("loadedmetadata", syncVolume);
+      audioEl.removeEventListener("play", syncVolume);
+    };
   }, [audioRef, volume]);
 }
