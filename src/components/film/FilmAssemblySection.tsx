@@ -9,6 +9,7 @@ import {
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type {
+  EpisodeDetailResponse,
   FilmStateResponse,
   Job,
   RenderFinal409Error,
@@ -21,6 +22,8 @@ import { formatBlockingReasonFr } from "./filmFormatters";
 
 interface FilmAssemblySectionProps {
   filmState: FilmStateResponse | null;
+  episodeDetail?: Pick<EpisodeDetailResponse, "assembly_blockers_fr"> | null;
+  assemblyBlockersFr?: string[];
   jobs: Job[];
   isFixture: boolean;
   localMediaMissing: boolean;
@@ -37,6 +40,8 @@ interface FilmAssemblySectionProps {
 
 export function FilmAssemblySection({
   filmState,
+  episodeDetail = null,
+  assemblyBlockersFr,
   jobs,
   isFixture,
   localMediaMissing,
@@ -85,6 +90,11 @@ export function FilmAssemblySection({
 
   const blockingClips =
     lastRenderBlockedError?.blocking_clips ?? filmState?.blocking_lipsync_clips ?? [];
+  const assemblyBlockers = (
+    assemblyBlockersFr ??
+    episodeDetail?.assembly_blockers_fr ??
+    []
+  ).filter((item) => item.trim().length > 0);
 
   const handleLaunchPreview = async () => {
     setBusyAction("preview");
@@ -138,14 +148,18 @@ export function FilmAssemblySection({
         </div>
         <span
           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-            blockingClips.length === 0
-              ? "bg-[#34D399]/20 text-[#34D399]"
-              : "bg-[#F59E0B]/20 text-[#F59E0B]"
+            assemblyBlockers.length > 0
+              ? "bg-[#FB7185]/20 text-[#FB7185]"
+              : blockingClips.length === 0
+                ? "bg-[#34D399]/20 text-[#34D399]"
+                : "bg-[#F59E0B]/20 text-[#F59E0B]"
           }`}
         >
-          {blockingClips.length === 0
-            ? "Prêt pour le film final"
-            : `${blockingClips.length} plan(s) à synchroniser`}
+          {assemblyBlockers.length > 0
+            ? `Bloqueurs qualité (${assemblyBlockers.length})`
+            : blockingClips.length === 0
+              ? "Prêt pour le film final"
+              : `${blockingClips.length} plan(s) à synchroniser`}
         </span>
       </div>
 
@@ -179,6 +193,24 @@ export function FilmAssemblySection({
         </div>
       )}
 
+      {assemblyBlockers.length > 0 && (
+        <div
+          role="alert"
+          aria-label="Bloqueurs qualité avant assemblage final"
+          className="flex flex-col gap-2 rounded-lg border border-[#FB7185]/70 bg-[#261318] p-3.5 text-xs text-[#F2F2F2]"
+        >
+          <div className="flex items-center gap-2 font-bold text-[#FB7185]">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Bloqueurs qualité avant assemblage final ({assemblyBlockers.length})</span>
+          </div>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-[#F2F2F2]">
+            {assemblyBlockers.map((blocker) => (
+              <li key={blocker}>{blocker}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2.5">
         <button
           type="button"
@@ -192,7 +224,12 @@ export function FilmAssemblySection({
 
         <button
           type="button"
-          disabled={localMediaMissing || busyAction !== null || isJobRunning}
+          disabled={
+            localMediaMissing ||
+            busyAction !== null ||
+            isJobRunning ||
+            assemblyBlockers.length > 0
+          }
           onClick={() => void handleLaunchFinal()}
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg bg-[#F59E0B] px-4 py-2 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-45 md:min-h-[38px] md:min-w-0"
         >

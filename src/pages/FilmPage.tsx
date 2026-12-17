@@ -101,6 +101,8 @@ export function FilmPage() {
               )}
               <FilmAssemblySection
                 filmState={filmState}
+                episodeDetail={episodeDetail}
+                assemblyBlockersFr={episodeDetail.assembly_blockers_fr}
                 jobs={jobs}
                 isFixture={isFixture}
                 localMediaMissing={episodeDetail.local_media_missing}

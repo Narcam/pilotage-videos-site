@@ -50,10 +50,14 @@ const EXPECTED_CONTRACT_KEYS = [
   "clip_video_trim",
   "image_retouch",
   "scene_keyframes_batch",
+  "lot2a_v12",
+  "lot3a_v12",
+  "lot4a_v12",
+  "lot5a_v121",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 33 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 37 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -89,7 +93,10 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsed.episode_imports.preview.dry_run).toBe(true);
     expect(parsed.episode_imports.preview.valid).toBe(true);
     expect(parsed.episode_imports.imported.imported).toBe(true);
-    expect(parsed.episode_imports.imported.copied_draft_files.length).toBeGreaterThan(0);
+    // v1.1 (DEC-10 / REX-PV-37): references_brouillon/ replaced by imported_inspirations
+    expect(parsed.episode_imports.imported.copied_draft_files).toEqual([]);
+    expect(parsed.episode_imports.imported.imported_inspirations?.length ?? 0).toBeGreaterThan(0);
+    expect(parsed.episode_imports.imported.summary.inspirations_count).toBe(1);
     expect(parsed.compile_fr_en.prompt_en.length).toBeGreaterThan(0);
     expect(parsed.compile_fr_en.used_fallback).toBe(true);
     expect(parsed.references.patched.reference.validated).toBe(true);
@@ -210,6 +217,7 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsedLive.lot2a_v12).toBeDefined();
     expect(parsedLive.lot3a_v12).toBeDefined();
     expect(parsedLive.lot4a_v12).toBeDefined();
+    expect(parsedLive.lot5a_v121).toBeDefined();
 
     const parsedFixture = ContractDumpSchema.parse(fixtureDump);
     for (const key of EXPECTED_CONTRACT_KEYS) {

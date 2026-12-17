@@ -57,6 +57,7 @@ export function sanitizeMontageUiMessage(rawMessage: string): string {
 }
 
 const FLOW_PLAN_SEGMENT_RE = /_?SC\d{2,3}_PL\d{2,3}[A-Z]?/gi;
+const FLOW_SCENE_ONLY_RE = /(?:^|[_-])SC\d{2,3}(?=[_.-]|$)/gi;
 
 export function formatFlowSuggestedFilename(
   suggestedFilename: string,
@@ -64,10 +65,11 @@ export function formatFlowSuggestedFilename(
 ): string {
   const cleaned = suggestedFilename
     .replace(FLOW_PLAN_SEGMENT_RE, "")
+    .replace(FLOW_SCENE_ONLY_RE, "")
     .replace(/_{2,}/g, "_")
     .replace(/_\./g, ".")
-    .replace(/^_+/, "");
-  if (cleaned && !/SC\d+_PL\w+/i.test(cleaned)) {
+    .replace(/^[_-]+/, "");
+  if (cleaned && cleaned !== ".mp4" && !/SC\d+_PL\w+/i.test(cleaned)) {
     return cleaned;
   }
   const safeClip = clipCode?.trim() || "clip";
@@ -78,13 +80,17 @@ export function formatFlowInboxItemLabel(
   filename: string,
   suggestedClipCode?: string | null,
 ): string {
-  const hadLeadingPlan = /^SC\d{2,3}_PL\d{2,3}[A-Z]?/i.test(filename.trim());
+  const trimmed = filename.trim();
+  const hadLeadingPlan =
+    /^SC\d{2,3}_PL\d{2,3}[A-Z]?/i.test(trimmed) ||
+    /^SC\d{2,3}(?=[_.-]|$)/i.test(trimmed);
   const cleaned = filename
     .replace(FLOW_PLAN_SEGMENT_RE, "")
+    .replace(FLOW_SCENE_ONLY_RE, "")
     .replace(/_{2,}/g, "_")
     .replace(/_\./g, ".")
-    .replace(/^_+/, "");
-  if (!cleaned) {
+    .replace(/^[_-]+/, "");
+  if (!cleaned || cleaned === ".mp4") {
     const safeClip = suggestedClipCode?.trim() || "clip";
     return `${safeClip}_flow.mp4`;
   }
