@@ -129,6 +129,15 @@ describe("Lot 2b — Tests adversariaux & négatifs (REX-PV-30/37/39/47/48/49/50
     expect(screen.getByText("Image 2 / 2")).toBeInTheDocument();
     expect(screen.getByText("Prise active")).toBeInTheDocument();
 
+    // Retirer la validation initiale pour tester la bascule de prise active sur le moniteur
+    const unvalBtn = screen.queryByRole("button", { name: /Retirer la validation/i });
+    if (unvalBtn) {
+      fireEvent.click(unvalBtn);
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: /Valider cette image/i })).toBeInTheDocument();
+      });
+    }
+
     const cinemaImgsBefore = screen.getAllByAltText(/C001 — Image clé/i) as HTMLImageElement[];
     const srcBefore = cinemaImgsBefore[0]!.getAttribute("src") ?? "";
 

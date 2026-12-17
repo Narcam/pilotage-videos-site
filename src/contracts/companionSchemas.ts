@@ -219,6 +219,8 @@ export const ClipVersionSlotSchema = z.object({
   active_index: z.number().int().nonnegative(),
   total_versions: z.number().int().nonnegative(),
   sha256: z.string().nullable().optional(),
+  validated: z.boolean().optional(),
+  validated_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   versions: z.array(z.lazy(() => VersionedAssetEntrySchema)),
 });
 
@@ -264,6 +266,13 @@ export const AccentMusicalHSchema = z.enum([
   "montee_emotionnelle",
 ]);
 
+export const ValidatedKeyframeClipSchema = z.object({
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  keyframe_media_url: z.string().nullable().optional(),
+  validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+});
+
 export const EpisodeSceneSchema = z.object({
   scene_id: z.string().min(1),
   source_external_id: z.string().nullable().optional(),
@@ -284,6 +293,8 @@ export const EpisodeSceneSchema = z.object({
   active_clip_count: z.number().int().nonnegative().optional(),
   discarded_clip_count: z.number().int().nonnegative().optional(),
   clip_ids: z.array(z.string()).optional(),
+  validated_keyframe_clip_ids: z.array(z.string()).optional(),
+  validated_keyframe_clips: z.array(ValidatedKeyframeClipSchema).optional(),
 });
 
 export const VoiceStatusSchema = z.enum(["generated", "planned", "muted"]);
@@ -320,6 +331,7 @@ export const MusicSegmentSchema = z
     start_scene_id: z.string().min(1),
     end_scene_id: z.string().min(1),
     volume: z.number().min(0).max(100).default(65),
+    volume_db: z.number().nullable().optional(),
     prompt_fr: z.string().nullable().optional(),
     prompt_en: z.string().nullable().optional(),
     target_duration_sec: z.number().nonnegative().nullable().optional(),
@@ -352,6 +364,7 @@ export const EpisodeSfxItemSchema = z.object({
   end_scene_id: z.string().min(1),
   variant_index: z.number().int().nonnegative(),
   volume: z.number().min(0).max(100),
+  volume_db: z.number().nullable().optional(),
   removed: z.boolean(),
   audio_rel_path: z.string().nullable(),
   rel_path: z.string().nullable().optional(),
@@ -447,7 +460,9 @@ export const EpisodePlanSchema = z.object({
   has_keyframe: z.boolean(),
   keyframe_rel_path: z.string().nullable(),
   keyframe_media_url: z.string().nullable(),
-  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  keyframe_validated: z.boolean().optional(),
+  validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
   can_lipsync: z.boolean().optional(),
   lipsync_disabled_reason_fr: z.string().nullable().optional(),
@@ -710,6 +725,7 @@ export const ContractDumpSchema = z.object({
   lot2a_v12: z.lazy(() => Lot2aV12ContractSchema).optional(),
   lot3a_v12: z.lazy(() => Lot3aV12ContractSchema).optional(),
   lot4a_v12: z.lazy(() => Lot4aV12ContractSchema).optional(),
+  lot5a_v121: z.lazy(() => Lot5aV121ContractSchema).optional(),
 });
 
 export const CallCountersSchema = z.object({
@@ -783,7 +799,9 @@ export const VideoSnapshotPlanSchema = z.object({
   keyframe_rel_path: z.string().nullable(),
   keyframe_media_url: z.string().nullable().optional(),
   has_keyframe: z.boolean(),
-  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  keyframe_validated: z.boolean().optional(),
+  validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
   can_lipsync: z.boolean().optional(),
   lipsync_disabled_reason_fr: z.string().nullable().optional(),
@@ -929,6 +947,7 @@ export const VideoSnapshotSchema = z.object({
 
 export const VersionedAssetEntrySchema = z.object({
   version: z.number().int().positive(),
+  version_id: z.string().optional(),
   label: z.string().nullable().optional(),
   filename: z.string().min(1),
   rel_path: z.string().min(1),
@@ -939,6 +958,7 @@ export const VersionedAssetEntrySchema = z.object({
   media_url: z.string().min(1).optional(),
   source: z.enum(["bible", "episode"]).optional(),
   is_bible_canonical: z.boolean().optional(),
+  is_validated: z.boolean().optional(),
 });
 
 export const DraftMoodboardSchema = z.object({
@@ -1160,7 +1180,9 @@ export const EpisodeReferenceSchema = z.object({
   has_bible_canonical: z.boolean().optional(),
   active_is_bible_canonical: z.boolean().optional(),
   validated: z.boolean().default(false),
+  validated_version_id: z.string().nullable().optional(),
   active_version: z.number().int().nonnegative(),
+  active_version_id: z.string().nullable().optional(),
   active_index: z.number().int().nonnegative(),
   total_versions: z.number().int().nonnegative(),
   sha256: z.string().nullable(),
@@ -1225,6 +1247,18 @@ export const DeleteEpisodeReferenceResponseSchema = z.object({
   remaining_variants: z.array(z.string()),
   reference: EpisodeReferenceSchema.nullable().optional(),
 });
+
+export const ValidateEpisodeReferenceResponseSchema = z.object({
+  updated: z.boolean(),
+  validated: z.boolean(),
+  validated_version_id: z.string().nullable().optional(),
+  reference: EpisodeReferenceSchema,
+});
+
+export const DeleteEpisodeReferenceVersionResponseSchema =
+  DeleteEpisodeReferenceResponseSchema.extend({
+    deleted_version_id: z.string().optional(),
+  });
 
 export const ReferencesContractSchema = z.object({
   generated: GenerateEpisodeReferenceResponseSchema,
@@ -1474,7 +1508,11 @@ export const UnifiedKeyframeGenerateResponseSchema = z.object({
   max_inputs: z.number().int().positive().optional(),
   stale_rush: z.boolean(),
   version: z.number().int().positive(),
-  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  created_version_id: z.string().optional(),
+  created_version_media_url: z.string().nullable().optional(),
+  keyframe_validated: z.boolean().optional(),
+  validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
   sha256: z.string().min(1),
   versions: ClipVersionSlotSchema,
@@ -1488,9 +1526,43 @@ export const SelectKeyframeVersionResponseSchema = z.object({
   clip_code: z.string().min(1),
   keyframe_rel_path: z.string().min(1),
   keyframe_media_url: z.string(),
-  active_keyframe_version_id: z.number().int().nonnegative().nullable().optional(),
+  keyframe_validated: z.boolean().optional(),
+  validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
   stale_rush: z.boolean(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const ValidateClipKeyframeResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  keyframe_validated: z.boolean(),
+  validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  keyframe_rel_path: z.string().nullable(),
+  keyframe_media_url: z.string().nullable(),
+  stale_rush: z.boolean(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const DeleteClipKeyframeVersionResponseSchema = z.object({
+  deleted: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  deleted_version: z.number().int().positive(),
+  deleted_version_id: z.string(),
+  deleted_rel_path: z.string(),
+  keyframe_validated: z.boolean(),
+  validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  keyframe_rel_path: z.string().nullable(),
+  keyframe_media_url: z.string().nullable(),
   versions: ClipVersionSlotSchema,
 });
 
@@ -1675,9 +1747,12 @@ export const FlowCardResponseSchema = z.object({
   target_duration_sec: z.number().int().min(3).max(15),
   aspect_ratio: z.string().min(1),
   prompt_en: z.string().min(1),
+  flow_prompt_en: z.string().optional(),
   keyframe_rel_path: z.string().nullable(),
   keyframe_url: z.string().nullable(),
   keyframe_exists: z.boolean(),
+  keyframe_validated: z.boolean().optional(),
+  validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   niveau_fabrication: z.enum(["ANIMATION_FLOW", "LIPSYNC_LOCAL", "KEN_BURNS_2D"]),
   cadrage_lip_sync: z.string().nullable().optional(),
   visage_locuteur_degage: z.boolean().nullable().optional(),
@@ -1687,6 +1762,8 @@ export const FlowCardResponseSchema = z.object({
   entrees_en_cours_de_plan: z.array(PlanEntreeEnCoursSchema).optional().default([]),
   flow_extra_reference_ids: z.array(z.string()).optional().default([]),
   flow_extra_inspiration_ids: z.array(z.string()).optional().default([]),
+  extra_reference_ids: z.array(z.string()).optional(),
+  extra_inspiration_ids: z.array(z.string()).optional(),
   flow_attachments: z.array(FlowAttachmentItemSchema).optional().default([]),
 });
 
@@ -2281,6 +2358,25 @@ export const Lot4aV12ContractSchema = z.object({
   undo: UndoMontagePlanResponseSchema,
 });
 
+export const Lot5aV121ContractSchema = z.object({
+  routes: z.object({
+    validate_reference: z.array(z.string().min(1)),
+    delete_reference_version: z.array(z.string().min(1)),
+    validate_keyframe: z.array(z.string().min(1)),
+    delete_keyframe_version: z.array(z.string().min(1)),
+  }),
+  exposed_fields: z.object({
+    reference: z.array(z.string().min(1)),
+    plan: z.array(z.string().min(1)),
+    scene: z.array(z.string().min(1)),
+    flow_card: z.array(z.string().min(1)),
+    audio_items: z.array(z.string().min(1)),
+  }),
+  reference_validated: ValidateEpisodeReferenceResponseSchema,
+  keyframe_validated: ValidateClipKeyframeResponseSchema,
+  flow_card: FlowCardResponseSchema,
+});
+
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type MirrorSync = z.infer<typeof MirrorSyncSchema>;
 export type PreflightResponse = z.infer<typeof PreflightResponseSchema>;
@@ -2434,3 +2530,9 @@ export type UndoMontagePlanResponse = z.infer<typeof UndoMontagePlanResponseSche
 export type Lot2aV12Contract = z.infer<typeof Lot2aV12ContractSchema>;
 export type Lot3aV12Contract = z.infer<typeof Lot3aV12ContractSchema>;
 export type Lot4aV12Contract = z.infer<typeof Lot4aV12ContractSchema>;
+export type Lot5aV121Contract = z.infer<typeof Lot5aV121ContractSchema>;
+export type ValidatedKeyframeClip = z.infer<typeof ValidatedKeyframeClipSchema>;
+export type ValidateEpisodeReferenceResponse = z.infer<typeof ValidateEpisodeReferenceResponseSchema>;
+export type DeleteEpisodeReferenceVersionResponse = z.infer<typeof DeleteEpisodeReferenceVersionResponseSchema>;
+export type ValidateClipKeyframeResponse = z.infer<typeof ValidateClipKeyframeResponseSchema>;
+export type DeleteClipKeyframeVersionResponse = z.infer<typeof DeleteClipKeyframeVersionResponseSchema>;

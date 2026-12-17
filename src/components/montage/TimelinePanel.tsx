@@ -10,6 +10,7 @@ import {
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { CompanionHttpError } from "../../lib/companionClient";
 import { formatReadableRefLabel } from "../histoire/refFormatters";
+import { FabricationModeControl } from "./FabricationModeControl";
 import { WaveformTrack } from "./WaveformTrack";
 
 interface TimelinePanelProps {
@@ -919,39 +920,26 @@ export function TimelinePanel({
                   className="rounded-md border border-[#7A7A7A] bg-[#121212] px-3 py-2 text-xs text-[#F2F2F2]"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="new-clip-mode" className="text-xs font-semibold">
-                    Mode de fabrication
-                  </label>
-                  <select
-                    id="new-clip-mode"
-                    value={newClipMode}
-                    onChange={(e) =>
-                      setNewClipMode(e.target.value as EpisodePlan["niveau_fabrication"])
-                    }
-                    className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2 py-2 text-xs text-[#F2F2F2] md:min-h-0"
-                  >
-                    <option value="ANIMATION_FLOW">Animation Google Flow</option>
-                    <option value="LIPSYNC_LOCAL">Synchronisation labiale PC</option>
-                    <option value="KEN_BURNS_2D">Image animée 2D</option>
-                  </select>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="new-clip-dur" className="text-xs font-semibold">
-                    Durée cible (s)
-                  </label>
-                  <input
-                    id="new-clip-dur"
-                    type="number"
-                    min={3}
-                    max={15}
-                    step={0.5}
-                    value={newClipDur}
-                    onChange={(e) => setNewClipDur(Number(e.target.value) || 4)}
-                    className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-3 py-2 text-xs text-[#F2F2F2] md:min-h-0"
-                  />
-                </div>
+              <FabricationModeControl
+                idPrefix="new-clip"
+                value={newClipMode}
+                disabled={busyClip}
+                onChange={setNewClipMode}
+              />
+              <div className="flex flex-col gap-1">
+                <label htmlFor="new-clip-dur" className="text-xs font-semibold">
+                  Durée cible (s)
+                </label>
+                <input
+                  id="new-clip-dur"
+                  type="number"
+                  min={3}
+                  max={15}
+                  step={0.5}
+                  value={newClipDur}
+                  onChange={(e) => setNewClipDur(Number(e.target.value) || 4)}
+                  className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-3 py-2 text-xs text-[#F2F2F2] md:min-h-0"
+                />
               </div>
               {clipError && (
                 <p className="text-xs text-[#FB7185]" role="alert">

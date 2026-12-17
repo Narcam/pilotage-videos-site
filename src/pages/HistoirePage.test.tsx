@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
-import { selectDraftSpeechProfile } from "../components/histoire/VoiceTestPanel";
 import { StudioProvider } from "../hooks/useStudioStore";
 
 function renderHistoireFixtureApp(initialRoute = "/histoire") {
@@ -182,11 +181,11 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     expect(within(plageCard!).getByText("Essai 1 / 1")).toBeInTheDocument();
     expect(screen.queryByText("Essai 0 / 0")).not.toBeInTheDocument();
     fireEvent.click(
-      within(plageCard!).getByRole("button", { name: /Valider cette référence/i }),
+      within(plageCard!).getByRole("button", { name: /Valider cet essai pour la Bible/i }),
     );
     await waitFor(() => {
       expect(
-        within(plageCard!).getByRole("button", { name: /Proposée à la Bible en clôture/i }),
+        within(plageCard!).getByRole("button", { name: /Retirer la validation Bible/i }),
       ).toBeInTheDocument();
     });
 
@@ -206,11 +205,11 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     });
 
     const validateButtons = screen.getAllByRole("button", {
-      name: /Valider cette référence/i,
+      name: /Valider cet essai pour la Bible/i,
     });
     fireEvent.click(validateButtons[validateButtons.length - 1]!);
     await waitFor(() => {
-      expect(screen.getAllByText(/Proposée à la Bible en clôture/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Retirer la validation Bible/i).length).toBeGreaterThan(0);
     });
 
     // FR -> EN visual prompt compilation
@@ -222,31 +221,17 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
       expect(screen.getByText(/warm glowing brass lantern/i)).toBeInTheDocument();
     });
 
-    // Voice tests (browser draft + note + Gemini audition)
-    expect(screen.getByRole("button", { name: /Écoute brouillon instantanée/i })).toBeInTheDocument();
+    // Streamlined Casting vocal panel (no robotic speechSynthesis / phrase libre form)
+    const castingSection = screen.getByRole("region", { name: /Casting vocal/i });
     expect(
-      screen.getByText(/utilise la voix synthétique du navigateur pour tester le rythme/i),
+      within(castingSection).getByText(/Les vraies répliques se génèrent et s'écoutent directement dans Montage/i),
     ).toBeInTheDocument();
-    const singleFrVoice = [{ name: "Microsoft Hortense - French (France)", lang: "fr-FR" }];
-    const claireProfile = selectDraftSpeechProfile("REF_PERSO_Claire", "femme", 1, singleFrVoice);
-    const marcProfile = selectDraftSpeechProfile("REF_PERSO_Marc", "homme", 0, singleFrVoice);
-    expect(claireProfile.pitch).not.toBe(marcProfile.pitch);
-
-    const multiFrVoices = [
-      { name: "Microsoft Paul - French (France)", lang: "fr-FR" },
-      { name: "Microsoft Hortense - French (France)", lang: "fr-FR" },
-    ];
     expect(
-      selectDraftSpeechProfile("REF_PERSO_Claire", "femme", 1, multiFrVoices).voice?.name,
-    ).toContain("Hortense");
+      within(castingSection).queryByRole("button", { name: /Écoute brouillon instantanée/i }),
+    ).not.toBeInTheDocument();
     expect(
-      selectDraftSpeechProfile("REF_PERSO_Marc", "homme", 0, multiFrVoices).voice?.name,
-    ).toContain("Paul");
-
-    fireEvent.click(screen.getByRole("button", { name: /Générer un essai voix finale \(Gemini\)/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/Essai voix finale ·/i)).toBeInTheDocument();
-    });
+      within(castingSection).queryByLabelText(/Phrase d'essai en français/i),
+    ).not.toBeInTheDocument();
 
     // SettingsDrawer PC actions: mirror sync, mobile snapshot, archive toggle
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
@@ -397,10 +382,10 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     expect(within(card!).getByText("AUTRE")).toBeInTheDocument();
     expect(within(card!).getByText("Essai 1 / 1")).toBeInTheDocument();
 
-    fireEvent.click(within(card!).getByRole("button", { name: /Valider cette référence/i }));
+    fireEvent.click(within(card!).getByRole("button", { name: /Valider cet essai pour la Bible/i }));
     await waitFor(() => {
       expect(
-        within(card!).getByRole("button", { name: /Proposée à la Bible en clôture/i }),
+        within(card!).getByRole("button", { name: /Retirer la validation Bible/i }),
       ).toBeInTheDocument();
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

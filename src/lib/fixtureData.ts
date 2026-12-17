@@ -831,7 +831,9 @@ function buildFixturePlans(): EpisodePlan[] {
       has_keyframe: !isCut,
       keyframe_rel_path: isCut ? null : keyframeRel,
       keyframe_media_url: kfUrl,
-      active_keyframe_version_id: hasTwoKeyframes ? 2 : !isCut ? 1 : null,
+      keyframe_validated: !isCut,
+      validated_keyframe_version_id: hasTwoKeyframes ? "v2" : !isCut ? "v1" : null,
+      active_keyframe_version_id: hasTwoKeyframes ? "v2" : !isCut ? "v1" : null,
       active_keyframe_index: hasTwoKeyframes ? 1 : 0,
       can_lipsync: canLipsync,
       lipsync_disabled_reason_fr: lipsyncDisabledReason,
@@ -867,9 +869,12 @@ function buildFixturePlans(): EpisodePlan[] {
                 active_index: 1,
                 total_versions: 2,
                 sha256: `fixture-kf-${raw.planId}-v2`,
+                validated: true,
+                validated_version_id: "v2",
                 versions: [
                   {
                     version: 1,
+                    version_id: "v1",
                     label: "Essai 1",
                     filename: `v001_${raw.planId}.png`,
                     rel_path: `_versions/keyframes/${raw.planId}/v001.png`,
@@ -878,9 +883,11 @@ function buildFixturePlans(): EpisodePlan[] {
                     created_at: "2026-11-25T11:50:00+00:00",
                     metadata: { mock_ai: true },
                     media_url: kfUrlAlt ?? kfUrl,
+                    is_validated: false,
                   },
                   {
                     version: 2,
+                    version_id: "v2",
                     label: "Essai 2",
                     filename: `v002_${raw.planId}.png`,
                     rel_path: `_versions/keyframes/${raw.planId}/v002.png`,
@@ -889,6 +896,7 @@ function buildFixturePlans(): EpisodePlan[] {
                     created_at: "2026-11-25T12:00:00+00:00",
                     metadata: { mock_ai: true },
                     media_url: kfUrl,
+                    is_validated: true,
                   },
                 ],
               }
@@ -897,9 +905,12 @@ function buildFixturePlans(): EpisodePlan[] {
                 active_index: 0,
                 total_versions: 1,
                 sha256: `fixture-kf-${raw.planId}`,
+                validated: true,
+                validated_version_id: "v1",
                 versions: [
                   {
                     version: 1,
+                    version_id: "v1",
                     label: "Essai 1",
                     filename: `v001_${raw.planId}.png`,
                     rel_path: `_versions/keyframes/${raw.planId}/v001.png`,
@@ -908,6 +919,7 @@ function buildFixturePlans(): EpisodePlan[] {
                     created_at: "2026-11-25T12:00:00+00:00",
                     metadata: { mock_ai: true },
                     media_url: kfUrl,
+                    is_validated: true,
                   },
                 ],
               }
@@ -2841,6 +2853,11 @@ export function buildFixtureFlowCard(
   projectId: string,
   episodeId: string,
   aspectRatio = "9:16",
+  extras?: {
+    episodeReferences?: EpisodeReference[];
+    episodeVariants?: EpisodeReferenceVariant[];
+    episodeInspirations?: InspirationImageItem[];
+  },
 ): FlowCardResponse {
   const rawDur =
     plan.palier_flow_sec ??
@@ -2852,16 +2869,19 @@ export function buildFixtureFlowCard(
     (plan.prompt_video_en || plan.prompt_image_en || "").trim() ||
     compileFixtureFrToEn(plan.description_fr || plan.description_visuelle, "", "video").prompt_en;
   const cleaned = basePrompt.replace(/\s+/g, " ").trim().replace(/\.$/, "");
-  const promptEn = `${cleaned}. Duration: ${targetDurationSec}s (${targetDurationSec} seconds), aspect ratio ${aspectRatio}. No music, no dialogue, no speech.`;
   const cleanLabel = (raw: string) =>
     raw
       .replace(/^REF_(PERSO|DECOR|AUTRE)_/i, "")
+      .replace(/__/g, " — ")
       .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
       .replace(/_/g, " ")
       .trim();
   const entrees = plan.entrees_en_cours_de_plan ?? [];
   const extraRefs = plan.flow_extra_reference_ids ?? [];
   const extraInsps = plan.flow_extra_inspiration_ids ?? [];
+  const refById = new Map((extras?.episodeReferences ?? []).map((r) => [r.ref_id, r]));
+  const varById = new Map((extras?.episodeVariants ?? []).map((v) => [v.ref_id, v]));
+  const inspById = new Map((extras?.episodeInspirations ?? []).map((i) => [i.id, i]));
   const flowAttachments: FlowAttachmentItem[] = [];
   if (plan.has_keyframe && plan.keyframe_media_url) {
     flowAttachments.push({
@@ -2882,23 +2902,41 @@ export function buildFixtureFlowCard(
     });
   }
   for (const rid of extraRefs) {
+    const matchedRef = refById.get(rid);
+    const matchedVar = varById.get(rid);
     flowAttachments.push({
       index: flowAttachments.length + 1,
-      kind: "reference_supplementaire",
+      kind: matchedVar ? "variante" : "reference_supplementaire",
       id: rid,
-      label: cleanLabel(rid),
-      media_url: null,
+      label:
+        matchedVar?.label ||
+        matchedRef?.nom_lisible ||
+        cleanLabel(rid),
+      media_url: matchedVar?.media_url ?? matchedRef?.media_url ?? null,
     });
   }
   for (const iid of extraInsps) {
+    const matchedInsp = inspById.get(iid);
     flowAttachments.push({
       index: flowAttachments.length + 1,
       kind: "inspiration",
       id: iid,
-      label: iid,
-      media_url: null,
+      label: matchedInsp?.note_fr || matchedInsp?.filename || iid,
+      media_url: matchedInsp?.media_url ?? null,
     });
   }
+  const mappingParts = flowAttachments.map(
+    (att) => `Image ${att.index} = ${att.label}`,
+  );
+  const mappingPrefix =
+    mappingParts.length > 0
+      ? `Reference image mapping (strict order): ${mappingParts.join(", ")}. `
+      : "";
+  const promptEn = `${mappingPrefix}${cleaned}. Duration: ${targetDurationSec}s (${targetDurationSec} seconds), aspect ratio ${aspectRatio}. No music, no dialogue, no speech.`;
+  const kfValidated = plan.keyframe_validated ?? Boolean(plan.has_keyframe);
+  const validatedKfVerId = kfValidated
+    ? (plan.validated_keyframe_version_id ?? plan.versions?.keyframe?.validated_version_id ?? "v1")
+    : null;
   return {
     project_id: projectId,
     episode_id: episodeId,
@@ -2908,9 +2946,12 @@ export function buildFixtureFlowCard(
     target_duration_sec: targetDurationSec,
     aspect_ratio: aspectRatio,
     prompt_en: promptEn,
+    flow_prompt_en: promptEn,
     keyframe_rel_path: plan.keyframe_rel_path,
     keyframe_url: plan.keyframe_media_url ?? null,
     keyframe_exists: plan.has_keyframe,
+    keyframe_validated: kfValidated,
+    validated_keyframe_version_id: validatedKfVerId,
     niveau_fabrication: plan.niveau_fabrication,
     cadrage_lip_sync: plan.cadrage_lip_sync,
     visage_locuteur_degage: plan.visage_locuteur_degage ?? null,
@@ -2920,6 +2961,8 @@ export function buildFixtureFlowCard(
     entrees_en_cours_de_plan: entrees,
     flow_extra_reference_ids: extraRefs,
     flow_extra_inspiration_ids: extraInsps,
+    extra_reference_ids: extraRefs,
+    extra_inspiration_ids: extraInsps,
     flow_attachments: flowAttachments,
   };
 }

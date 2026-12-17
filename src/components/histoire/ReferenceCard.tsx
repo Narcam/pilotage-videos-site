@@ -43,7 +43,8 @@ interface ReferenceCardProps {
     extraReferenceIds?: string[],
   ) => Promise<void>;
   onStepVersion: (refId: string, activeIdx: number, total: number, delta: number) => Promise<void>;
-  onToggleValidate: (refId: string, currentValidated: boolean) => Promise<void>;
+  onValidateTrial: (refId: string, versionId: string | null, validated: boolean) => Promise<void>;
+  onDeleteTrial: (refId: string, versionId: string) => Promise<void>;
   onRequestDelete: (target: DeleteReferenceTarget) => void;
   onOpenLightbox: (state: {
     title: string;
@@ -69,7 +70,8 @@ export function ReferenceCard({
   inspirations,
   onGenerateTrial,
   onStepVersion,
-  onToggleValidate,
+  onValidateTrial,
+  onDeleteTrial,
   onRequestDelete,
   onOpenLightbox,
 }: ReferenceCardProps) {
@@ -113,7 +115,16 @@ export function ReferenceCard({
     ref.has_bible_canonical === true ||
     ref.versions.some((v) => v.is_bible_canonical === true || v.source === "bible") ||
     isCurrentTrialBible;
-  const isValidatedBadge = Boolean(isCurrentTrialBible || ref.validated);
+  const displayedVersionId = activeVer
+    ? (activeVer.version_id ?? `v${activeVer.version}`)
+    : ref.active_version_id ?? (ref.active_version > 0 ? `v${ref.active_version}` : null);
+  const isDisplayedVersionValidated = Boolean(
+    !isToGenerate &&
+      (isCurrentTrialBible ||
+        (ref.validated &&
+          displayedVersionId &&
+          (!ref.validated_version_id || ref.validated_version_id === displayedVersionId))),
+  );
   const displayLabel = formatReadableRefLabel(ref.ref_id, ref.nom_lisible);
 
   const lightboxItems: LightboxImageItem[] =
@@ -156,12 +167,21 @@ export function ReferenceCard({
           <span className="inline-flex shrink-0 items-center rounded-full bg-[#F59E0B] px-2.5 py-0.5 text-[11px] font-bold text-[#121212]">
             À générer
           </span>
-        ) : isValidatedBadge ? (
+        ) : isCurrentTrialBible ? (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#34D399] px-2.5 py-0.5 text-[11px] font-bold text-[#121212]">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{isCurrentTrialBible ? "Validée dans la Bible" : "Validée"}</span>
+            <span>Validée dans la Bible</span>
           </span>
-        ) : null}
+        ) : isDisplayedVersionValidated ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#34D399] px-2.5 py-0.5 text-[11px] font-bold text-[#121212]">
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Validée pour la Bible</span>
+          </span>
+        ) : (
+          <span className="inline-flex shrink-0 items-center rounded-full border border-[#7A7A7A] bg-[#24242A] px-2.5 py-0.5 text-[11px] font-semibold text-[#D4D4DC]">
+            Essai à valider
+          </span>
+        )}
       </div>
 
       {!isToGenerate && (
@@ -294,6 +314,17 @@ export function ReferenceCard({
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
+              {!readOnly && !isCurrentTrialBible && displayedVersionId && (
+                <button
+                  type="button"
+                  disabled={bibleLocked || busy || isDeleting}
+                  onClick={() => void onDeleteTrial(ref.ref_id, displayedVersionId)}
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2 text-[11px] font-semibold text-[#F2F2F2] hover:border-[#FB7185] hover:text-[#FB7185] disabled:opacity-40 md:h-7 md:min-h-0"
+                >
+                  <Trash2 className="h-3 w-3" aria-hidden="true" />
+                  <span>Supprimer cet essai</span>
+                </button>
+              )}
             </div>
             {!readOnly && (
               <button
@@ -322,19 +353,29 @@ export function ReferenceCard({
               <button
                 type="button"
                 disabled={bibleLocked || busy || !hasImage}
-                onClick={() => void onToggleValidate(ref.ref_id, ref.validated)}
+                onClick={() =>
+                  void onValidateTrial(
+                    ref.ref_id,
+                    displayedVersionId,
+                    !isDisplayedVersionValidated,
+                  )
+                }
                 className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md px-3 text-xs font-bold disabled:opacity-50 md:h-8 md:min-h-0 md:min-w-0 ${
-                  ref.validated
+                  isDisplayedVersionValidated
                     ? "border border-[#34D399] bg-[#13221D] text-[#34D399]"
                     : "bg-[#38BDF8] text-[#121212] hover:opacity-90"
                 }`}
               >
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                <span>{ref.validated ? "Proposée à la Bible en clôture" : "Valider cette référence"}</span>
+                <span>
+                  {isDisplayedVersionValidated
+                    ? "Retirer la validation Bible"
+                    : "Valider cet essai pour la Bible"}
+                </span>
               </button>
               <button
                 type="button"
-                aria-label={`Supprimer ${displayLabel}`}
+                aria-label={`Supprimer la fiche ${displayLabel}`}
                 disabled={bibleLocked || busy || isDeleting}
                 onClick={() =>
                   onRequestDelete({
@@ -348,7 +389,7 @@ export function ReferenceCard({
                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md border border-[#FB7185]/60 bg-[#24171B] px-3 text-xs font-semibold text-[#FB7185] hover:bg-[#311B21] disabled:opacity-50 md:h-8 md:min-h-0 md:min-w-0"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Supprimer</span>
+                <span>Supprimer la fiche</span>
               </button>
             </div>
           )}

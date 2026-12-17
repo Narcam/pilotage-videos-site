@@ -558,7 +558,7 @@ export function HistoirePage() {
             <div>
               <p className="text-sm font-bold text-[#F2F2F2]">{episodeDetail.title}</p>
               <p className="text-xs text-[#A3A3AD]">
-                Documents créatifs, références visuelles et tests de voix de cet épisode
+                Documents créatifs, références visuelles et casting vocal de cet épisode
               </p>
             </div>
             <span className="rounded-full bg-[#24242A] px-3 py-1 text-xs font-semibold text-[#38BDF8]">
@@ -599,8 +599,8 @@ export function HistoirePage() {
                 <p className="mt-1 text-[#A3A3AD]">
                   L&apos;édition brouillon des 4 documents créatifs reste ouverte. Officialisez
                   d&apos;abord la Bible dans Antigravity via le bandeau @ag-bible-keeper pour
-                  débloquer le découpage IA, la traduction visuelle, les éléments visuels et les
-                  tests de voix.
+                  débloquer le découpage IA, la traduction visuelle, les éléments visuels et le
+                  casting vocal.
                 </p>
               </div>
             </div>
