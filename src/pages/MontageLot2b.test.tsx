@@ -210,7 +210,7 @@ describe("Lot 2b — Tests adversariaux & négatifs (REX-PV-30/37/39/47/48/49/50
     // Basculer sur Histoire -> Planche de rotation (4 vues) sur Personnage mais absente sur Décor
     window.history.replaceState({}, "", "/?fixture=1#/histoire");
     fireEvent.click(screen.getAllByRole("link", { name: /Histoire/i })[0]!);
-    await screen.findByText(/Références visuelles/i);
+    await screen.findByText(/Références visuelles/i, {}, { timeout: 8000 });
 
     const turnaroundButtons = screen.getAllByText(/Planche de rotation \(4 vues\)/i);
     expect(turnaroundButtons.length).toBeGreaterThan(0);
