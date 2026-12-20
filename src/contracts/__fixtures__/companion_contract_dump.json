@@ -429,6 +429,7 @@
         "active_keyframe_index": 0,
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
+        "use_next_clip_end_frame": false,
         "has_flow_rush": false,
         "flow_rush_rel_path": null,
         "flow_rush_media_url": null,
@@ -576,6 +577,7 @@
         "active_keyframe_index": 0,
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
+        "use_next_clip_end_frame": false,
         "has_flow_rush": true,
         "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001_Claire_observing_…_a1cab115.mp4",
         "flow_rush_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05_VIDEOS_GENEREES/C001_Claire_observing_%E2%80%A6_a1cab115.mp4?v=1796724000",
@@ -712,6 +714,7 @@
         "active_keyframe_index": 0,
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
+        "use_next_clip_end_frame": false,
         "has_flow_rush": false,
         "flow_rush_rel_path": null,
         "flow_rush_media_url": null,
@@ -1558,7 +1561,7 @@
     "generated_at": "2026-12-08T10:00:00+00:00",
     "project_count": 2,
     "episode_count": 2,
-    "sha256": "b96d131d1d3ac5394fbfd40406c888092e22079a0d311b799f0d63821f073524",
+    "sha256": "a1d69b786daedc662be768c3d79b88c878ba6217671fe91635d030c27b07ebc2",
     "snapshot": {
       "schema_version": "1.0",
       "generated_at": "2026-12-08T10:00:00+00:00",
@@ -1869,6 +1872,7 @@
                   "active_keyframe_index": 0,
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
+                  "use_next_clip_end_frame": false,
                   "has_flow_rush": false,
                   "flow_rush_rel_path": null,
                   "flow_rush_media_url": null,
@@ -2323,6 +2327,7 @@
                   "active_keyframe_index": 0,
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
+                  "use_next_clip_end_frame": false,
                   "has_flow_rush": true,
                   "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001_Claire_observing_…_a1cab115.mp4",
                   "flow_rush_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05_VIDEOS_GENEREES/C001_Claire_observing_%E2%80%A6_a1cab115.mp4?v=1796724000",
@@ -2459,6 +2464,7 @@
                   "active_keyframe_index": 0,
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
+                  "use_next_clip_end_frame": false,
                   "has_flow_rush": false,
                   "flow_rush_rel_path": null,
                   "flow_rush_media_url": null,
@@ -2597,6 +2603,7 @@
                   "active_keyframe_index": 0,
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
+                  "use_next_clip_end_frame": false,
                   "has_flow_rush": false,
                   "flow_rush_rel_path": null,
                   "flow_rush_media_url": null,
@@ -3334,6 +3341,7 @@
       "trim_end_sec": null,
       "non_destructive": true,
       "effective_fabrication_mode": "ANIMATION_FLOW",
+      "use_next_clip_end_frame": false,
       "face_side": "left",
       "voice_fit": {
         "voice_duration_sec": 3.2,
@@ -3748,8 +3756,97 @@
     "suggested_filename": "C001A_SC01_PL01A_flow.mp4",
     "target_duration_sec": 6,
     "aspect_ratio": "9:16",
-    "prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Image clé de départ (C001 A)). Format: 9:16 aspect ratio. Gros plan sur la warm glowing brass lantern de cuivre. Cadrage : face camera (locuteur visible, lip-sync) Scene : Scene 1, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw. clear unobstructed chin and neck. Duration: 6s (6 seconds), aspect ratio 9:16. No music, no dialogue, no speech.",
-    "flow_prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Image clé de départ (C001 A)). Format: 9:16 aspect ratio. Gros plan sur la warm glowing brass lantern de cuivre. Cadrage : face camera (locuteur visible, lip-sync) Scene : Scene 1, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw. clear unobstructed chin and neck. Duration: 6s (6 seconds), aspect ratio 9:16. No music, no dialogue, no speech.",
+    "prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Start frame) (Image clé de départ (C001 A)). Static elements (keep unchanged): Consistent scene key light and soft natural shadows, calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw, clear unobstructed chin and neck. Allowed motion: Format: 9:16 aspect ratio. Gros plan sur la warm glowing brass lantern de cuivre. Cadrage : face camera (locuteur visible, lip-sync) Scene : Scene 1, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Stays true until the last frame: mouth stays calmly closed and unobstructed. Reminder: maintain N-1 -> N -> N+1 continuity, keep face steady with sealed lips. Technical lock: Duration 6s (6 seconds), aspect ratio 9:16, single continuous shot, zero internal cuts.",
+    "flow_prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Start frame) (Image clé de départ (C001 A)). Static elements (keep unchanged): Consistent scene key light and soft natural shadows, calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw, clear unobstructed chin and neck. Allowed motion: Format: 9:16 aspect ratio. Gros plan sur la warm glowing brass lantern de cuivre. Cadrage : face camera (locuteur visible, lip-sync) Scene : Scene 1, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Stays true until the last frame: mouth stays calmly closed and unobstructed. Reminder: maintain N-1 -> N -> N+1 continuity, keep face steady with sealed lips. Technical lock: Duration 6s (6 seconds), aspect ratio 9:16, single continuous shot, zero internal cuts.",
+    "flow_mode": "frames_to_video",
+    "use_next_clip_end_frame": false,
+    "end_frame_available": false,
+    "end_frame_active": false,
+    "end_frame_plan_id": "SC02_PL01",
+    "end_frame_clip_code": "C002",
+    "end_frame_url": null,
+    "end_frame_guard_reason_fr": "Le clip suivant n'a pas encore d'image clé : option End frame désactivée.",
+    "continuity_context": {
+      "scope": [
+        "projet",
+        "episode",
+        "scene",
+        "triplet_n_minus_1_n_n_plus_1"
+      ],
+      "projet": {
+        "project_id": "chasse-brume",
+        "display_name": "Le Chasse-Brume",
+        "default_ratio": "9:16",
+        "style_anchor": ""
+      },
+      "episode": {
+        "episode_id": "",
+        "titre": "",
+        "ratio_image": "9:16"
+      },
+      "scene": {
+        "scene_id": "SC01",
+        "decor_id": null,
+        "lighting_contract": "Consistent scene key light and soft natural shadows"
+      },
+      "triplet": {
+        "prev": {
+          "plan_id": "SC01_PL01",
+          "clip_code": "C001",
+          "scene_id": "",
+          "decor_id": null,
+          "raccord_plan_precedent": "coupe_franche",
+          "cadrage_lip_sync": "MUET"
+        },
+        "current": {
+          "plan_id": "SC01_PL01A",
+          "clip_code": "C001A",
+          "scene_id": "SC01",
+          "decor_id": null,
+          "raccord_plan_precedent": "coupe_franche",
+          "cadrage_lip_sync": "FACE_CAM_LIPSYNC"
+        },
+        "next": {
+          "plan_id": "SC02_PL01",
+          "clip_code": "C002",
+          "scene_id": "SC02",
+          "decor_id": null,
+          "raccord_plan_precedent": "coupe_franche",
+          "cadrage_lip_sync": "MUET"
+        }
+      },
+      "present_entity_ids": [],
+      "present_entity_labels": [],
+      "absent_entity_ids": [],
+      "absent_entity_labels": [],
+      "relative_scale_notes": [],
+      "camera_grammar": {
+        "bounded": true,
+        "zero_internal_cuts": true,
+        "allowed_moves": [
+          "locked_off",
+          "slow_push_in",
+          "slow_pull_back",
+          "gentle_pan",
+          "subtle_tilt",
+          "steady_tracking"
+        ],
+        "recommended_move": "slow_push_in"
+      },
+      "emotion_translation": {
+        "emotion_source": "murmuré et tendu",
+        "observable_gestures_en": null
+      },
+      "raccord_priority": "N-1 -> N -> N+1",
+      "requires_persistence": false
+    },
+    "lint_warnings": [
+      {
+        "code": "HOLLOW_ADJECTIVES",
+        "severity": "warning",
+        "message_fr": "Adjectifs creux détectés (cinematic) : remplacez-les par des détails visuels ou gestuels concrets."
+      }
+    ],
     "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01A_keyframe.png",
     "keyframe_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/02_KEYFRAMES/SC01_PL01A_keyframe.png?v=1-250a3635",
     "keyframe_exists": true,
@@ -3897,6 +3994,7 @@
       "active_keyframe_index": 0,
       "flow_extra_reference_ids": [],
       "flow_extra_inspiration_ids": [],
+      "use_next_clip_end_frame": false,
       "has_flow_rush": true,
       "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
       "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
@@ -4199,6 +4297,7 @@
         "active_keyframe_index": 0,
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
+        "use_next_clip_end_frame": false,
         "has_flow_rush": true,
         "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
         "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
@@ -4885,6 +4984,7 @@
       "active_keyframe_index": 0,
       "flow_extra_reference_ids": [],
       "flow_extra_inspiration_ids": [],
+      "use_next_clip_end_frame": false,
       "has_flow_rush": true,
       "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
       "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
@@ -6448,6 +6548,7 @@
           "active_keyframe_index": 0,
           "flow_extra_reference_ids": [],
           "flow_extra_inspiration_ids": [],
+          "use_next_clip_end_frame": false,
           "has_flow_rush": false,
           "flow_rush_rel_path": null,
           "flow_rush_media_url": null,
@@ -6662,6 +6763,7 @@
           "active_keyframe_index": 0,
           "flow_extra_reference_ids": [],
           "flow_extra_inspiration_ids": [],
+          "use_next_clip_end_frame": false,
           "has_flow_rush": false,
           "flow_rush_rel_path": null,
           "flow_rush_media_url": null,
@@ -7293,8 +7395,102 @@
       "suggested_filename": "C001_SC01_PL01_flow.mp4",
       "target_duration_sec": 6,
       "aspect_ratio": "9:16",
-      "prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Image clé de départ (C001)). Graphic charter: Charte visuelle 2D cel shading. Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic. Format: 9:16 aspect ratio. Format: 9:16 aspect ratio. Claire observe le fanal sur le mole. Actions des personnages : Claire leve les yeux vers le fanal. Humeur : Vigilance calme Cadrage : Plan moyen fixe, face camera (locuteur visible, lip-sync) Scene : Le mole Atmosphere de la scene : dense drifting sea mist immobile Lieu / environmental establishing view : REF_DECOR_MoleNoye Conditions de lumiere : cool misty dawn light grise diffuse, contre-jour doux dans la dense drifting sea mist Geometrie figee du lieu : Point de vue de reference : Face a la jetee depuis le quai sud | Reperes gauche : Bittes d'amarrage en granit | Reperes centre : Allee de pierre mouillee | Reperes droite : choppy dark sea sombre et dense drifting sea mist | Profondeur : Perspective fuyante vers le weathered coastal lighthouse | Entrees / sorties : Arrivee depuis le quai sud | Materiaux cles : Granit humide, fer rouille Personnages presents : REF_PERSO_Claire Elements presents : REF_AUTRE_FanalDeCuivre, visual style: Charte visuelle 2D cel shading. | Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw. clear unobstructed chin and neck. Duration: 6s (6 seconds), aspect ratio 9:16. No music, no dialogue, no speech.",
-      "flow_prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Image clé de départ (C001)). Graphic charter: Charte visuelle 2D cel shading. Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic. Format: 9:16 aspect ratio. Format: 9:16 aspect ratio. Claire observe le fanal sur le mole. Actions des personnages : Claire leve les yeux vers le fanal. Humeur : Vigilance calme Cadrage : Plan moyen fixe, face camera (locuteur visible, lip-sync) Scene : Le mole Atmosphere de la scene : dense drifting sea mist immobile Lieu / environmental establishing view : REF_DECOR_MoleNoye Conditions de lumiere : cool misty dawn light grise diffuse, contre-jour doux dans la dense drifting sea mist Geometrie figee du lieu : Point de vue de reference : Face a la jetee depuis le quai sud | Reperes gauche : Bittes d'amarrage en granit | Reperes centre : Allee de pierre mouillee | Reperes droite : choppy dark sea sombre et dense drifting sea mist | Profondeur : Perspective fuyante vers le weathered coastal lighthouse | Entrees / sorties : Arrivee depuis le quai sud | Materiaux cles : Granit humide, fer rouille Personnages presents : REF_PERSO_Claire Elements presents : REF_AUTRE_FanalDeCuivre, visual style: Charte visuelle 2D cel shading. | Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw. clear unobstructed chin and neck. Duration: 6s (6 seconds), aspect ratio 9:16. No music, no dialogue, no speech.",
+      "prompt_en": "Graphic charter: Charte visuelle 2D cel shading. Reference image mapping (strict order): Image 1 = Starting keyframe (Start frame) (Image clé de départ (C001)). Static elements (keep unchanged): preserve exact identity and placement of Claire, Môle noyé, Fanal de cuivre, Consistent scene key light and soft natural shadows, calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw, clear unobstructed chin and neck. Allowed motion: Format: 9:16 aspect ratio. Format: 9:16 aspect ratio. Claire observe le fanal sur le mole. Actions des personnages : Claire leve les yeux vers le fanal. Humeur : Vigilance calme Cadrage : Plan moyen fixe, face camera (locuteur visible, lip-sync) Scene : Le mole Atmosphere de la scene : dense drifting sea mist immobile Lieu / environmental establishing view : REF_DECOR_MoleNoye Conditions de lumiere : cool misty dawn light grise diffuse, contre-jour doux dans la dense drifting sea mist Geometrie figee du lieu : Point de vue de reference : Face a la jetee depuis le quai sud | Reperes gauche : Bittes d'amarrage en granit | Reperes centre : Allee de pierre mouillee | Reperes droite : choppy dark sea sombre et dense drifting sea mist | Profondeur : Perspective fuyante vers le weathered coastal lighthouse | Entrees / sorties : Arrivee depuis le quai sud | Materiaux cles : Granit humide, fer rouille Personnages presents : REF_PERSO_Claire Elements presents : REF_AUTRE_FanalDeCuivre, visual style: Charte visuelle 2D cel shading. | Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Stays true until the last frame: mouth stays calmly closed and unobstructed. Reminder: maintain N-1 -> N -> N+1 continuity, keep face steady with sealed lips. Technical lock: Duration 6s (6 seconds), aspect ratio 9:16, single continuous shot, zero internal cuts.",
+      "flow_prompt_en": "Graphic charter: Charte visuelle 2D cel shading. Reference image mapping (strict order): Image 1 = Starting keyframe (Start frame) (Image clé de départ (C001)). Static elements (keep unchanged): preserve exact identity and placement of Claire, Môle noyé, Fanal de cuivre, Consistent scene key light and soft natural shadows, calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw, clear unobstructed chin and neck. Allowed motion: Format: 9:16 aspect ratio. Format: 9:16 aspect ratio. Claire observe le fanal sur le mole. Actions des personnages : Claire leve les yeux vers le fanal. Humeur : Vigilance calme Cadrage : Plan moyen fixe, face camera (locuteur visible, lip-sync) Scene : Le mole Atmosphere de la scene : dense drifting sea mist immobile Lieu / environmental establishing view : REF_DECOR_MoleNoye Conditions de lumiere : cool misty dawn light grise diffuse, contre-jour doux dans la dense drifting sea mist Geometrie figee du lieu : Point de vue de reference : Face a la jetee depuis le quai sud | Reperes gauche : Bittes d'amarrage en granit | Reperes centre : Allee de pierre mouillee | Reperes droite : choppy dark sea sombre et dense drifting sea mist | Profondeur : Perspective fuyante vers le weathered coastal lighthouse | Entrees / sorties : Arrivee depuis le quai sud | Materiaux cles : Granit humide, fer rouille Personnages presents : REF_PERSO_Claire Elements presents : REF_AUTRE_FanalDeCuivre, visual style: Charte visuelle 2D cel shading. | Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Stays true until the last frame: mouth stays calmly closed and unobstructed. Reminder: maintain N-1 -> N -> N+1 continuity, keep face steady with sealed lips. Technical lock: Duration 6s (6 seconds), aspect ratio 9:16, single continuous shot, zero internal cuts.",
+      "flow_mode": "frames_to_video",
+      "use_next_clip_end_frame": false,
+      "end_frame_available": true,
+      "end_frame_active": false,
+      "end_frame_plan_id": "SC01_PL02",
+      "end_frame_clip_code": "C002",
+      "end_frame_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole/02_KEYFRAMES/SC01_PL02_keyframe.png?v=1-2b68d47c",
+      "end_frame_guard_reason_fr": null,
+      "continuity_context": {
+        "scope": [
+          "projet",
+          "episode",
+          "scene",
+          "triplet_n_minus_1_n_n_plus_1"
+        ],
+        "projet": {
+          "project_id": "chasse-brume",
+          "display_name": "Le Chasse-Brume",
+          "default_ratio": "9:16",
+          "style_anchor": "Charte visuelle 2D cel shading."
+        },
+        "episode": {
+          "episode_id": "",
+          "titre": "",
+          "ratio_image": "9:16"
+        },
+        "scene": {
+          "scene_id": "SC01",
+          "decor_id": "REF_DECOR_MoleNoye",
+          "lighting_contract": "Consistent scene key light and soft natural shadows"
+        },
+        "triplet": {
+          "prev": null,
+          "current": {
+            "plan_id": "SC01_PL01",
+            "clip_code": "C001",
+            "scene_id": "SC01",
+            "decor_id": "REF_DECOR_MoleNoye",
+            "raccord_plan_precedent": "coupe_franche",
+            "cadrage_lip_sync": "FACE_CAM_LIPSYNC"
+          },
+          "next": {
+            "plan_id": "SC01_PL02",
+            "clip_code": "C002",
+            "scene_id": "SC01",
+            "decor_id": "REF_DECOR_MoleNoye",
+            "raccord_plan_precedent": "coupe_franche",
+            "cadrage_lip_sync": "MUET"
+          }
+        },
+        "present_entity_ids": [
+          "REF_PERSO_Claire",
+          "REF_DECOR_MoleNoye",
+          "REF_AUTRE_FanalDeCuivre"
+        ],
+        "present_entity_labels": [
+          "Claire",
+          "Môle noyé",
+          "Fanal de cuivre"
+        ],
+        "absent_entity_ids": [
+          "REF_PERSO_LeVeilleur"
+        ],
+        "absent_entity_labels": [
+          "Le Veilleur"
+        ],
+        "relative_scale_notes": [],
+        "camera_grammar": {
+          "bounded": true,
+          "zero_internal_cuts": true,
+          "allowed_moves": [
+            "locked_off",
+            "slow_push_in",
+            "slow_pull_back",
+            "gentle_pan",
+            "subtle_tilt",
+            "steady_tracking"
+          ],
+          "recommended_move": "slow_push_in"
+        },
+        "emotion_translation": {
+          "emotion_source": "vigilance contenue",
+          "observable_gestures_en": null
+        },
+        "raccord_priority": "N-1 -> N -> N+1",
+        "requires_persistence": false
+      },
+      "lint_warnings": [
+        {
+          "code": "HOLLOW_ADJECTIVES",
+          "severity": "warning",
+          "message_fr": "Adjectifs creux détectés (cinematic) : remplacez-les par des détails visuels ou gestuels concrets."
+        }
+      ],
       "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01_keyframe.png",
       "keyframe_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole/02_KEYFRAMES/SC01_PL01_keyframe.png?v=1-c24faaf0",
       "keyframe_exists": true,
@@ -7525,5 +7721,44 @@
       "cli_flag": "--project-default-fabrication-mode",
       "backward_compatible": true
     }
+  },
+  "lot3a_v13": {
+    "schema_version": "v1.3-lot3a",
+    "lint_codes": [
+      "UNCHECKED_ENTITY",
+      "PREFER_LAST_FRAME_LINK",
+      "SINGLE_KEYFRAME_RECOMMENDED",
+      "HOLLOW_ADJECTIVES",
+      "CAMERA_ACTION_CONFLICT",
+      "ACTION_DENSITY_HIGH"
+    ],
+    "lint_non_blocking": true,
+    "continuity_scope": [
+      "projet",
+      "episode",
+      "scene",
+      "triplet_n_minus_1_n_n_plus_1"
+    ],
+    "flow_modes": [
+      "frames_to_video",
+      "ingredients_to_video"
+    ],
+    "end_frame_supported": true,
+    "end_frame_field": "use_next_clip_end_frame",
+    "eight_view_sheet_requires_real_test": true,
+    "default_turnaround_views": 4,
+    "default_sound_dialogue_block": false,
+    "prompt_sections": [
+      "Static elements (keep unchanged)",
+      "Allowed motion",
+      "Stays true until the last frame",
+      "Reminder"
+    ],
+    "sample_clean_lint_count": 0,
+    "sample_dirty_lint_codes": [
+      "HOLLOW_ADJECTIVES",
+      "CAMERA_ACTION_CONFLICT",
+      "ACTION_DENSITY_HIGH"
+    ]
   }
 }

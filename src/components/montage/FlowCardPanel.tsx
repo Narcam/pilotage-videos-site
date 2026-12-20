@@ -1,4 +1,13 @@
-import { CheckCircle2, ClipboardCopy, Image as ImageIcon, Layers } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ClipboardCopy,
+  Image as ImageIcon,
+  Layers,
+  RotateCcw,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import type {
   EpisodePlan,
@@ -25,8 +34,42 @@ interface FlowCardPanelProps {
   episodeInspirations: InspirationImageItem[];
   copiedPrompt: boolean;
   busy: boolean;
-  onCopyPrompt: () => void;
+  readOnly?: boolean;
+  onCopyPrompt: (textToCopy?: string) => void;
   onUpdateExtras: (extraRefs: string[], extraInsps: string[]) => Promise<void>;
+  onToggleEndFrame?: (enabled: boolean) => Promise<void>;
+}
+
+const RAW_FLOW_CODES_REGEX =
+  /\b(UNCHECKED_ENTITY|PREFER_LAST_FRAME_LINK|SINGLE_KEYFRAME_RECOMMENDED|HOLLOW_ADJECTIVES|CAMERA_ACTION_CONFLICT|ACTION_DENSITY_HIGH|use_next_clip_end_frame)\b/g;
+
+function sanitizeFlowUserMessage(raw: string): string {
+  return raw
+    .replace(RAW_FLOW_CODES_REGEX, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .trim();
+}
+
+function getAttachmentRoleLabel(kind: string): string {
+  switch (kind) {
+    case "keyframe":
+    case "start_frame":
+      return "Image de départ";
+    case "end_frame":
+      return "Image de fin";
+    case "entree_en_cours":
+      return "Entrée en cours de plan";
+    case "variante":
+      return "Variante de personnage";
+    case "reference_supplementaire":
+    case "reference":
+      return "Planche de référence";
+    case "inspiration":
+      return "Inspiration visuelle";
+    default:
+      return "Référence visuelle";
+  }
 }
 
 async function convertBlobToPng(blob: Blob): Promise<Blob> {
@@ -87,8 +130,10 @@ export function FlowCardPanel({
   episodeInspirations,
   copiedPrompt,
   busy,
+  readOnly = false,
   onCopyPrompt,
   onUpdateExtras,
+  onToggleEndFrame,
 }: FlowCardPanelProps) {
   const serverExtraRefs =
     flowCard?.extra_reference_ids ??
@@ -104,6 +149,8 @@ export function FlowCardPanel({
   const [localExtraRefs, setLocalExtraRefs] = useState<string[]>(serverExtraRefs);
   const [localExtraInsps, setLocalExtraInsps] = useState<string[]>(serverExtraInsps);
   const [copiedAttachmentKey, setCopiedAttachmentKey] = useState<string | null>(null);
+  const [promptEditorOpen, setPromptEditorOpen] = useState(false);
+  const [localPromptOverride, setLocalPromptOverride] = useState<string | null>(null);
 
   useEffect(() => {
     setLocalExtraRefs(serverExtraRefs);
@@ -113,10 +160,24 @@ export function FlowCardPanel({
     setLocalExtraInsps(serverExtraInsps);
   }, [plan.plan_id, serverExtraInsps.join("|")]);
 
+  useEffect(() => {
+    setLocalPromptOverride(null);
+    setPromptEditorOpen(false);
+  }, [plan.plan_id]);
+
   const baseRefs = episodeReferences.filter((r) => !r.ref_id.includes("__"));
   const attachments = flowCard?.flow_attachments ?? [];
   const entrees = flowCard?.entrees_en_cours_de_plan ?? plan.entrees_en_cours_de_plan ?? [];
-  const promptText = flowCard?.flow_prompt_en || flowCard?.prompt_en || "";
+  const serverPromptText = flowCard?.flow_prompt_en || flowCard?.prompt_en || "";
+  const effectivePromptText = localPromptOverride ?? serverPromptText;
+  const lintWarnings = flowCard?.lint_warnings ?? [];
+  const recommendedMode = flowCard?.flow_mode ?? "frames_to_video";
+  const isIngredientsMode = recommendedMode === "ingredients_to_video";
+  const endFrameAvailable = Boolean(flowCard?.end_frame_available);
+  const endFrameChecked = Boolean(flowCard?.use_next_clip_end_frame);
+  const endFrameReason = flowCard?.end_frame_guard_reason_fr
+    ? sanitizeFlowUserMessage(flowCard.end_frame_guard_reason_fr)
+    : null;
 
   const handleExtrasChange = async (nextRefs: string[], nextInsps: string[]) => {
     setLocalExtraRefs(nextRefs);
@@ -191,8 +252,62 @@ export function FlowCardPanel({
 
       {flowCard ? (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-2.5 py-1.5 text-[11px]">
+            <span className="font-semibold text-[#F2F2F2]">
+              Mode conseillé :{" "}
+              <span className={isIngredientsMode ? "text-[#38BDF8]" : "text-[#34D399]"}>
+                {isIngredientsMode ? "Ingredients to Video" : "Frames to Video"}
+              </span>
+            </span>
+            <span className="text-[#A3A3AD]">
+              {isIngredientsMode
+                ? "Plusieurs références actives sur ce plan"
+                : "Image clé de départ recommandée"}
+            </span>
+          </div>
+
+          {!readOnly && onToggleEndFrame && (
+            <div className="flex flex-col gap-1 rounded border border-[#2C2C34] bg-[#1B1B20] px-2.5 py-2 text-[11px]">
+              <label className="flex cursor-pointer items-center gap-2 font-semibold text-[#F2F2F2]">
+                <input
+                  type="checkbox"
+                  checked={endFrameChecked}
+                  disabled={busy || !endFrameAvailable}
+                  onChange={(e) => void onToggleEndFrame(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-[#7A7A7A] bg-[#121212] accent-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50"
+                />
+                <span>Utiliser l&apos;image du plan suivant en image de fin</span>
+              </label>
+              {!endFrameAvailable && endFrameReason && (
+                <p className="pl-5 text-[11px] text-[#A3A3AD]">{endFrameReason}</p>
+              )}
+              {endFrameAvailable && endFrameChecked && (
+                <p className="pl-5 text-[11px] text-[#34D399]">
+                  Raccord activé vers le plan suivant ({flowCard.end_frame_clip_code || "plan suivant"}).
+                </p>
+              )}
+            </div>
+          )}
+
+          {lintWarnings.length > 0 && (
+            <div
+              role="status"
+              className="flex flex-col gap-1 rounded border border-[#F59E0B]/50 bg-[#241E12] px-2.5 py-2 text-[11px] text-[#FDE68A]"
+            >
+              <p className="flex items-center gap-1.5 font-bold text-[#F59E0B]">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Points d&apos;attention avant génération (non bloquant)</span>
+              </p>
+              <ul className="flex flex-col gap-1 pl-5 list-disc">
+                {lintWarnings.map((warn, idx) => (
+                  <li key={`${idx}-${warn.code}`}>{sanitizeFlowUserMessage(warn.message_fr)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <p className="rounded border border-[#2C2C34] bg-[#0B0B0D] p-2 text-[11px] leading-relaxed text-[#F2F2F2]">
-            {promptText}
+            {effectivePromptText}
           </p>
           <p className="break-all text-[11px] text-[#A3A3AD]">
             Nom de fichier conseillé :{" "}
@@ -214,6 +329,7 @@ export function FlowCardPanel({
                     ? resolveCompanionMediaUrl(att.media_url, projectId, episodeId)
                     : null;
                   const cleanAttLabel = formatReadableRefLabel(att.id || att.label, att.label);
+                  const roleLabel = getAttachmentRoleLabel(att.kind);
                   const isCopied = copiedAttachmentKey === key;
                   return (
                     <li
@@ -230,6 +346,9 @@ export function FlowCardPanel({
                         )}
                         <div className="min-w-0">
                           <span className="font-bold text-[#38BDF8]">Image {att.index}</span>{" "}
+                          <span className="rounded bg-[#24242A] px-1.5 py-0.5 text-[10px] font-semibold text-[#F2F2F2]">
+                            {roleLabel}
+                          </span>{" "}
                           <span className="text-[#F2F2F2]">— {cleanAttLabel}</span>
                         </div>
                       </div>
@@ -253,20 +372,64 @@ export function FlowCardPanel({
             </div>
           )}
 
-          <FlowExtraAttachmentsPicker
-            baseRefs={baseRefs}
-            episodeVariants={episodeVariants}
-            episodeInspirations={episodeInspirations}
-            extraRefs={localExtraRefs}
-            extraInsps={localExtraInsps}
-            busy={busy}
-            onUpdateExtras={handleExtrasChange}
-          />
+          {!readOnly && (
+            <FlowExtraAttachmentsPicker
+              baseRefs={baseRefs}
+              episodeVariants={episodeVariants}
+              episodeInspirations={episodeInspirations}
+              extraRefs={localExtraRefs}
+              extraInsps={localExtraInsps}
+              busy={busy}
+              onUpdateExtras={handleExtrasChange}
+            />
+          )}
+
+          {!readOnly && (
+            <div className="rounded border border-[#2C2C34] bg-[#1B1B20]">
+              <button
+                type="button"
+                aria-expanded={promptEditorOpen}
+                onClick={() => setPromptEditorOpen((prev) => !prev)}
+                className="flex min-h-[34px] w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[11px] font-semibold text-[#F2F2F2] hover:bg-[#24242A]"
+              >
+                <span>Aperçu et ajustement du texte Flow</span>
+                {promptEditorOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5 text-[#A3A3AD]" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 text-[#A3A3AD]" aria-hidden="true" />
+                )}
+              </button>
+              {promptEditorOpen && (
+                <div className="flex flex-col gap-2 border-t border-[#2C2C34] p-2.5">
+                  <label htmlFor={`flow-prompt-edit-${plan.plan_id}`} className="sr-only">
+                    Ajuster localement le texte Flow avant copie
+                  </label>
+                  <textarea
+                    id={`flow-prompt-edit-${plan.plan_id}`}
+                    rows={4}
+                    value={effectivePromptText}
+                    onChange={(e) => setLocalPromptOverride(e.target.value)}
+                    className="w-full rounded border border-[#7A7A7A] bg-[#0B0B0D] p-2 text-[11px] leading-relaxed text-[#F2F2F2] focus:border-[#F59E0B] focus:outline-none"
+                  />
+                  {localPromptOverride !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setLocalPromptOverride(null)}
+                      className="inline-flex h-7 w-fit items-center gap-1 rounded border border-[#7A7A7A] bg-[#121212] px-2 text-[11px] font-semibold text-[#F2F2F2] hover:bg-[#24242A]"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <span>Réinitialiser le texte</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={onCopyPrompt}
+              onClick={() => onCopyPrompt(effectivePromptText)}
               className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#F59E0B] px-3 text-xs font-bold text-[#121212] hover:opacity-90"
             >
               <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />

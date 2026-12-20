@@ -31,6 +31,7 @@ import {
 import { JobProgressCard } from "../JobProgressCard";
 import { MediaImagePreview, MediaVideoPreview } from "../MediaPreview";
 import { FlowCardPanel } from "./FlowCardPanel";
+import { FlowGuideAccordion } from "./FlowGuideAccordion";
 
 export type VideoCompareMode = "after" | "before" | "split";
 
@@ -97,6 +98,7 @@ export function ClipVideoPanel({
 }: ClipVideoPanelProps) {
   const {
     isFixture,
+    episodeDetail,
     flowInbox,
     episodeReferences,
     episodeReferenceVariants,
@@ -161,9 +163,11 @@ export function ClipVideoPanel({
       episodeReferences,
       episodeVariants: episodeReferenceVariants,
       episodeInspirations,
+      allPlans: episodeDetail?.plans,
     });
   }, [
     aspectRatio,
+    episodeDetail?.plans,
     episodeId,
     episodeInspirations,
     episodeReferenceVariants,
@@ -219,6 +223,7 @@ export function ClipVideoPanel({
     plan.prompt_video_en,
     plan.flow_extra_reference_ids,
     plan.flow_extra_inspiration_ids,
+    plan.use_next_clip_end_frame,
     plan.keyframe_validated,
     plan.validated_keyframe_version_id,
     plan.active_keyframe_version_id,
@@ -372,13 +377,14 @@ export function ClipVideoPanel({
     }
   };
 
-  const handleCopyPrompt = async () => {
-    if (!flowCard?.prompt_en) {
+  const handleCopyPrompt = async (customText?: string) => {
+    const textToCopy = customText ?? flowCard?.flow_prompt_en ?? flowCard?.prompt_en;
+    if (!textToCopy) {
       return;
     }
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(flowCard.prompt_en);
+        await navigator.clipboard.writeText(textToCopy);
       }
       setCopiedPrompt(true);
       setTimeout(() => setCopiedPrompt(false), 2000);
@@ -867,7 +873,8 @@ export function ClipVideoPanel({
             episodeInspirations={episodeInspirations}
             copiedPrompt={copiedPrompt}
             busy={busyKey !== null}
-            onCopyPrompt={() => void handleCopyPrompt()}
+            readOnly={readOnly}
+            onCopyPrompt={(textToCopy) => void handleCopyPrompt(textToCopy)}
             onUpdateExtras={(extraRefs, extraInsps) =>
               runAction("flow-extras", async () => {
                 await updateClipAction(plan.plan_id, {
@@ -880,7 +887,20 @@ export function ClipVideoPanel({
                 }
               })
             }
+            onToggleEndFrame={(enabled) =>
+              runAction("flow-end-frame", async () => {
+                await updateClipAction(plan.plan_id, {
+                  use_next_clip_end_frame: enabled,
+                });
+                if (!isFixture) {
+                  const updatedCard = await loadClipFlowCardAction(plan.plan_id);
+                  setRemoteFlowCard(updatedCard);
+                }
+              })
+            }
           />
+
+          <FlowGuideAccordion />
 
           {/* Boîte de réception Google Flow (Téléchargements) */}
           <div className="flex flex-col gap-2 rounded-md border border-[#2C2C34] bg-[#121212] p-2.5">

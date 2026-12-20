@@ -1252,6 +1252,7 @@ export interface UpdateClipPayload {
   decor_id?: string | null;
   flow_extra_reference_ids?: string[];
   flow_extra_inspiration_ids?: string[];
+  use_next_clip_end_frame?: boolean;
   dialogue?: string;
   emotion_vocale?: string | null;
   voix_off?: string | null;
@@ -1288,7 +1289,7 @@ export function normalizeClipUpdateHttpError(err: unknown): Error {
     );
   }
   const sanitized = cleanMsg
-    .replace(/\b(audio_natif_volume|trim_start_sec|trim_end_sec)\b/gi, "")
+    .replace(/\b(audio_natif_volume|trim_start_sec|trim_end_sec|use_next_clip_end_frame)\b/gi, "")
     .replace(/\s+/g, " ")
     .trim();
   return new CompanionHttpError(

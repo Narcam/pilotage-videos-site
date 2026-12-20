@@ -401,6 +401,44 @@ export const FlowAttachmentItemSchema = z.object({
   media_url: z.string().nullable().optional(),
 });
 
+export const FlowModeSchema = z.enum(["frames_to_video", "ingredients_to_video"]);
+
+export const FlowPromptLintCodeSchema = z.enum([
+  "UNCHECKED_ENTITY",
+  "PREFER_LAST_FRAME_LINK",
+  "SINGLE_KEYFRAME_RECOMMENDED",
+  "HOLLOW_ADJECTIVES",
+  "CAMERA_ACTION_CONFLICT",
+  "ACTION_DENSITY_HIGH",
+]);
+
+export const FlowPromptLintWarningSchema = z.object({
+  code: FlowPromptLintCodeSchema,
+  severity: z.enum(["warning", "info"]).default("warning"),
+  message_fr: z.string().min(1),
+});
+
+export const ContinuityScopeItemSchema = z.enum([
+  "projet",
+  "episode",
+  "scene",
+  "triplet_n_minus_1_n_n_plus_1",
+]);
+
+export const FlowContinuityContextSchema = z
+  .object({
+    scope: z.array(ContinuityScopeItemSchema).default([]),
+    projet: z.record(z.string(), z.unknown()).optional(),
+    episode: z.record(z.string(), z.unknown()).optional(),
+    scene: z.record(z.string(), z.unknown()).optional(),
+    triplet: z.record(z.string(), z.unknown()).optional(),
+    camera_grammar: z.record(z.string(), z.unknown()).optional(),
+    emotion_translation: z.record(z.string(), z.unknown()).optional(),
+    raccord_priority: z.string().optional(),
+    requires_persistence: z.boolean().optional(),
+  })
+  .loose();
+
 export const UsedKeyframeInputSchema = z.object({
   index: z.number().int().positive().optional(),
   kind: z.string().min(1),
@@ -454,6 +492,7 @@ export const EpisodePlanSchema = z.object({
   elements_presents: z.array(z.string()).optional(),
   flow_extra_reference_ids: z.array(z.string()).optional().default([]),
   flow_extra_inspiration_ids: z.array(z.string()).optional().default([]),
+  use_next_clip_end_frame: z.boolean().optional(),
   dialogue: z.string().default(""),
   emotion_vocale: z.string().nullable().optional(),
   voix_off: z.string().nullable(),
@@ -744,6 +783,7 @@ export const ContractDumpSchema = z.object({
   lot5a_v121: z.lazy(() => Lot5aV121ContractSchema).optional(),
   lot1a_v13: z.lazy(() => Lot1aV13ContractSchema).optional(),
   lot2a_v13: z.lazy(() => Lot2aV13ContractSchema).optional(),
+  lot3a_v13: z.lazy(() => Lot3aV13ContractSchema).optional(),
 });
 
 export const CallCountersSchema = z.object({
@@ -1770,6 +1810,16 @@ export const FlowCardResponseSchema = z.object({
   aspect_ratio: z.string().min(1),
   prompt_en: z.string().min(1),
   flow_prompt_en: z.string().optional(),
+  flow_mode: FlowModeSchema.optional().default("frames_to_video"),
+  use_next_clip_end_frame: z.boolean().optional().default(false),
+  end_frame_available: z.boolean().optional().default(false),
+  end_frame_active: z.boolean().optional().default(false),
+  end_frame_plan_id: z.string().nullable().optional(),
+  end_frame_clip_code: z.string().nullable().optional(),
+  end_frame_url: z.string().nullable().optional(),
+  end_frame_guard_reason_fr: z.string().nullable().optional(),
+  continuity_context: FlowContinuityContextSchema.optional(),
+  lint_warnings: z.array(FlowPromptLintWarningSchema).optional().default([]),
   keyframe_rel_path: z.string().nullable(),
   keyframe_url: z.string().nullable(),
   keyframe_exists: z.boolean(),
@@ -2558,6 +2608,35 @@ export const Lot2aV13ContractSchema = z.object({
     backward_compatible: z.literal(true),
   }),
 });
+
+export const Lot3aV13ContractSchema = z.object({
+  schema_version: z.literal("v1.3-lot3a"),
+  lint_codes: z.array(FlowPromptLintCodeSchema).min(6),
+  lint_non_blocking: z.literal(true),
+  continuity_scope: z.tuple([
+    z.literal("projet"),
+    z.literal("episode"),
+    z.literal("scene"),
+    z.literal("triplet_n_minus_1_n_n_plus_1"),
+  ]),
+  flow_modes: z.tuple([
+    z.literal("frames_to_video"),
+    z.literal("ingredients_to_video"),
+  ]),
+  end_frame_supported: z.literal(true),
+  end_frame_field: z.literal("use_next_clip_end_frame"),
+  eight_view_sheet_requires_real_test: z.literal(true),
+  default_turnaround_views: z.literal(4),
+  default_sound_dialogue_block: z.literal(false),
+  prompt_sections: z.array(z.string().min(1)).min(4),
+  sample_clean_lint_count: z.literal(0),
+  sample_dirty_lint_codes: z.array(FlowPromptLintCodeSchema).min(1),
+});
+
+export type FlowMode = z.infer<typeof FlowModeSchema>;
+export type FlowPromptLintCode = z.infer<typeof FlowPromptLintCodeSchema>;
+export type FlowPromptLintWarning = z.infer<typeof FlowPromptLintWarningSchema>;
+export type Lot3aV13Contract = z.infer<typeof Lot3aV13ContractSchema>;
 
 export type SfxCategory = z.infer<typeof SfxCategorySchema>;
 export type DefaultFabricationMode = z.infer<typeof DefaultFabricationModeSchema>;

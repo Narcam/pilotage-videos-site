@@ -4054,6 +4054,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               payload.flow_extra_inspiration_ids !== undefined
                 ? payload.flow_extra_inspiration_ids
                 : (p.flow_extra_inspiration_ids ?? []),
+            use_next_clip_end_frame:
+              payload.use_next_clip_end_frame !== undefined
+                ? payload.use_next_clip_end_frame
+                : (p.use_next_clip_end_frame ?? false),
             dialogue: nextDialogue,
             emotion_vocale: nextEmo,
             dialogues: nextDialogues,
@@ -5818,7 +5822,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         if (!current || !plan) {
           return null;
         }
-        return buildFixtureFlowCard(plan, selectedProjectId, selectedEpisodeId, current.ratio_image);
+        return buildFixtureFlowCard(plan, selectedProjectId, selectedEpisodeId, current.ratio_image, {
+          allPlans: current.plans,
+        });
       }
       if (connectionState !== "connected_pc") {
         return null;

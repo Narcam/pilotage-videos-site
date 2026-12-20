@@ -16,6 +16,7 @@ import type {
   FlowAttachmentItem,
   FlowCardResponse,
   FlowInboxResponse,
+  FlowPromptLintWarning,
   InspirationImageItem,
   JobsListResponse,
   MusicSegment,
@@ -2857,6 +2858,7 @@ export function buildFixtureFlowCard(
     episodeReferences?: EpisodeReference[];
     episodeVariants?: EpisodeReferenceVariant[];
     episodeInspirations?: InspirationImageItem[];
+    allPlans?: EpisodePlan[];
   },
 ): FlowCardResponse {
   const rawDur =
@@ -2879,6 +2881,24 @@ export function buildFixtureFlowCard(
   const entrees = plan.entrees_en_cours_de_plan ?? [];
   const extraRefs = plan.flow_extra_reference_ids ?? [];
   const extraInsps = plan.flow_extra_inspiration_ids ?? [];
+  const activePlans = (extras?.allPlans ?? []).filter((p) => !p.is_cut);
+  const currentIdx = activePlans.findIndex((p) => p.plan_id === plan.plan_id);
+  const nextPlan = currentIdx >= 0 && currentIdx + 1 < activePlans.length
+    ? activePlans[currentIdx + 1]
+    : null;
+  const nextHasValidatedKeyframe = Boolean(
+    nextPlan &&
+      nextPlan.has_keyframe &&
+      nextPlan.keyframe_media_url &&
+      nextPlan.keyframe_validated !== false,
+  );
+  const endFrameAvailable = Boolean(nextPlan && nextHasValidatedKeyframe);
+  const endFrameActive = Boolean(plan.use_next_clip_end_frame && endFrameAvailable);
+  const endFrameGuardReasonFr = !nextPlan
+    ? "Dernier clip de l'épisode : aucun clip suivant pour l'image de fin."
+    : !nextHasValidatedKeyframe
+      ? "Le clip suivant n'a pas encore d'image clé validée : option image de fin désactivée."
+      : null;
   const refById = new Map((extras?.episodeReferences ?? []).map((r) => [r.ref_id, r]));
   const varById = new Map((extras?.episodeVariants ?? []).map((v) => [v.ref_id, v]));
   const inspById = new Map((extras?.episodeInspirations ?? []).map((i) => [i.id, i]));
@@ -2890,6 +2910,15 @@ export function buildFixtureFlowCard(
       id: plan.clip_code,
       label: `Image clé de départ (${plan.clip_code})`,
       media_url: plan.keyframe_media_url,
+    });
+  }
+  if (endFrameActive && nextPlan) {
+    flowAttachments.push({
+      index: flowAttachments.length + 1,
+      kind: "end_frame",
+      id: nextPlan.plan_id,
+      label: `Image clé du clip suivant (${nextPlan.clip_code})`,
+      media_url: nextPlan.keyframe_media_url,
     });
   }
   for (const ent of entrees) {
@@ -2933,6 +2962,20 @@ export function buildFixtureFlowCard(
       ? `Reference image mapping (strict order): ${mappingParts.join(", ")}. `
       : "";
   const promptEn = `${mappingPrefix}${cleaned}. Duration: ${targetDurationSec}s (${targetDurationSec} seconds), aspect ratio ${aspectRatio}. No music, no dialogue, no speech.`;
+  const needsMultiRef = entrees.length > 0 || extraRefs.length > 0 || extraInsps.length > 0;
+  const flowMode: FlowCardResponse["flow_mode"] = needsMultiRef
+    ? "ingredients_to_video"
+    : "frames_to_video";
+  const lintWarnings: FlowPromptLintWarning[] = [];
+  const hollowMatch = basePrompt.match(/\b(cinematic|epic|stunning|amazing|gorgeous|hyper-realistic|photorealistic|masterpiece)\b/gi);
+  if (hollowMatch && hollowMatch.length > 0) {
+    const uniqueHollow = Array.from(new Set(hollowMatch.map((w) => w.toLowerCase())));
+    lintWarnings.push({
+      code: "HOLLOW_ADJECTIVES",
+      severity: "warning",
+      message_fr: `Adjectifs trop vagues détectés (${uniqueHollow.join(", ")}) : privilégiez des détails visuels ou gestuels concrets.`,
+    });
+  }
   const kfValidated = plan.keyframe_validated ?? Boolean(plan.has_keyframe);
   const validatedKfVerId = kfValidated
     ? (plan.validated_keyframe_version_id ?? plan.versions?.keyframe?.validated_version_id ?? "v1")
@@ -2947,6 +2990,15 @@ export function buildFixtureFlowCard(
     aspect_ratio: aspectRatio,
     prompt_en: promptEn,
     flow_prompt_en: promptEn,
+    flow_mode: flowMode,
+    use_next_clip_end_frame: Boolean(plan.use_next_clip_end_frame),
+    end_frame_available: endFrameAvailable,
+    end_frame_active: endFrameActive,
+    end_frame_plan_id: nextPlan?.plan_id ?? null,
+    end_frame_clip_code: nextPlan?.clip_code ?? null,
+    end_frame_url: endFrameAvailable && nextPlan ? nextPlan.keyframe_media_url : null,
+    end_frame_guard_reason_fr: endFrameGuardReasonFr,
+    lint_warnings: lintWarnings,
     keyframe_rel_path: plan.keyframe_rel_path,
     keyframe_url: plan.keyframe_media_url ?? null,
     keyframe_exists: plan.has_keyframe,
@@ -2957,7 +3009,7 @@ export function buildFixtureFlowCard(
     visage_locuteur_degage: plan.visage_locuteur_degage ?? null,
     raccord_plan_precedent: plan.raccord_plan_precedent ?? "coupe_franche",
     needs_previous_last_frame: plan.raccord_plan_precedent === "continuer_derniere_image",
-    needs_multi_ref_flow: entrees.length > 0 || extraRefs.length > 0 || extraInsps.length > 0,
+    needs_multi_ref_flow: needsMultiRef,
     entrees_en_cours_de_plan: entrees,
     flow_extra_reference_ids: extraRefs,
     flow_extra_inspiration_ids: extraInsps,
