@@ -3,8 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import type {
   EpisodeDetailResponse,
   FilmStateResponse,
+  RenderFinal409Error,
 } from "../../contracts/companionSchemas";
+import type { FailedJobAlert } from "../../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../../lib/companionClient";
+import { sanitizeMontageUiMessage } from "../histoire/refFormatters";
 import { MediaVideoPreview } from "../MediaPreview";
 import {
   formatBytesFr,
@@ -20,6 +23,8 @@ interface FilmPlayerSectionProps {
   filmState: FilmStateResponse | null;
   isFixture: boolean;
   canStreamCompanion: boolean;
+  lastFailedJobAlert?: FailedJobAlert | null;
+  lastRenderBlockedError?: RenderFinal409Error | null;
 }
 
 const PREVIEW_OPTION_VALUE = "__preview__";
@@ -31,6 +36,8 @@ export function FilmPlayerSection({
   filmState,
   isFixture,
   canStreamCompanion,
+  lastFailedJobAlert = null,
+  lastRenderBlockedError = null,
 }: FilmPlayerSectionProps) {
   const renders = useMemo(() => {
     if (filmState && filmState.renders.length > 0) {
@@ -123,6 +130,40 @@ export function FilmPlayerSection({
     }
     return episodeDetail.qc_lipsync_diagnostics;
   }, [episodeDetail.qc_lipsync_diagnostics, filmState]);
+
+  const activeAlerts = useMemo(() => {
+    const items: Array<{ key: string; title: string; detail: string }> = [];
+    for (const blocker of episodeDetail.assembly_blockers_fr ?? []) {
+      const clean = sanitizeMontageUiMessage(blocker);
+      if (clean) {
+        items.push({ key: `blocker-${items.length}`, title: "Point bloquant", detail: clean });
+      }
+    }
+    for (const plan of activePlans) {
+      if (plan.qc_blocker_reason_fr?.trim()) {
+        items.push({
+          key: `plan-qc-${plan.plan_id}`,
+          title: `Clip ${plan.clip_code}`,
+          detail: sanitizeMontageUiMessage(plan.qc_blocker_reason_fr),
+        });
+      }
+    }
+    if (lastRenderBlockedError?.message) {
+      items.push({
+        key: "render-409",
+        title: "Assemblage bloqué",
+        detail: sanitizeMontageUiMessage(lastRenderBlockedError.message),
+      });
+    }
+    if (lastFailedJobAlert?.message) {
+      items.push({
+        key: `failed-${lastFailedJobAlert.jobId}`,
+        title: lastFailedJobAlert.clipCode ? `Clip ${lastFailedJobAlert.clipCode}` : "Tâche en échec",
+        detail: sanitizeMontageUiMessage(lastFailedJobAlert.message),
+      });
+    }
+    return items;
+  }, [activePlans, episodeDetail.assembly_blockers_fr, lastFailedJobAlert, lastRenderBlockedError]);
 
   const scenesCache = filmState?.scenes_cache;
 
@@ -248,12 +289,21 @@ export function FilmPlayerSection({
           Ce contrôle qualité est purement indicatif : il n&apos;empêche jamais
           l&apos;assemblage du film final.
         </p>
-        {qcItems.length === 0 ? (
+        {qcItems.length === 0 && activeAlerts.length === 0 ? (
           <p className="mt-2 text-xs text-[#949494]">
             Aucun signalement visuel relevé sur cet épisode.
           </p>
         ) : (
           <ul className="mt-3 flex flex-col gap-2 text-xs">
+            {activeAlerts.map((alert) => (
+              <li
+                key={alert.key}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F59E0B]/60 bg-[#121212] px-3 py-2"
+              >
+                <span className="font-bold text-[#F59E0B]">{alert.title}</span>
+                <span className="text-[#F2F2F2]">{alert.detail}</span>
+              </li>
+            ))}
             {qcItems.map((diag, idx) => (
               <li
                 key={`${diag.plan_id ?? "plan"}-${idx}`}

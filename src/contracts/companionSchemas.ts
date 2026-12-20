@@ -95,6 +95,8 @@ export const ProjectLockEntrySchema = z.object({
   reopen_history: z.array(z.record(z.string(), z.unknown())).optional(),
 });
 
+export const DefaultFabricationModeSchema = z.enum(["ANIMATION_FLOW", "KEN_BURNS_2D"]);
+
 const BaseProjectFields = {
   project_id: z.string().min(1),
   display_name: z.string().min(1),
@@ -103,6 +105,7 @@ const BaseProjectFields = {
   mode_univers: z.enum(["simplifie", "detaille"]),
   universe_mode: z.enum(["express", "approfondi"]),
   default_ratio: z.string().min(1),
+  default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
   archived: z.boolean(),
   bible_exists: z.boolean(),
   bible_mirror_sync_ok: z.boolean(),
@@ -168,6 +171,8 @@ export const EpisodeSummarySchema = z.object({
   final_video_count: z.number().int().nonnegative(),
   latest_final_rel_path: z.string().nullable(),
   trial_of: z.string().nullable(),
+  default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
+  project_default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
 });
 
 export const EpisodesResponseSchema = z.object({
@@ -491,6 +496,8 @@ export const EpisodePlanSchema = z.object({
   resolved_voice_source: ResolvedVoiceSourceSchema.optional(),
   resolved_speaker_label: z.string().nullable().optional(),
   sfx_rel_path: z.string().nullable(),
+  fabrication_override: DefaultFabricationModeSchema.nullable().optional(),
+  effective_fabrication_mode: DefaultFabricationModeSchema.optional(),
   versions: ClipVersionsBundleSchema.optional(),
 });
 
@@ -557,6 +564,8 @@ export const EpisodeDetailResponseSchema = z.object({
   trial_label: z.string().nullable().default(null),
   ratio_image: z.string().min(1),
   mode_generation_video: z.string().min(1),
+  default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
+  project_default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
   intention_montage_fr: z.string().optional(),
   can_undo_montage_plan: z.boolean().optional(),
   montage_plan_warnings: z.array(z.string()).optional(),
@@ -671,6 +680,7 @@ export const JobSchema = z.object({
   next_line: z.number().int().nonnegative(),
   result: z.unknown().nullable(),
   error: z.string().nullable(),
+  summary_fr: z.string().nullable().optional(),
   metadata: JobMetadataSchema,
 });
 
@@ -728,6 +738,7 @@ export const ContractDumpSchema = z.object({
   lot3a_v12: z.lazy(() => Lot3aV12ContractSchema).optional(),
   lot4a_v12: z.lazy(() => Lot4aV12ContractSchema).optional(),
   lot5a_v121: z.lazy(() => Lot5aV121ContractSchema).optional(),
+  lot1a_v13: z.lazy(() => Lot1aV13ContractSchema).optional(),
 });
 
 export const CallCountersSchema = z.object({
@@ -832,6 +843,8 @@ export const VideoSnapshotPlanSchema = z.object({
   resolved_voice_source: ResolvedVoiceSourceSchema.optional(),
   resolved_speaker_label: z.string().nullable().optional(),
   sfx_rel_path: z.string().nullable(),
+  fabrication_override: DefaultFabricationModeSchema.nullable().optional(),
+  effective_fabrication_mode: DefaultFabricationModeSchema.optional(),
   versions: ClipVersionsBundleSchema.optional(),
 });
 
@@ -1922,6 +1935,7 @@ export const RenderFinal409ErrorSchema = z.object({
 
 export const BibleCandidateRefSchema = z.object({
   ref_id: z.string().min(1),
+  nom_lisible: z.string().optional(),
   ref_type: z.enum(["PERSO", "DECOR", "AUTRE"]),
   rel_path: z.string().min(1),
   media_url: z.string(),
@@ -2380,6 +2394,119 @@ export const Lot5aV121ContractSchema = z.object({
   keyframe_validated: ValidateClipKeyframeResponseSchema,
   flow_card: FlowCardResponseSchema,
 });
+
+// --- Lot 1a (v1.3): Hiérarchie fabrication (CD-17), Corbeille lipsync (CD-18), Meta Muse v1.1 (CD-19) ---
+
+export const DeleteClipLipsyncVersionResponseSchema = z.object({
+  deleted: z.boolean(),
+  deleted_version: z.union([z.number().int(), z.string()]).nullable().optional(),
+  remaining_count: z.number().int().nonnegative(),
+  was_active: z.boolean(),
+  needs_lipsync: z.boolean(),
+  versions: ClipVersionSlotSchema.nullable().optional(),
+  clip: EpisodePlanSchema.nullable().optional(),
+});
+
+export const ResetMontagePlanResponseSchema = z
+  .object({
+    reset: z.boolean().optional(),
+    can_undo_montage_plan: z.boolean().optional(),
+    intention_montage_fr: z.string().optional(),
+    episode: EpisodeDetailResponseSchema.nullable().optional(),
+  })
+  .loose();
+
+export const UpdateProjectDefaultFabricationModeResponseSchema = z
+  .object({
+    updated: z.boolean().optional(),
+    project_id: z.string().min(1),
+    default_fabrication_mode: DefaultFabricationModeSchema.nullable(),
+  })
+  .loose();
+
+export const UpdateEpisodeDefaultFabricationModeResponseSchema = z
+  .object({
+    updated: z.boolean().optional(),
+    project_id: z.string().min(1),
+    episode_id: z.string().min(1),
+    default_fabrication_mode: DefaultFabricationModeSchema.nullable(),
+    project_default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
+    plans: z.array(EpisodePlanSchema).optional(),
+  })
+  .loose();
+
+export const ResetFabricationOverridesResponseSchema = z
+  .object({
+    reset: z.boolean().optional(),
+    reset_count: z.number().int().nonnegative().optional(),
+    plans: z.array(EpisodePlanSchema).optional(),
+  })
+  .loose();
+
+export const MontagePlanConflict422Schema = z.object({
+  error: z.literal("validation_error"),
+  code: z.literal("ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION"),
+  message: z.string().min(1),
+});
+
+export const Lot1aV13ContractSchema = z.object({
+  cd_18_lipsync: z.object({
+    routes: z.object({
+      delete_lipsync_version: z.array(z.string().min(1)),
+    }),
+    delete_response_fields: z.array(z.string().min(1)),
+    select_response_fields: z.array(z.string().min(1)),
+    scanner_rule: z.string().min(1),
+    boot_cleanup: z.object({
+      patterns: z.array(z.string().min(1)),
+      protected: z.array(z.string().min(1)),
+    }),
+    job_summary_examples: z.record(z.string(), z.string()),
+  }),
+  cd_19_montage_h: z.object({
+    error_code: z.literal("ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION"),
+    http_status: z.literal(422),
+    rejected_message_fr: z.string().min(1),
+    routes: z.object({
+      reset: z.array(z.string().min(1)),
+    }),
+    reset_neutral_values: z.object({
+      scene: z.record(z.string(), z.string()),
+      clip: z.record(z.string(), z.string()),
+      preserved: z.array(z.string().min(1)),
+    }),
+    direct_edit: z.string().min(1),
+  }),
+  cd_17_fabrication: z.object({
+    allowed_values: z.array(DefaultFabricationModeSchema),
+    resolution: z.string().min(1),
+    resolution_examples: z.record(z.string(), DefaultFabricationModeSchema),
+    routes: z.object({
+      project_default: z.array(z.string().min(1)),
+      episode_default: z.array(z.string().min(1)),
+      clip_override: z.array(z.string().min(1)),
+      reset_overrides: z.array(z.string().min(1)),
+    }),
+    exposed_fields: z.object({
+      project: z.array(z.string().min(1)),
+      episode: z.array(z.string().min(1)),
+      plan: z.array(z.string().min(1)),
+    }),
+  }),
+});
+
+export type DefaultFabricationMode = z.infer<typeof DefaultFabricationModeSchema>;
+export type DeleteClipLipsyncVersionResponse = z.infer<typeof DeleteClipLipsyncVersionResponseSchema>;
+export type ResetMontagePlanResponse = z.infer<typeof ResetMontagePlanResponseSchema>;
+export type UpdateProjectDefaultFabricationModeResponse = z.infer<
+  typeof UpdateProjectDefaultFabricationModeResponseSchema
+>;
+export type UpdateEpisodeDefaultFabricationModeResponse = z.infer<
+  typeof UpdateEpisodeDefaultFabricationModeResponseSchema
+>;
+export type ResetFabricationOverridesResponse = z.infer<typeof ResetFabricationOverridesResponseSchema>;
+export type MontagePlanConflict422 = z.infer<typeof MontagePlanConflict422Schema>;
+export type Lot1aV13Contract = z.infer<typeof Lot1aV13ContractSchema>;
 
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type MirrorSync = z.infer<typeof MirrorSyncSchema>;

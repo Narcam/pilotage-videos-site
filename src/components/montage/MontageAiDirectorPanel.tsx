@@ -1,5 +1,5 @@
-import { Loader2, Sparkles, Undo2 } from "lucide-react";
-import { useState } from "react";
+import { Loader2, RotateCcw, Sparkles, Undo2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import type {
   MontagePlanPatch,
   ProposeMontagePlanAiResponse,
@@ -10,6 +10,9 @@ import { MontageAiDiffPreview } from "./MontageAiDiffPreview";
 interface MontageAiDirectorPanelProps {
   canUndo: boolean;
   readOnly?: boolean;
+  intentionMontageFr?: string;
+  onSaveIntention?: (intentionFr: string) => Promise<unknown>;
+  onResetMontagePlan?: () => Promise<unknown>;
   onPropose: (instructionFr: string) => Promise<ProposeMontagePlanAiResponse | null>;
   onApply: (patch: MontagePlanPatch, proposalId?: string) => Promise<unknown>;
   onUndo: () => Promise<unknown>;
@@ -18,15 +21,72 @@ interface MontageAiDirectorPanelProps {
 export function MontageAiDirectorPanel({
   canUndo,
   readOnly = false,
+  intentionMontageFr = "",
+  onSaveIntention,
+  onResetMontagePlan,
   onPropose,
   onApply,
   onUndo,
 }: MontageAiDirectorPanelProps) {
   const [instruction, setInstruction] = useState("");
+  const [intentDraft, setIntentDraft] = useState(intentionMontageFr);
   const [proposal, setProposal] = useState<ProposeMontagePlanAiResponse | null>(null);
-  const [busyMode, setBusyMode] = useState<"propose" | "apply" | "undo" | null>(null);
+  const [busyMode, setBusyMode] = useState<
+    "propose" | "apply" | "undo" | "save_intent" | "reset" | null
+  >(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setIntentDraft(intentionMontageFr);
+  }, [intentionMontageFr]);
+
+  const handleSaveIntention = async () => {
+    if (readOnly || !onSaveIntention) {
+      return;
+    }
+    setBusyMode("save_intent");
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      await onSaveIntention(intentDraft.trim());
+      setStatusMsg("Intention générale de montage enregistrée.");
+    } catch (err) {
+      setErrorMsg(
+        sanitizeMontagePlanText(
+          err instanceof Error
+            ? err.message
+            : "Impossible d'enregistrer l'intention de montage.",
+        ),
+      );
+    } finally {
+      setBusyMode(null);
+    }
+  };
+
+  const handleReset = async () => {
+    if (readOnly || !onResetMontagePlan) {
+      return;
+    }
+    setBusyMode("reset");
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      await onResetMontagePlan();
+      setProposal(null);
+      setStatusMsg("Plan de montage réinitialisé aux valeurs neutres.");
+    } catch (err) {
+      setErrorMsg(
+        sanitizeMontagePlanText(
+          err instanceof Error
+            ? err.message
+            : "Impossible de réinitialiser le plan de montage.",
+        ),
+      );
+    } finally {
+      setBusyMode(null);
+    }
+  };
 
   const handlePropose = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -110,20 +170,67 @@ export function MontageAiDirectorPanel({
           <h2 className="text-xs font-bold text-[#F2F2F2]">Consigne au monteur IA</h2>
         </div>
 
-        <button
-          type="button"
-          disabled={readOnly || !canUndo || busyMode !== null}
-          onClick={() => void handleUndo()}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 py-1.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
-        >
-          {busyMode === "undo" ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <Undo2 className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2">
+          {onResetMontagePlan && (
+            <button
+              type="button"
+              disabled={readOnly || busyMode !== null}
+              onClick={() => void handleReset()}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 py-1.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
+            >
+              {busyMode === "reset" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <RotateCcw className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
+              )}
+              <span>Réinitialiser le plan de montage</span>
+            </button>
           )}
-          <span>Annuler la dernière modification</span>
-        </button>
+          <button
+            type="button"
+            disabled={readOnly || !canUndo || busyMode !== null}
+            onClick={() => void handleUndo()}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 py-1.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
+          >
+            {busyMode === "undo" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Undo2 className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
+            )}
+            <span>Annuler la dernière modification</span>
+          </button>
+        </div>
       </div>
+
+      {onSaveIntention && (
+        <div className="flex flex-col gap-2 md:flex-row md:items-end">
+          <div className="flex flex-1 flex-col gap-1">
+            <label htmlFor="montage-intention-direct" className="text-[11px] font-semibold text-[#A3A3AD]">
+              Intention générale de montage
+            </label>
+            <input
+              id="montage-intention-direct"
+              type="text"
+              disabled={readOnly || busyMode !== null}
+              value={intentDraft}
+              onChange={(e) => setIntentDraft(e.target.value)}
+              placeholder="Ex. « Rythme posé, respiration douce avant la révélation finale »"
+              className="min-h-[44px] w-full rounded-md border border-[#7A7A7A] bg-[#121212] px-3 py-1.5 text-xs text-[#F2F2F2] md:h-9 md:min-h-0"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={readOnly || busyMode !== null}
+            onClick={() => void handleSaveIntention()}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#38BDF8] bg-[#1B1B20] px-3 py-1.5 text-xs font-bold text-[#38BDF8] hover:bg-[#24242A] disabled:opacity-45 md:h-9 md:min-h-0"
+          >
+            {busyMode === "save_intent" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : null}
+            <span>Enregistrer l&apos;intention</span>
+          </button>
+        </div>
+      )}
 
       <form
         onSubmit={(e) => void handlePropose(e)}

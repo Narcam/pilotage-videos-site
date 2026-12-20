@@ -89,6 +89,62 @@ export function formatLockStatusFr(status: string | null | undefined): string {
   return "Verrou libre";
 }
 
+export interface ResolveLockStatusInput {
+  closureLockStatus?: string | null;
+  closureLock?: { status?: string | null; episode_id?: string | null } | null;
+  filmLockStatus?: string | null;
+  filmLock?: { status?: string | null; episode_id?: string | null } | null;
+  projectLock?: { status?: string | null; episode_id?: string | null } | null;
+  episodeId?: string | null;
+  episodeStatus?: string | null;
+}
+
+/**
+ * Résout le statut de verrou effectif d'un épisode sans jamais afficher "Verrou libre"
+ * lorsqu'un épisode est en statut "En cours" (REX-PV-69).
+ */
+export function resolveEffectiveLockStatus(input: ResolveLockStatusInput): string {
+  const epId = input.episodeId?.trim() ?? "";
+  const candidates = [
+    input.closureLockStatus,
+    input.closureLock?.status,
+    input.filmLockStatus,
+    input.filmLock?.status,
+    !epId || !input.projectLock?.episode_id || input.projectLock.episode_id === epId
+      ? input.projectLock?.status
+      : null,
+  ];
+  for (const raw of candidates) {
+    const normalized = raw?.trim().toUpperCase();
+    if (normalized === "IN_PROGRESS" || normalized === "READY_FOR_BIBLE_MERGE") {
+      return normalized;
+    }
+  }
+  if ((input.episodeStatus ?? "").trim() === "En cours") {
+    return "IN_PROGRESS";
+  }
+  return "IDLE";
+}
+
+/**
+ * Détermine si la carte "Rouvrir l'épisode pour retouches" peut être affichée.
+ * Strictement faux tant que l'épisode est en cours (REX-PV-69).
+ */
+export function resolveCanReopen(
+  closureCanReopen: boolean | null | undefined,
+  effectiveLockStatus: string | null | undefined,
+  effectiveEpisodeStatus: string | null | undefined,
+): boolean {
+  const normalizedLock = (effectiveLockStatus ?? "IDLE").trim().toUpperCase();
+  if (normalizedLock === "IN_PROGRESS") {
+    return false;
+  }
+  if ((effectiveEpisodeStatus ?? "").trim() === "En cours") {
+    return false;
+  }
+  return Boolean(closureCanReopen);
+}
+
 export function formatDiagnosticPlanLabel(
   planId: string | null | undefined,
   plans: ReadonlyArray<{ plan_id: string; clip_code?: string | null }>,

@@ -23,9 +23,11 @@ export function MontagePage() {
     selectedProject,
     episodeDetail,
     setSettingsOpen,
+    patchMontagePlanAction,
     proposeMontagePlanAiAction,
     applyMontagePlanAiAction,
     undoMontagePlanAction,
+    resetMontagePlanAction,
   } = useStudioStore();
 
   const readOnly = connectionState !== "connected_pc";
@@ -350,6 +352,11 @@ export function MontagePage() {
         <MontageAiDirectorPanel
           canUndo={Boolean(episodeDetail.can_undo_montage_plan)}
           readOnly={readOnly}
+          intentionMontageFr={episodeDetail.intention_montage_fr ?? ""}
+          onSaveIntention={(intentionFr) =>
+            patchMontagePlanAction({ intention_montage_fr: intentionFr })
+          }
+          onResetMontagePlan={resetMontagePlanAction}
           onPropose={proposeMontagePlanAiAction}
           onApply={applyMontagePlanAiAction}
           onUndo={undoMontagePlanAction}

@@ -13,6 +13,7 @@ import {
   CreateEpisodeResponseSchema,
   CreateSceneResponseSchema,
   DeleteClipKeyframeVersionResponseSchema,
+  DeleteClipLipsyncVersionResponseSchema,
   DeleteClipRushVersionResponseSchema,
   DeleteDraftUniverseResponseSchema,
   DeleteEpisodeInspirationResponseSchema,
@@ -59,6 +60,8 @@ import {
   RegenerateVoiceResponseSchema,
   RenderFinal409ErrorSchema,
   ReopenEpisodeResponseSchema,
+  ResetFabricationOverridesResponseSchema,
+  ResetMontagePlanResponseSchema,
   RestoreClipResponseSchema,
   SaveEpisodeStoryResponseSchema,
   SceneKeyframesBatchJobSchema,
@@ -71,8 +74,10 @@ import {
   UndoMontagePlanResponseSchema,
   UnifiedKeyframeGenerateResponseSchema,
   UpdateClipResponseSchema,
+  UpdateEpisodeDefaultFabricationModeResponseSchema,
   UpdateEpisodeVoiceCastingResponseSchema,
   UpdateMontagePlanResponseSchema,
+  UpdateProjectDefaultFabricationModeResponseSchema,
   UpdateSceneResponseSchema,
   ValidateClipKeyframeResponseSchema,
   ValidateDraftUniverseResponseSchema,
@@ -92,7 +97,9 @@ import {
   type CreateEpisodeReferenceVariantResponse,
   type CreateEpisodeResponse,
   type CreateSceneResponse,
+  type DefaultFabricationMode,
   type DeleteClipKeyframeVersionResponse,
+  type DeleteClipLipsyncVersionResponse,
   type DeleteClipRushVersionResponse,
   type DeleteDraftUniverseResponse,
   type DeleteEpisodeInspirationResponse,
@@ -141,6 +148,8 @@ import {
   type RegenerateVoiceResponse,
   type RenderFinal409Error,
   type ReopenEpisodeResponse,
+  type ResetFabricationOverridesResponse,
+  type ResetMontagePlanResponse,
   type RestoreClipResponse,
   type SaveEpisodeStoryResponse,
   type SceneKeyframesBatchJob,
@@ -154,8 +163,10 @@ import {
   type UndoMontagePlanResponse,
   type UnifiedKeyframeGenerateResponse,
   type UpdateClipResponse,
+  type UpdateEpisodeDefaultFabricationModeResponse,
   type UpdateEpisodeVoiceCastingResponse,
   type UpdateMontagePlanResponse,
+  type UpdateProjectDefaultFabricationModeResponse,
   type UpdateSceneResponse,
   type ValidateClipKeyframeResponse,
   type ValidateDraftUniverseResponse,
@@ -1244,6 +1255,7 @@ export interface UpdateClipPayload {
   emotion_vocale?: string | null;
   voix_off?: string | null;
   niveau_fabrication?: "ANIMATION_FLOW" | "LIPSYNC_LOCAL" | "KEN_BURNS_2D";
+  fabrication_override?: DefaultFabricationMode | null;
   cadrage_lip_sync?: string | null;
   duree_cible_sec?: number | "auto" | null;
   palier_flow_sec?: number | null;
@@ -1797,6 +1809,84 @@ export function deleteClipRushVersion(
   );
 }
 
+/**
+ * Supprime une prise lipsync par index 0-based (CD-18 / REX-PV-59).
+ */
+export function deleteClipLipsyncVersion(
+  projectId: string,
+  episodeId: string,
+  planId: string,
+  versionIndex: number,
+  customFetch?: typeof fetch,
+): Promise<DeleteClipLipsyncVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/plans/${encodeURIComponent(planId)}/lipsync-versions/${encodeURIComponent(String(versionIndex))}`,
+    DeleteClipLipsyncVersionResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
+}
+
+/**
+ * Définit le mode de fabrication par défaut d'un projet (CD-17 / REX-PV-58).
+ */
+export function updateProjectDefaultFabricationMode(
+  projectId: string,
+  defaultFabricationMode: DefaultFabricationMode | null,
+  customFetch?: typeof fetch,
+): Promise<UpdateProjectDefaultFabricationModeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/default-fabrication-mode`,
+    UpdateProjectDefaultFabricationModeResponseSchema,
+    {
+      method: "PATCH",
+      body: { default_fabrication_mode: defaultFabricationMode },
+      customFetch,
+    },
+  );
+}
+
+/**
+ * Définit le mode de fabrication par défaut d'un épisode (CD-17 / REX-PV-58).
+ */
+export function updateEpisodeDefaultFabricationMode(
+  projectId: string,
+  episodeId: string,
+  defaultFabricationMode: DefaultFabricationMode | null,
+  customFetch?: typeof fetch,
+): Promise<UpdateEpisodeDefaultFabricationModeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/default-fabrication-mode`,
+    UpdateEpisodeDefaultFabricationModeResponseSchema,
+    {
+      method: "PATCH",
+      body: { default_fabrication_mode: defaultFabricationMode },
+      customFetch,
+    },
+  );
+}
+
+/**
+ * Réinitialise tous les débrayages de mode de fabrication d'un épisode (CD-17 / REX-PV-58).
+ */
+export function resetEpisodeFabricationOverrides(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<ResetFabricationOverridesResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/fabrication-overrides/reset`,
+    ResetFabricationOverridesResponseSchema,
+    {
+      method: "POST",
+      body: {},
+      customFetch,
+    },
+  );
+}
+
 export type KenBurnsMotion = "zoom_in" | "zoom_out" | "pan_left" | "pan_right";
 
 export interface RenderClipKenBurnsPayload {
@@ -2275,15 +2365,52 @@ export function generateMissingVoices(
 
 // --- Lot 4a/4b (v1.2): Plan de Montage déclaratif H & Consigne au monteur IA ---
 
+export function formatMontagePlanConflict422Fr(rawMessage?: string | null): string {
+  const base =
+    "Combinaison impossible : un son qui déborde sur le plan suivant est incompatible avec un silence appuyé (respiration longue) en fin de plan.";
+  if (!rawMessage) {
+    return base;
+  }
+  const stripped = rawMessage
+    .replace(/\[ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION\]/gi, "")
+    .replace(/\[BLOQU[EÉ]\]\s*/gi, "")
+    .replace(/\bchevauchement_sonore\s*=\s*son_qui_deborde\b/gi, "son qui déborde")
+    .replace(/\brespiration\s*=\s*(silence_appuye|longue)\b/gi, "silence appuyé")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!stripped || /ERR_H_CONFLICT/i.test(stripped)) {
+    return base;
+  }
+  return base;
+}
+
 function normalizeMontagePlanHttpError(
   err: unknown,
-  action: "patch" | "propose" | "apply" | "undo",
+  action: "patch" | "propose" | "apply" | "undo" | "reset",
 ): Error {
   if (!(err instanceof CompanionHttpError)) {
     return err instanceof Error ? err : new Error("Impossible de mettre à jour le plan de montage.");
   }
   const cleanMsg = err.message.trim();
   const isRawFallback = /^Requête locale refusée \(\d+\)/.test(cleanMsg);
+  const detailsObj =
+    err.details && typeof err.details === "object"
+      ? (err.details as Record<string, unknown>)
+      : null;
+  const bodyCode = typeof detailsObj?.code === "string" ? detailsObj.code : undefined;
+  const isConflict422 =
+    err.status === 422 ||
+    err.code === "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION" ||
+    bodyCode === "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION" ||
+    /ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION/i.test(cleanMsg);
+  if (isConflict422) {
+    return new CompanionHttpError(
+      422,
+      formatMontagePlanConflict422Fr(cleanMsg),
+      "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION",
+      err.details,
+    );
+  }
   if (err.status === 503) {
     return new CompanionHttpError(
       503,
@@ -2399,5 +2526,28 @@ export async function undoMontagePlan(
     );
   } catch (err) {
     throw normalizeMontagePlanHttpError(err, "undo");
+  }
+}
+
+/**
+ * Réinitialise les réglages du plan de montage déclaratif H aux valeurs neutres (CD-19 / REX-PV-60).
+ */
+export async function resetMontagePlan(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<ResetMontagePlanResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/montage-plan/reset`,
+      ResetMontagePlanResponseSchema,
+      {
+        method: "POST",
+        body: {},
+        customFetch,
+      },
+    );
+  } catch (err) {
+    throw normalizeMontagePlanHttpError(err, "reset");
   }
 }

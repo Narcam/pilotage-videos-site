@@ -182,7 +182,7 @@ export function buildClipCharacterOptions({
       continue;
     }
     if (ref.ref_type === "PERSO" || /^REF_PERSO_/i.test(ref.ref_id)) {
-      addCandidate(ref.ref_id, formatCharacterDisplayName(ref.ref_id));
+      addCandidate(ref.ref_id, formatReadableRefLabel(ref.ref_id, ref.nom_lisible));
     }
   }
   for (const imgPath of episodeDetail?.reference_images ?? []) {
@@ -1004,6 +1004,40 @@ export function ClipInspectorPanel({
                     idPrefix={`inspector-${plan.plan_id}`}
                     value={niveau}
                     disabled={busyAction !== null}
+                    fabricationOverride={plan.fabrication_override ?? null}
+                    inheritedMode={
+                      episodeDetail?.default_fabrication_mode ??
+                      episodeDetail?.project_default_fabrication_mode ??
+                      "ANIMATION_FLOW"
+                    }
+                    effectiveMode={
+                      plan.effective_fabrication_mode ??
+                      plan.fabrication_override ??
+                      episodeDetail?.default_fabrication_mode ??
+                      episodeDetail?.project_default_fabrication_mode ??
+                      "ANIMATION_FLOW"
+                    }
+                    onChangeOverride={(nextOverride) => {
+                      const effectiveNext =
+                        nextOverride ??
+                        episodeDetail?.default_fabrication_mode ??
+                        episodeDetail?.project_default_fabrication_mode ??
+                        "ANIMATION_FLOW";
+                      const nextNiveau =
+                        effectiveNext === "KEN_BURNS_2D"
+                          ? "KEN_BURNS_2D"
+                          : niveau === "LIPSYNC_LOCAL"
+                            ? "LIPSYNC_LOCAL"
+                            : "ANIMATION_FLOW";
+                      setNiveau(nextNiveau);
+                      void runAction("mode", () =>
+                        updateClipAction(plan.plan_id, {
+                          fabrication_override: nextOverride,
+                          niveau_fabrication: nextNiveau,
+                          duree_cible_sec: nextNiveau === "KEN_BURNS_2D" ? "auto" : dureeCible,
+                        }),
+                      );
+                    }}
                     onChange={(modeKey) => {
                       setNiveau(modeKey);
                       void runAction("mode", () =>

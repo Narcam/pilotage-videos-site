@@ -19,7 +19,9 @@ import type {
   CompanionProject,
   CompileFrToEnResponse,
   CreateEpisodeResponse,
+  DefaultFabricationMode,
   DeleteClipKeyframeVersionResponse,
+  DeleteClipLipsyncVersionResponse,
   DeleteEpisodeReferenceResponse,
   DeleteEpisodeReferenceVersionResponse,
   DraftUniverse,
@@ -83,6 +85,7 @@ import {
   createMusicSegment as apiCreateMusicSegment,
   createScene as apiCreateScene,
   deleteClipRushVersion as apiDeleteClipRushVersion,
+  deleteClipLipsyncVersion as apiDeleteClipLipsyncVersion,
   deleteClipKeyframeVersion as apiDeleteClipKeyframeVersion,
   deleteDraftUniverse as apiDeleteDraftUniverse,
   deleteEpisodeInspiration as apiDeleteEpisodeInspiration,
@@ -129,6 +132,8 @@ import {
   renderClipKenBurns as apiRenderClipKenBurns,
   reopenEpisode as apiReopenEpisode,
   RenderFinalBlockedError,
+  resetEpisodeFabricationOverrides as apiResetEpisodeFabricationOverrides,
+  resetMontagePlan as apiResetMontagePlan,
   restoreClip as apiRestoreClip,
   retouchClipKeyframe as apiRetouchClipKeyframe,
   runClipLipsync as apiRunClipLipsync,
@@ -149,10 +154,12 @@ import {
   undoMontagePlan as apiUndoMontagePlan,
   updateClip as apiUpdateClip,
   updateDraftUniverse as apiUpdateDraftUniverse,
+  updateEpisodeDefaultFabricationMode as apiUpdateEpisodeDefaultFabricationMode,
   updateEpisodeReference as apiUpdateEpisodeReference,
   updateEpisodeSfx as apiUpdateEpisodeSfx,
   updateEpisodeVoiceCasting as apiUpdateEpisodeVoiceCasting,
   updateMusicSegment as apiUpdateMusicSegment,
+  updateProjectDefaultFabricationMode as apiUpdateProjectDefaultFabricationMode,
   updateScene as apiUpdateScene,
   validateClipKeyframe as apiValidateClipKeyframe,
   validateDraftUniverse as apiValidateDraftUniverse,
@@ -344,6 +351,8 @@ export function sanitizeJobTextForDisplay(
     .replace(ANSI_CSI_REGEX, "")
     .replace(ANSI_ESC_REGEX, "")
     .replace(PROCESS_EXIT_CODE_REGEX, "")
+    .replace(/\[BLOQU[EÉ]\]\s*/gi, "")
+    .replace(/\[ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION\]/gi, "")
     .replace(/["'][A-Za-z]:[\\/][^"'\r\n]+["']/g, "fichier local")
     .replace(/[A-Za-z]:[\\/][^\s"'<>|)\],;]+/g, "fichier local")
     .replace(/[A-Za-z]:[\\/]/g, "")
@@ -353,6 +362,32 @@ export function sanitizeJobTextForDisplay(
     .replace(/^[\s:—–-]+|[\s:—–-]+$/g, "")
     .trim();
   return cleaned || null;
+}
+
+export function shouldClearFailedJobAlert(
+  alert: FailedJobAlert | null,
+  jobs: ReadonlyArray<Job>,
+): boolean {
+  if (!alert) {
+    return false;
+  }
+  return jobs.some((job) => {
+    if (job.status !== "QUEUED" && job.status !== "RUNNING" && job.status !== "SUCCEEDED") {
+      return false;
+    }
+    if (job.job_id === alert.jobId) {
+      return true;
+    }
+    if (job.action !== alert.action) {
+      return false;
+    }
+    const rawPlanId = job.metadata?.plan_id;
+    const jobPlanId = typeof rawPlanId === "string" && rawPlanId.trim() ? rawPlanId : null;
+    if (alert.planId) {
+      return jobPlanId === alert.planId;
+    }
+    return true;
+  });
 }
 
 export function sanitizeJobErrorForDisplay(
@@ -540,6 +575,10 @@ export interface StudioStoreValue {
   importClipRushAction: (clipId: string, payload: ImportClipRushPayload) => Promise<void>;
   selectClipRushVersionAction: (clipId: string, versionId: VersionSelectionInput) => Promise<void>;
   deleteClipRushVersionAction: (clipId: string, versionId: string | number) => Promise<void>;
+  deleteClipLipsyncVersionAction: (
+    clipId: string,
+    versionIndex: number,
+  ) => Promise<DeleteClipLipsyncVersionResponse | null>;
   renderClipKenBurnsAction: (clipId: string, payload?: RenderClipKenBurnsPayload) => Promise<Job | null>;
   runClipLipsyncAction: (clipId: string, payload?: RunClipLipsyncPayload) => Promise<Job | null>;
   runEpisodeLipsyncBatchAction: (payload?: RunEpisodeLipsyncBatchPayload) => Promise<Job | null>;
@@ -570,6 +609,15 @@ export interface StudioStoreValue {
     proposalId?: string,
   ) => Promise<UpdateMontagePlanResponse | null>;
   undoMontagePlanAction: () => Promise<UndoMontagePlanResponse | null>;
+  resetMontagePlanAction: () => Promise<void>;
+  updateProjectDefaultFabricationModeAction: (
+    projectId: string,
+    mode: DefaultFabricationMode | null,
+  ) => Promise<void>;
+  updateEpisodeDefaultFabricationModeAction: (
+    mode: DefaultFabricationMode | null,
+  ) => Promise<void>;
+  resetEpisodeFabricationOverridesAction: () => Promise<void>;
 }
 
 const StudioContext = createContext<StudioStoreValue | null>(null);
@@ -3483,6 +3531,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         clipCode: typeof rawClipCode === "string" && rawClipCode.trim() ? rawClipCode : null,
         message: sanitizeJobErrorForDisplay(rawErr, newlyFailed.action),
       });
+    } else {
+      setLastFailedJobAlert((prev) =>
+        shouldClearFailedJobAlert(prev, jobsData.jobs) ? null : prev,
+      );
     }
   }, [jobsData.jobs]);
 
@@ -3933,9 +3985,20 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               (nextNiveau === "LIPSYNC_LOCAL" ||
                 (p.cadrage_lip_sync === "FACE_CAM_LIPSYNC" && nextDialogues.length > 0)),
           );
+          const nextOverride =
+            "fabrication_override" in payload
+              ? (payload.fabrication_override ?? null)
+              : (p.fabrication_override ?? null);
+          const nextEffectiveMode: DefaultFabricationMode =
+            nextOverride ??
+            current.default_fabrication_mode ??
+            current.project_default_fabrication_mode ??
+            "ANIMATION_FLOW";
           return {
             ...p,
             niveau_fabrication: nextNiveau,
+            fabrication_override: nextOverride,
+            effective_fabrication_mode: nextEffectiveMode,
             lipsync_required: nextLipsyncRequired,
             duree_cible_sec: nextDurCible,
             duree_estimee_sec: nextDurEst,
@@ -8312,6 +8375,307 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     selectedProjectId,
   ]);
 
+  const deleteClipLipsyncVersionAction = useCallback(
+    async (
+      clipId: string,
+      versionIndex: number,
+    ): Promise<DeleteClipLipsyncVersionResponse | null> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return null;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return null;
+        }
+        let response: DeleteClipLipsyncVersionResponse | null = null;
+        const nextPlans = current.plans.map((p) => {
+          if (p.plan_id !== clipId && p.clip_code !== clipId) {
+            return p;
+          }
+          const slot = p.versions?.lipsync;
+          const prevVersions = slot?.versions ?? [];
+          const removed = prevVersions[versionIndex] ?? null;
+          const remaining = prevVersions.filter((_, idx) => idx !== versionIndex);
+          const remainingCount = remaining.length;
+          const wasActive = (slot?.active_index ?? 0) === versionIndex;
+          const nextActiveIdx =
+            remainingCount === 0
+              ? 0
+              : Math.min(slot?.active_index ?? 0, remainingCount - 1);
+          const nextActiveEntry = remaining[nextActiveIdx] ?? null;
+          const nextSlot = slot
+            ? {
+                ...slot,
+                total_versions: remainingCount,
+                active_index: nextActiveIdx,
+                active_version: nextActiveEntry?.version ?? 0,
+                versions: remaining,
+              }
+            : null;
+          const nextClip: EpisodePlan = {
+            ...p,
+            has_lipsync: remainingCount > 0,
+            stale_lipsync: remainingCount > 0 ? p.stale_lipsync : false,
+            lipsync_rel_path:
+              remainingCount > 0 ? (nextActiveEntry?.rel_path ?? p.lipsync_rel_path) : null,
+            lipsync_media_url:
+              remainingCount > 0 ? (nextActiveEntry?.media_url ?? p.lipsync_media_url) : null,
+            lipsync_url:
+              remainingCount > 0 ? (nextActiveEntry?.media_url ?? p.lipsync_url ?? null) : null,
+            versions:
+              p.versions && nextSlot
+                ? { ...p.versions, lipsync: nextSlot }
+                : p.versions,
+          };
+          response = {
+            deleted: true,
+            deleted_version: removed?.version ?? versionIndex,
+            remaining_count: remainingCount,
+            was_active: wasActive,
+            needs_lipsync: remainingCount === 0,
+            versions: nextSlot,
+            clip: nextClip,
+          };
+          return nextClip;
+        });
+        const nextMissingLs = nextPlans
+          .filter((p) => !p.is_cut && p.lipsync_required && !p.has_lipsync)
+          .map((p) => p.plan_id);
+        const nextStaleLs = nextPlans
+          .filter((p) => !p.is_cut && p.lipsync_required && p.has_lipsync && p.stale_lipsync)
+          .map((p) => p.plan_id);
+        commitFixtureDetail(selectedEpisodeId, {
+          ...current,
+          plans: nextPlans,
+          missing_lipsync_plan_ids: nextMissingLs,
+          stale_lipsync_plan_ids: nextStaleLs,
+          video_readiness: {
+            ...current.video_readiness,
+            missing_lipsync: nextMissingLs.length,
+            stale_lipsync: nextStaleLs.length,
+            ready_for_assembly:
+              current.video_readiness.missing_rushes === 0 &&
+              current.video_readiness.stale_rushes === 0 &&
+              nextMissingLs.length === 0 &&
+              nextStaleLs.length === 0,
+          },
+        });
+        return response;
+      }
+      const res = await apiDeleteClipLipsyncVersion(
+        selectedProjectId,
+        selectedEpisodeId,
+        clipId,
+        versionIndex,
+      );
+      setEpisodeDetail((prev) => {
+        if (!prev) {
+          return prev;
+        }
+        const nextPlans = prev.plans.map((p) => {
+          if (p.plan_id !== clipId && p.clip_code !== clipId) {
+            return p;
+          }
+          if (res.clip) {
+            return res.clip;
+          }
+          const remainingCount = res.remaining_count;
+          return {
+            ...p,
+            has_lipsync: remainingCount > 0,
+            stale_lipsync: remainingCount > 0 ? p.stale_lipsync : false,
+            lipsync_rel_path: remainingCount > 0 ? p.lipsync_rel_path : null,
+            lipsync_media_url: remainingCount > 0 ? p.lipsync_media_url : null,
+            lipsync_url: remainingCount > 0 ? (p.lipsync_url ?? null) : null,
+            versions:
+              p.versions && res.versions
+                ? { ...p.versions, lipsync: res.versions }
+                : p.versions,
+          };
+        });
+        return { ...prev, plans: nextPlans };
+      });
+      await refreshDetailFromPc();
+      return res;
+    },
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
+  );
+
+  const resetMontagePlanAction = useCallback(async (): Promise<void> => {
+    if (!selectedProjectId || !selectedEpisodeId) {
+      return;
+    }
+    if (isFixture) {
+      const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+      if (!current) {
+        return;
+      }
+      const prevStack = fixtureMontagePlanUndoRef.current[selectedEpisodeId] ?? [];
+      fixtureMontagePlanUndoRef.current[selectedEpisodeId] = [...prevStack.slice(-9), current];
+      const nextScenes = current.scenes.map((sc) => ({
+        ...sc,
+        transition_entree: "coupe_franche" as const,
+        intensite_musicale: "normale" as const,
+      }));
+      const nextPlans = current.plans.map((p) => ({
+        ...p,
+        transition_montage: "coupe_franche" as const,
+        chevauchement_sonore: "aucun" as const,
+        respiration: "normale" as const,
+        accent_musical: "heriter_scene" as const,
+      }));
+      commitFixtureDetail(selectedEpisodeId, {
+        ...current,
+        scenes: nextScenes,
+        plans: nextPlans,
+        can_undo_montage_plan: true,
+        montage_plan_warnings: [],
+      });
+      return;
+    }
+    await apiResetMontagePlan(selectedProjectId, selectedEpisodeId);
+    await refreshDetailFromPc();
+  }, [
+    commitFixtureDetail,
+    episodeDetail,
+    fixtureDetailsMap,
+    isFixture,
+    refreshDetailFromPc,
+    selectedEpisodeId,
+    selectedProjectId,
+  ]);
+
+  const updateProjectDefaultFabricationModeAction = useCallback(
+    async (projectId: string, mode: DefaultFabricationMode | null): Promise<void> => {
+      if (!projectId) {
+        return;
+      }
+      if (!isFixture) {
+        await apiUpdateProjectDefaultFabricationMode(projectId, mode);
+      }
+      setProjectsData((prev) =>
+        prev
+          ? {
+              ...prev,
+              projects: prev.projects.map((p) =>
+                p.project_id === projectId ? { ...p, default_fabrication_mode: mode } : p,
+              ),
+            }
+          : prev,
+      );
+      if (isFixture && selectedEpisodeId) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (current && current.project_id === projectId) {
+          const nextPlans = current.plans.map((p) => ({
+            ...p,
+            effective_fabrication_mode: (p.fabrication_override ??
+              current.default_fabrication_mode ??
+              mode ??
+              "ANIMATION_FLOW") as DefaultFabricationMode,
+          }));
+          commitFixtureDetail(selectedEpisodeId, {
+            ...current,
+            project_default_fabrication_mode: mode,
+            plans: nextPlans,
+          });
+        }
+      } else if (!isFixture) {
+        await refreshDetailFromPc();
+      }
+    },
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+    ],
+  );
+
+  const updateEpisodeDefaultFabricationModeAction = useCallback(
+    async (mode: DefaultFabricationMode | null): Promise<void> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return;
+        }
+        const nextPlans = current.plans.map((p) => ({
+          ...p,
+          effective_fabrication_mode: (p.fabrication_override ??
+            mode ??
+            current.project_default_fabrication_mode ??
+            "ANIMATION_FLOW") as DefaultFabricationMode,
+        }));
+        commitFixtureDetail(selectedEpisodeId, {
+          ...current,
+          default_fabrication_mode: mode,
+          plans: nextPlans,
+        });
+        return;
+      }
+      await apiUpdateEpisodeDefaultFabricationMode(selectedProjectId, selectedEpisodeId, mode);
+      await refreshDetailFromPc();
+    },
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
+  );
+
+  const resetEpisodeFabricationOverridesAction = useCallback(async (): Promise<void> => {
+    if (!selectedProjectId || !selectedEpisodeId) {
+      return;
+    }
+    if (isFixture) {
+      const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+      if (!current) {
+        return;
+      }
+      const fallbackMode: DefaultFabricationMode =
+        current.default_fabrication_mode ??
+        current.project_default_fabrication_mode ??
+        "ANIMATION_FLOW";
+      const nextPlans = current.plans.map((p) => ({
+        ...p,
+        fabrication_override: null,
+        effective_fabrication_mode: fallbackMode,
+      }));
+      commitFixtureDetail(selectedEpisodeId, {
+        ...current,
+        plans: nextPlans,
+      });
+      return;
+    }
+    await apiResetEpisodeFabricationOverrides(selectedProjectId, selectedEpisodeId);
+    await refreshDetailFromPc();
+  }, [
+    commitFixtureDetail,
+    episodeDetail,
+    fixtureDetailsMap,
+    isFixture,
+    refreshDetailFromPc,
+    selectedEpisodeId,
+    selectedProjectId,
+  ]);
+
   const projects = projectsData?.projects ?? [];
   const selectedProject =
     projects.find((p) => p.project_id === selectedProjectId) ?? null;
@@ -8424,6 +8788,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     importClipRushAction,
     selectClipRushVersionAction,
     deleteClipRushVersionAction,
+    deleteClipLipsyncVersionAction,
     renderClipKenBurnsAction,
     runClipLipsyncAction,
     runEpisodeLipsyncBatchAction,
@@ -8446,6 +8811,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     proposeMontagePlanAiAction,
     applyMontagePlanAiAction,
     undoMontagePlanAction,
+    resetMontagePlanAction,
+    updateProjectDefaultFabricationModeAction,
+    updateEpisodeDefaultFabricationModeAction,
+    resetEpisodeFabricationOverridesAction,
   };
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;

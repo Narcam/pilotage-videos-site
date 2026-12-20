@@ -107,6 +107,7 @@ export function ClipVideoPanel({
     importClipRushAction,
     selectClipRushVersionAction,
     deleteClipRushVersionAction,
+    deleteClipLipsyncVersionAction,
     renderClipKenBurnsAction,
     runClipLipsyncAction,
     selectClipLipsyncVersionAction,
@@ -144,6 +145,7 @@ export function ClipVideoPanel({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDeleteRush, setConfirmDeleteRush] = useState(false);
+  const [confirmDeleteLipsync, setConfirmDeleteLipsync] = useState(false);
   const [trimStartInput, setTrimStartInput] = useState<string>("0");
   const [trimEndInput, setTrimEndInput] = useState<string>("4");
 
@@ -715,9 +717,63 @@ export function ClipVideoPanel({
                     {activeLipsyncEntry.label}
                   </span>
                 )}
+                <button
+                  type="button"
+                  aria-label="Supprimer cette prise synchro"
+                  title="Supprimer cette prise synchro"
+                  disabled={busyKey !== null}
+                  onClick={() => setConfirmDeleteLipsync(true)}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#121212] text-[#A3A3AD] hover:border-[#FB7185] hover:text-[#FB7185] disabled:opacity-40 md:h-7 md:w-7 md:min-h-0 md:min-w-0"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
             )}
           </div>
+
+          {confirmDeleteLipsync && lipsyncTotal > 0 && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#FB7185] bg-[#261318] p-2.5 text-xs text-[#F2F2F2]"
+            >
+              <span>
+                Envoyer la prise synchro «{" "}
+                {activeLipsyncEntry?.label || `Synchro ${lipsyncIndex + 1}`} » à la Corbeille ?
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busyKey !== null}
+                  onClick={() =>
+                    void runAction(
+                      "delete-lipsync",
+                      async () => {
+                        const res = await deleteClipLipsyncVersionAction(
+                          plan.plan_id,
+                          lipsyncIndex,
+                        );
+                        setConfirmDeleteLipsync(false);
+                        if (res && res.remaining_count === 0) {
+                          setCompareMode("before");
+                        }
+                      },
+                      "Prise synchro envoyée à la Corbeille",
+                    )
+                  }
+                  className="inline-flex min-h-[44px] items-center rounded-md bg-[#FB7185] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40 md:h-8 md:min-h-0"
+                >
+                  Confirmer la suppression synchro
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteLipsync(false)}
+                  className="inline-flex min-h-[44px] items-center rounded-md border border-[#7A7A7A] bg-[#24242A] px-3 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] md:h-8 md:min-h-0"
+                >
+                  Annuler
+                </button>
+              </div>
+            </div>
+          )}
 
           {confirmDeleteRush && rushTotal > 1 && activeRushEntry && (
             <div

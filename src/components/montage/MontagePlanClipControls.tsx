@@ -9,6 +9,7 @@ import type {
   RespirationH,
   TransitionMontageH,
 } from "../../contracts/companionSchemas";
+import { formatMontagePlanConflict422Fr } from "../../lib/companionClient";
 import {
   ACCENT_MUSICAL_OPTIONS_H,
   CHEVAUCHEMENT_SONORE_OPTIONS_H,
@@ -87,14 +88,32 @@ export function MontagePlanClipControls({
     sceneIntensity === "silence" ? "heriter_scene" : (plan.accent_musical ?? "heriter_scene");
   const isSilenceSuspendu = clipAccent === "silence_suspendu";
 
+  const isConflictCombination = (overlap: string, respiration: string): boolean =>
+    overlap === "son_qui_deborde" &&
+    (respiration === "silence_appuye" || respiration === "longue");
+
   const applyPatch = async (patch: MontagePlanPatch) => {
     if (disabled) return;
+    const planPatch = patch.plans?.[0];
+    if (planPatch) {
+      const nextOverlap = planPatch.chevauchement_sonore ?? clipOverlap;
+      const nextResp = planPatch.respiration ?? clipRespiration;
+      if (isConflictCombination(nextOverlap, nextResp)) {
+        setErrorMsg(formatMontagePlanConflict422Fr());
+        return;
+      }
+    }
     setBusy(true);
     setErrorMsg(null);
     try {
       await onPatchMontagePlan(patch);
     } catch (err) {
-      setErrorMsg(sanitizeMontagePlanText(err instanceof Error ? err.message : "Réglage impossible."));
+      const rawMsg = err instanceof Error ? err.message : "Réglage impossible.";
+      if (/ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION/i.test(rawMsg)) {
+        setErrorMsg(formatMontagePlanConflict422Fr(rawMsg));
+      } else {
+        setErrorMsg(sanitizeMontagePlanText(rawMsg));
+      }
     } finally {
       setBusy(false);
     }

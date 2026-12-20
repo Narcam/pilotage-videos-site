@@ -555,7 +555,7 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     expect(screen.getByText("Google Flow · 25/11 13:15")).toBeInTheDocument();
     expect(screen.getAllByText("Synchro labiale · 25/11 14:20").length).toBeGreaterThan(0);
 
-    const deleteBtn = screen.getByRole("button", { name: /Supprimer cette prise/i });
+    const deleteBtn = screen.getByRole("button", { name: /^Supprimer cette prise$/i });
     fireEvent.click(deleteBtn);
 
     expect(screen.getByText(/Envoyer la prise « Google Flow · 25\/11 13:15 » à la Corbeille/i)).toBeInTheDocument();
@@ -568,12 +568,12 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     });
 
     // Only 1 take left -> delete button is hidden
-    expect(screen.queryByRole("button", { name: /Supprimer cette prise/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Supprimer cette prise$/i })).not.toBeInTheDocument();
 
     // Select C008 (also 2 takes) and switch to consultation_drive -> delete button strictly hidden
     fireEvent.click(screen.getAllByRole("button", { name: /C008/i })[0]!);
     expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Supprimer cette prise/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Supprimer cette prise$/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Mode Consultation$/i }));
@@ -582,7 +582,7 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     await waitFor(() => {
       expect(screen.getByText(/Consultation en lecture seule/i)).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Supprimer cette prise/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Supprimer cette prise$/i })).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

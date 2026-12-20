@@ -28,13 +28,19 @@ import {
   TEMP_CATEGORY_ORDER,
   formatBytesFr,
   formatLockStatusFr,
+  resolveCanReopen,
+  resolveEffectiveLockStatus,
   type TempCategoryKey,
 } from "./filmFormatters";
 import { formatReadableRefLabel } from "../histoire/refFormatters";
 
 interface FilmClosureSectionProps {
   episodeId: string;
+  episodeStatus?: string | null;
   closureState: ClosureStateResponse | null;
+  filmLockStatus?: string | null;
+  filmLock?: { status?: string | null; episode_id?: string | null } | null;
+  projectLock?: { status?: string | null; episode_id?: string | null } | null;
   lastBibleClosureResult: CloseWithBibleResponse | null;
   onCloseWithBible: (
     payload?: CloseWithBiblePayload,
@@ -60,7 +66,11 @@ interface CandidateItem {
 
 export function FilmClosureSection({
   episodeId,
+  episodeStatus,
   closureState,
+  filmLockStatus,
+  filmLock,
+  projectLock,
   lastBibleClosureResult,
   onCloseWithBible,
   onCloseWithoutBible,
@@ -73,14 +83,14 @@ export function FilmClosureSection({
     }
     const chars = closureState.candidates.characters.map((c) => ({
       id: c.ref_id,
-      label: formatReadableRefLabel(c.ref_id),
+      label: formatReadableRefLabel(c.ref_id, c.nom_lisible),
       groupLabel: "Personnage",
       validated: c.validated,
       defaultSelected: c.default_selected,
     }));
     const locs = closureState.candidates.locations.map((l) => ({
       id: l.ref_id,
-      label: formatReadableRefLabel(l.ref_id),
+      label: formatReadableRefLabel(l.ref_id, l.nom_lisible),
       groupLabel: "Décor",
       validated: l.validated,
       defaultSelected: l.default_selected,
@@ -254,7 +264,21 @@ export function FilmClosureSection({
   );
 
   const isLockedByOther = Boolean(closureState?.other_episode_locked);
-  const canReopen = Boolean(closureState?.can_reopen);
+  const effectiveEpisodeStatus = closureState?.episode_status ?? episodeStatus ?? "En cours";
+  const effectiveLockStatus = resolveEffectiveLockStatus({
+    closureLockStatus: closureState?.lock_status,
+    closureLock: closureState?.lock,
+    filmLockStatus,
+    filmLock,
+    projectLock,
+    episodeId,
+    episodeStatus: effectiveEpisodeStatus,
+  });
+  const canReopen = resolveCanReopen(
+    closureState?.can_reopen,
+    effectiveLockStatus,
+    effectiveEpisodeStatus,
+  );
   const isPostMergeReopen =
     closureState?.reopen_mode_candidate === "post_merge_technical";
 
@@ -272,9 +296,9 @@ export function FilmClosureSection({
             <p className="mt-0.5 text-xs text-[#A3A3AD]">
               Statut :{" "}
               <span className="font-semibold text-[#F2F2F2]">
-                {closureState?.episode_status ?? "En cours"}
+                {effectiveEpisodeStatus}
               </span>{" "}
-              · {formatLockStatusFr(closureState?.lock_status)}
+              · {formatLockStatusFr(effectiveLockStatus)}
             </p>
           </div>
         </div>

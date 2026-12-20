@@ -4,11 +4,15 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ContractDumpSchema,
+  DefaultFabricationModeSchema,
+  DeleteClipLipsyncVersionResponseSchema,
   EpisodeImportPreviewResponseSchema,
   EpisodeImportsListResponseSchema,
+  Lot1aV13ContractSchema,
   Lot2aV12ContractSchema,
   Lot3aV12ContractSchema,
   Lot4aV12ContractSchema,
+  MontagePlanConflict422Schema,
   SceneKeyframesBatch409ErrorSchema,
   SceneKeyframesBatchContractSchema,
   SceneKeyframesBatchJobSchema,
@@ -54,10 +58,11 @@ const EXPECTED_CONTRACT_KEYS = [
   "lot3a_v12",
   "lot4a_v12",
   "lot5a_v121",
+  "lot1a_v13",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 37 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 38 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1 + 1 lot1a_v13) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -488,5 +493,68 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(Lot2aV12ContractSchema.safeParse({ state_variants: {} }).success).toBe(false);
     expect(Lot3aV12ContractSchema.safeParse({ routes: {} }).success).toBe(false);
     expect(Lot4aV12ContractSchema.safeParse({ constants_dec17: {} }).success).toBe(false);
+  });
+
+  it("validates lot1a_v13 contract block and rejects invalid default_fabrication_mode or malformed conflict payloads", () => {
+    ensureZodJitless();
+    const parsed = ContractDumpSchema.parse(fixtureDump);
+    const v13 = parsed.lot1a_v13;
+    expect(v13).toBeDefined();
+    expect(v13?.cd_17_fabrication.allowed_values).toEqual([
+      "ANIMATION_FLOW",
+      "KEN_BURNS_2D",
+    ]);
+    expect(v13?.cd_18_lipsync.delete_response_fields).toContain("remaining_count");
+    expect(v13?.cd_18_lipsync.delete_response_fields).toContain("needs_lipsync");
+    expect(v13?.cd_19_montage_h.http_status).toBe(422);
+    expect(v13?.cd_19_montage_h.error_code).toBe(
+      "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION",
+    );
+
+    // Validations positives des nouveaux schémas lot1a_v13
+    expect(DefaultFabricationModeSchema.safeParse("ANIMATION_FLOW").success).toBe(true);
+    expect(DefaultFabricationModeSchema.safeParse("KEN_BURNS_2D").success).toBe(true);
+    expect(
+      DeleteClipLipsyncVersionResponseSchema.safeParse({
+        deleted: true,
+        deleted_version: 0,
+        remaining_count: 0,
+        was_active: true,
+        needs_lipsync: true,
+        versions: null,
+        clip: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      MontagePlanConflict422Schema.safeParse({
+        error: "validation_error",
+        code: "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION",
+        message: "Combinaison contradictoire.",
+      }).success,
+    ).toBe(true);
+
+    // Tests négatifs Zod (rejets obligatoires)
+    expect(DefaultFabricationModeSchema.safeParse("INVALID_MODE").success).toBe(false);
+    expect(DefaultFabricationModeSchema.safeParse("LIPSYNC_LOCAL").success).toBe(false);
+    expect(
+      Lot1aV13ContractSchema.safeParse({
+        cd_17_fabrication: { allowed_values: ["UNKNOWN"] },
+      }).success,
+    ).toBe(false);
+    expect(
+      DeleteClipLipsyncVersionResponseSchema.safeParse({
+        deleted: true,
+        remaining_count: -1,
+        was_active: true,
+        needs_lipsync: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      MontagePlanConflict422Schema.safeParse({
+        error: "validation_error",
+        code: "OTHER_CODE",
+        message: "err",
+      }).success,
+    ).toBe(false);
   });
 });
