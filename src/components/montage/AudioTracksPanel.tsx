@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import type {
   EpisodeDetailResponse,
   EpisodePlan,
+  MusicSegment,
   SfxScope,
 } from "../../contracts/companionSchemas";
 import { useKeyedDebounce } from "../../hooks/useDebouncedCallback";
@@ -27,6 +28,33 @@ import {
 } from "../../lib/companionClient";
 import { MediaAudioPreview } from "../MediaPreview";
 import { WaveformTrack } from "./WaveformTrack";
+
+export const MUSIC_DURATION_ALERT_THRESHOLD_SEC = 5;
+
+export function resolveMusicDurationWarningFr(
+  seg: Pick<
+    MusicSegment,
+    | "target_duration_sec"
+    | "actual_duration_sec"
+    | "duration_sec"
+    | "duration_mismatch_warning_fr"
+  >,
+  activeTakeDurationSec?: number | null,
+): string | null {
+  const targetSec = seg.target_duration_sec ?? seg.duration_sec ?? null;
+  const actualSec = activeTakeDurationSec ?? seg.actual_duration_sec ?? null;
+  if (targetSec != null && actualSec != null) {
+    const delta = Math.abs(actualSec - targetSec);
+    if (delta <= MUSIC_DURATION_ALERT_THRESHOLD_SEC) {
+      return null;
+    }
+    return (
+      seg.duration_mismatch_warning_fr ||
+      `Écart de durée musicale : ${Math.round(actualSec)} s générés pour ${Math.round(targetSec)} s cibles (écart ${Math.round(delta)} s).`
+    );
+  }
+  return seg.duration_mismatch_warning_fr ?? null;
+}
 
 interface AudioTracksPanelProps {
   episodeDetail: EpisodeDetailResponse;
@@ -291,6 +319,10 @@ export function AudioTracksPanel({
                 const takesCount = seg.takes.length;
                 const activeTake = seg.takes[seg.active_take_index] ?? seg.takes[0] ?? null;
                 const promptDraft = musicPromptsDraft[seg.id] ?? seg.prompt_fr;
+                const durationWarningFr = resolveMusicDurationWarningFr(
+                  seg,
+                  activeTake?.duration_sec ?? null,
+                );
                 const musicSrc = activeTake
                   ? isFixture
                     ? activeTake.media_url
@@ -399,12 +431,12 @@ export function AudioTracksPanel({
                       />
                     )}
 
-                    {seg.duration_mismatch_warning_fr && (
+                    {durationWarningFr && (
                       <p
                         role="note"
                         className="rounded-md border border-[#F59E0B]/50 bg-[#241E12] px-3 py-2 text-[11px] text-[#FCD34D]"
                       >
-                        {seg.duration_mismatch_warning_fr}
+                        {durationWarningFr}
                       </p>
                     )}
 
@@ -463,9 +495,9 @@ export function AudioTracksPanel({
                           <label htmlFor={`mus-prompt-${seg.id}`} className="text-[11px] font-semibold text-[#A3A3AD]">
                             Consigne musicale envoyée à l&apos;IA
                           </label>
-                          <input
+                          <textarea
                             id={`mus-prompt-${seg.id}`}
-                            type="text"
+                            rows={2}
                             value={promptDraft}
                             onChange={(e) =>
                               setMusicPromptsDraft((prev) => ({
@@ -612,9 +644,9 @@ export function AudioTracksPanel({
                 <label htmlFor="new-mus-prompt" className="text-[11px] font-semibold text-[#A3A3AD]">
                   Consigne musicale envoyée à l&apos;IA
                 </label>
-                <input
+                <textarea
                   id="new-mus-prompt"
-                  type="text"
+                  rows={2}
                   value={newMusPrompt}
                   onChange={(e) => setNewMusPrompt(e.target.value)}
                   placeholder="Ex. Cordes graves et vent"

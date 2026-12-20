@@ -16,7 +16,10 @@ import type {
 } from "../../contracts/companionSchemas";
 import { sanitizeJobErrorForDisplay, type FailedJobAlert } from "../../hooks/useStudioStore";
 import { isRenderFinalBlockedError } from "../../lib/companionClient";
-import { sanitizeMontagePlanText } from "../../lib/montagePlanLabels";
+import {
+  compactMontagePlanWarnings,
+  sanitizeMontagePlanText,
+} from "../../lib/montagePlanLabels";
 import { JobProgressCard } from "../JobProgressCard";
 import { formatBlockingReasonFr } from "./filmFormatters";
 
@@ -185,7 +188,7 @@ export function FilmAssemblySection({
           {intentionMontageFr?.trim() && (
             <p className="text-[#A3A3AD]">{sanitizeMontagePlanText(intentionMontageFr)}</p>
           )}
-          {montagePlanWarnings.map((w) => (
+          {compactMontagePlanWarnings(montagePlanWarnings).map((w) => (
             <p key={w} className="text-[11px] text-[#F59E0B]">
               {sanitizeMontagePlanText(w)}
             </p>

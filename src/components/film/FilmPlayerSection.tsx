@@ -6,7 +6,10 @@ import type {
   RenderFinal409Error,
 } from "../../contracts/companionSchemas";
 import type { FailedJobAlert } from "../../hooks/useStudioStore";
-import { resolveCompanionMediaUrl } from "../../lib/companionClient";
+import {
+  resolveClipKeyframeMediaUrl,
+  resolveCompanionMediaUrl,
+} from "../../lib/companionClient";
 import { sanitizeMontageUiMessage } from "../histoire/refFormatters";
 import { MediaVideoPreview } from "../MediaPreview";
 import {
@@ -104,9 +107,36 @@ export function FilmPlayerSection({
   const isLandscape = (filmState?.ratio_image ?? episodeDetail.ratio_image) === "16:9";
   const aspectRatio = isLandscape ? "16 / 9" : "9 / 16";
 
-  const activePlans = episodeDetail.plans.filter(
-    (p) => !p.is_cut && p.statut_sync !== "COUPE",
+  const activePlans = useMemo(
+    () =>
+      episodeDetail.plans.filter(
+        (p) => !p.is_cut && p.statut_sync !== "COUPE",
+      ),
+    [episodeDetail.plans],
   );
+
+  const posterSrc = useMemo(() => {
+    const canLoadMedia = canStreamCompanion || isFixture;
+    for (const plan of activePlans) {
+      const kf = resolveClipKeyframeMediaUrl(plan, projectId, episodeId, {
+        isFixture,
+        canLoadCompanionMedia: canLoadMedia,
+      });
+      if (kf) {
+        return kf;
+      }
+    }
+    for (const ref of episodeDetail.references ?? []) {
+      const rawRef = ref.media_url || ref.rel_path;
+      if (rawRef) {
+        const resolved = resolveCompanionMediaUrl(rawRef, projectId, episodeId);
+        if (resolved) {
+          return resolved;
+        }
+      }
+    }
+    return null;
+  }, [activePlans, canStreamCompanion, episodeDetail.references, episodeId, isFixture, projectId]);
   const totalDurationSec = useMemo(() => {
     if (filmState && filmState.chapters.length > 0) {
       return filmState.chapters.reduce((sum, ch) => sum + ch.duration_sec, 0);
@@ -186,6 +216,7 @@ export function FilmPlayerSection({
 
         <MediaVideoPreview
           src={videoSrc}
+          poster={posterSrc}
           label={playerLabel}
           aspectRatio={aspectRatio}
           driveWebViewLink={activeRender?.drive_web_view_link ?? null}

@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Film,
@@ -148,6 +149,7 @@ export function ClipVideoPanel({
   const [confirmDeleteLipsync, setConfirmDeleteLipsync] = useState(false);
   const [trimStartInput, setTrimStartInput] = useState<string>("0");
   const [trimEndInput, setTrimEndInput] = useState<string>("4");
+  const [trimOpen, setTrimOpen] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -178,6 +180,7 @@ export function ClipVideoPanel({
     setCopiedPrompt(false);
     setStatusMsg(null);
     setErrorMsg(null);
+    setTrimOpen(false);
     if (!plan.has_before_after && compareMode !== "after") {
       setCompareMode("after");
     }
@@ -488,6 +491,43 @@ export function ClipVideoPanel({
     );
   };
 
+  const renderCompactVideoStatus = (mode: "before" | "after") => {
+    const stateLabel =
+      mode === "before"
+        ? "Avant — Vidéo brute"
+        : plan.has_lipsync
+          ? "Après — Visage synchronisé"
+          : "Aperçu vidéo du clip";
+    const fileLabel =
+      mode === "before"
+        ? activeRushEntry?.label || (plan.has_flow_rush ? "Vidéo source active" : "Aucune vidéo source")
+        : activeLipsyncEntry?.label ||
+          (plan.has_lipsync ? "Visage synchronisé" : plan.has_flow_rush ? "Vidéo source active" : "Aucune vidéo prête");
+    const hasVideo = plan.has_flow_rush || plan.has_lipsync;
+
+    return (
+      <div className="flex flex-col gap-1.5 rounded-lg border border-[#2C2C34] bg-[#121212] p-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+              mode === "before"
+                ? "bg-[#38BDF8]/20 text-[#38BDF8]"
+                : "bg-[#34D399]/20 text-[#34D399]"
+            }`}
+          >
+            {stateLabel}
+          </span>
+          <span className="truncate text-[11px] text-[#A3A3AD]">{fileLabel}</span>
+        </div>
+        <p className="text-[11px] text-[#949494]">
+          {hasVideo
+            ? "Affiché dans le moniteur principal (activez Côte à côte pour comparer deux flux)."
+            : "Aucune vidéo générée ou importée sur ce clip."}
+        </p>
+      </div>
+    );
+  };
+
   return (
     <section
       aria-label="Vidéo du clip et comparaison"
@@ -589,7 +629,7 @@ export function ClipVideoPanel({
           {renderPreviewSurface("after")}
         </div>
       ) : (
-        renderPreviewSurface(plan.has_before_after && compareMode === "before" ? "before" : "after")
+        renderCompactVideoStatus(plan.has_before_after && compareMode === "before" ? "before" : "after")
       )}
 
       {/* Navigateurs de prises vidéo & synchro (édition PC uniquement) */}
@@ -814,142 +854,7 @@ export function ClipVideoPanel({
         </div>
       )}
 
-      {/* Raccord 1 clic (édition uniquement) */}
-      {!readOnly && (
-        <div className="flex flex-col gap-1.5 rounded-md border border-[#2C2C34] bg-[#121212] p-2.5">
-          <button
-            type="button"
-            disabled={busyKey !== null || plan.can_extract_last_frame === false}
-            onClick={() =>
-              void runAction("raccord-prev", async () => {
-                const res = await extractKeyframeFromPreviousClipAction(plan.plan_id);
-                if (res) {
-                  setStatusMsg(
-                    `Dernière image du clip ${res.previous_clip_code} reprise (Image ${res.versions.active_index + 1} / ${res.versions.total_versions}).`,
-                  );
-                }
-              })
-            }
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[#34D399] bg-[#1B1B20] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
-          >
-            <ImageIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Reprendre la dernière image du clip précédent</span>
-          </button>
-          <p className="text-[11px] text-[#A3A3AD]">
-            {plan.can_extract_last_frame === false && plan.last_frame_disabled_reason_fr
-              ? plan.last_frame_disabled_reason_fr
-              : "Extrait la dernière image du clip actif précédent comme nouvelle image clé de ce clip."}
-          </p>
-        </div>
-      )}
-
-      {/* Rognage chirurgical non destructif (édition uniquement si vidéo brute présente) */}
-      {!readOnly && plan.has_flow_rush && (
-        <div className="flex flex-col gap-2 rounded-md border border-[#2C2C34] bg-[#121212] p-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#38BDF8]">
-              <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Rognage vidéo</span>
-            </span>
-            {plan.trim_start_sec != null && plan.trim_end_sec != null && (
-              <span className="rounded-full bg-[#38BDF8]/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#38BDF8]">
-                {plan.trim_start_sec.toFixed(1)} s – {plan.trim_end_sec.toFixed(1)} s
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-[#A3A3AD]">
-            La prise brute reste conservée dans les versions vidéo.
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="clip-trim-start" className="text-[11px] font-semibold text-[#A3A3AD]">
-                Début (s)
-              </label>
-              <input
-                id="clip-trim-start"
-                type="number"
-                min={0}
-                step={0.1}
-                value={trimStartInput}
-                onChange={(e) => setTrimStartInput(e.target.value)}
-                className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 py-1.5 text-xs tabular-nums text-[#F2F2F2] md:min-h-0"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="clip-trim-end" className="text-[11px] font-semibold text-[#A3A3AD]">
-                Fin (s)
-              </label>
-              <input
-                id="clip-trim-end"
-                type="number"
-                min={0.5}
-                step={0.1}
-                value={trimEndInput}
-                onChange={(e) => setTrimEndInput(e.target.value)}
-                className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 py-1.5 text-xs tabular-nums text-[#F2F2F2] md:min-h-0"
-              />
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={busyKey !== null}
-              onClick={() => {
-                const startVal = Number(trimStartInput);
-                const endVal = Number(trimEndInput);
-                if (!Number.isFinite(startVal) || !Number.isFinite(endVal) || startVal < 0) {
-                  setErrorMsg("Saisissez des bornes de début et de fin valides.");
-                  setStatusMsg(null);
-                  return;
-                }
-                if (endVal <= startVal || endVal - startVal < 0.5 - 1e-6) {
-                  setErrorMsg("La durée conservée doit être d'au moins 0,5 s.");
-                  setStatusMsg(null);
-                  return;
-                }
-                void runAction("trim-video", async () => {
-                  const res = await trimClipVideoAction(plan.plan_id, {
-                    trim_start_sec: startVal,
-                    trim_end_sec: endVal,
-                  });
-                  switchCompareToBefore();
-                  if (res) {
-                    setStatusMsg(
-                      `Vidéo rognée (${startVal.toFixed(1)} s – ${endVal.toFixed(1)} s). Prise brute conservée.`,
-                    );
-                  }
-                });
-              }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#38BDF8] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40 md:h-8 md:min-h-0"
-            >
-              <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Rogner la vidéo</span>
-            </button>
-            <button
-              type="button"
-              disabled={
-                busyKey !== null ||
-                (plan.trim_start_sec == null &&
-                  plan.trim_end_sec == null &&
-                  activeRushEntry?.metadata?.source !== "video_trim")
-              }
-              onClick={() =>
-                void runAction("trim-reset", async () => {
-                  await trimClipVideoAction(plan.plan_id, { reset: true });
-                  switchCompareToBefore();
-                  setStatusMsg("Rognage réinitialisé sur la prise brute d'origine.");
-                })
-              }
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 text-xs font-semibold text-[#F2F2F2] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Réinitialiser le rognage</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* B1. Carte Google Flow + Boîte de réception (ANIMATION_FLOW & LIPSYNC_LOCAL, édition uniquement) */}
+      {/* B1. Carte Google Flow + Boîte de réception (remontée pour accès direct, édition uniquement) */}
       {showFlowTools && (
         <div className="flex flex-col gap-3 border-t border-[#2C2C34] pt-3">
           <FlowCardPanel
@@ -1082,6 +987,157 @@ export function ClipVideoPanel({
               <span>Importer depuis un autre dossier (.mp4)</span>
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Raccord 1 clic (édition uniquement) */}
+      {!readOnly && (
+        <div className="flex flex-col gap-1.5 rounded-md border border-[#2C2C34] bg-[#121212] p-2.5">
+          <button
+            type="button"
+            disabled={busyKey !== null || plan.can_extract_last_frame === false}
+            onClick={() =>
+              void runAction("raccord-prev", async () => {
+                const res = await extractKeyframeFromPreviousClipAction(plan.plan_id);
+                if (res) {
+                  setStatusMsg(
+                    `Dernière image du clip ${res.previous_clip_code} reprise (Image ${res.versions.active_index + 1} / ${res.versions.total_versions}).`,
+                  );
+                }
+              })
+            }
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[#34D399] bg-[#1B1B20] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
+          >
+            <ImageIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Reprendre la dernière image du clip précédent</span>
+          </button>
+          <p className="text-[11px] text-[#A3A3AD]">
+            {plan.can_extract_last_frame === false && plan.last_frame_disabled_reason_fr
+              ? plan.last_frame_disabled_reason_fr
+              : "Extrait la dernière image du clip actif précédent comme nouvelle image clé de ce clip."}
+          </p>
+        </div>
+      )}
+
+      {/* Rognage chirurgical non destructif — replié par défaut en Niveau 2 */}
+      {!readOnly && plan.has_flow_rush && (
+        <div className="flex flex-col rounded-md border border-[#2C2C34] bg-[#121212]">
+          <button
+            type="button"
+            aria-expanded={trimOpen}
+            aria-controls="clip-trim-panel"
+            onClick={() => setTrimOpen((prev) => !prev)}
+            className="flex min-h-[44px] w-full items-center justify-between gap-2 px-2.5 py-2 text-left hover:bg-[#1B1B20] md:min-h-[36px]"
+          >
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#38BDF8]">
+              <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Rognage vidéo</span>
+            </span>
+            <span className="inline-flex items-center gap-2">
+              {plan.trim_start_sec != null && plan.trim_end_sec != null && (
+                <span className="rounded-full bg-[#38BDF8]/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#38BDF8]">
+                  {plan.trim_start_sec.toFixed(1)} s – {plan.trim_end_sec.toFixed(1)} s
+                </span>
+              )}
+              <ChevronDown
+                className={`h-4 w-4 text-[#A3A3AD] transition-transform ${trimOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+          {trimOpen && (
+            <div id="clip-trim-panel" className="flex flex-col gap-2 border-t border-[#2C2C34] p-2.5">
+              <p className="text-[11px] text-[#A3A3AD]">
+                La prise brute reste conservée dans les versions vidéo.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="clip-trim-start" className="text-[11px] font-semibold text-[#A3A3AD]">
+                    Début (s)
+                  </label>
+                  <input
+                    id="clip-trim-start"
+                    type="number"
+                    min={0}
+                    step={0.1}
+                    value={trimStartInput}
+                    onChange={(e) => setTrimStartInput(e.target.value)}
+                    className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 py-1.5 text-xs tabular-nums text-[#F2F2F2] md:min-h-0"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="clip-trim-end" className="text-[11px] font-semibold text-[#A3A3AD]">
+                    Fin (s)
+                  </label>
+                  <input
+                    id="clip-trim-end"
+                    type="number"
+                    min={0.5}
+                    step={0.1}
+                    value={trimEndInput}
+                    onChange={(e) => setTrimEndInput(e.target.value)}
+                    className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 py-1.5 text-xs tabular-nums text-[#F2F2F2] md:min-h-0"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busyKey !== null}
+                  onClick={() => {
+                    const startVal = Number(trimStartInput);
+                    const endVal = Number(trimEndInput);
+                    if (!Number.isFinite(startVal) || !Number.isFinite(endVal) || startVal < 0) {
+                      setErrorMsg("Saisissez des bornes de début et de fin valides.");
+                      setStatusMsg(null);
+                      return;
+                    }
+                    if (endVal <= startVal || endVal - startVal < 0.5 - 1e-6) {
+                      setErrorMsg("La durée conservée doit être d'au moins 0,5 s.");
+                      setStatusMsg(null);
+                      return;
+                    }
+                    void runAction("trim-video", async () => {
+                      const res = await trimClipVideoAction(plan.plan_id, {
+                        trim_start_sec: startVal,
+                        trim_end_sec: endVal,
+                      });
+                      switchCompareToBefore();
+                      if (res) {
+                        setStatusMsg(
+                          `Vidéo rognée (${startVal.toFixed(1)} s – ${endVal.toFixed(1)} s). Prise brute conservée.`,
+                        );
+                      }
+                    });
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#38BDF8] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40 md:h-8 md:min-h-0"
+                >
+                  <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Rogner la vidéo</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    busyKey !== null ||
+                    (plan.trim_start_sec == null &&
+                      plan.trim_end_sec == null &&
+                      activeRushEntry?.metadata?.source !== "video_trim")
+                  }
+                  onClick={() =>
+                    void runAction("trim-reset", async () => {
+                      await trimClipVideoAction(plan.plan_id, { reset: true });
+                      switchCompareToBefore();
+                      setStatusMsg("Rognage réinitialisé sur la prise brute d'origine.");
+                    })
+                  }
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 text-xs font-semibold text-[#F2F2F2] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Réinitialiser le rognage</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

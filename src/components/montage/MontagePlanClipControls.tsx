@@ -13,6 +13,7 @@ import { formatMontagePlanConflict422Fr } from "../../lib/companionClient";
 import {
   ACCENT_MUSICAL_OPTIONS_H,
   CHEVAUCHEMENT_SONORE_OPTIONS_H,
+  compactMontagePlanWarnings,
   isFaceCameraPlanH,
   RESPIRATION_OPTIONS_H,
   sanitizeMontagePlanText,
@@ -205,7 +206,7 @@ export function MontagePlanClipControls({
       </div>
       {warnings.length > 0 && (
         <div className="flex flex-col gap-1 rounded-md border border-[#F59E0B]/50 bg-[#241E12] p-2 text-[11px] text-[#F59E0B]">
-          {warnings.map((w) => (
+          {compactMontagePlanWarnings(warnings).map((w) => (
             <p key={w} className="flex items-start gap-1.5">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{sanitizeMontagePlanText(w)}</span>

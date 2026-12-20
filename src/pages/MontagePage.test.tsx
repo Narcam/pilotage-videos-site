@@ -110,6 +110,9 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
       target: { value: "Claire regarde la lanterne dans la brume." },
     });
     fireEvent.click(screen.getByRole("button", { name: /Traduire en consigne visuelle/i }));
+    // Consigne visuelle (anglais) is collapsed by default (Lot 1b-2)
+    const enToggle = screen.getByRole("button", { name: /Consigne visuelle \(anglais\)/i });
+    fireEvent.click(enToggle);
     await waitFor(() => {
       const enBox = screen.getByLabelText(/Consigne visuelle \(anglais\)/i) as HTMLTextAreaElement;
       expect(enBox.value).toContain("warm glowing brass lantern");
@@ -850,9 +853,10 @@ describe("Atelier Montage J5.5b (?fixture=1)", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
     expect(screen.getByText("Image 2 / 2")).toBeInTheDocument();
 
-    // Surgical trim on C004 (with Avant/Après comparator)
+    // Surgical trim on C004 (with Avant/Après comparator) — Rognage vidéo is collapsed by default (Lot 1b-2)
     fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
     fireEvent.click(screen.getByRole("tab", { name: /Vidéo & Flow/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Rognage vidéo/i }));
 
     // Invalid trim (< 0.5s) shows French validation message
     fireEvent.change(screen.getByLabelText(/Début \(s\)/i), { target: { value: "2.0" } });

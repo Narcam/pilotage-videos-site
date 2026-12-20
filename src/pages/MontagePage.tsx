@@ -429,7 +429,16 @@ export function MontagePage() {
                   isLandscape ? "max-w-[640px]" : "max-w-[340px]"
                 }`}
               >
-                {activeVideoSrc ? (
+                {monitorView === "split" && currentPlan?.has_before_after ? (
+                  <div className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#F59E0B]/60 bg-[#121212] px-4 py-6 text-center text-xs text-[#A3A3AD]">
+                    <span className="font-bold text-[#F59E0B]">
+                      Comparaison côte à côte active
+                    </span>
+                    <span>
+                      Les deux flux Avant / Après sont affichés dans le panneau Vidéo &amp; Flow.
+                    </span>
+                  </div>
+                ) : activeVideoSrc ? (
                   <MediaVideoPreview
                     key={activeVideoKey}
                     src={activeVideoSrc}

@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ImagePlus,
@@ -88,6 +89,11 @@ export function ReferenceCard({
   const [sheetMode, setSheetMode] = useState<"single" | "turnaround_sheet">(
     ref.ref_type === "DECOR" ? "single" : (ref.sheet_mode ?? "single"),
   );
+  const [editExpanded, setEditExpanded] = useState(false);
+
+  useEffect(() => {
+    setEditExpanded(false);
+  }, [ref.ref_id]);
 
   useEffect(() => {
     setCardDescription(initialDesc);
@@ -125,6 +131,8 @@ export function ReferenceCard({
           displayedVersionId &&
           (!ref.validated_version_id || ref.validated_version_id === displayedVersionId))),
   );
+  const isValidatedCard = !isToGenerate && (isCurrentTrialBible || isDisplayedVersionValidated);
+  const showEditControls = !readOnly && (!isValidatedCard || editExpanded);
   const displayLabel = formatReadableRefLabel(ref.ref_id, ref.nom_lisible);
 
   const lightboxItems: LightboxImageItem[] =
@@ -208,7 +216,7 @@ export function ReferenceCard({
         </button>
       )}
 
-      {!readOnly && (
+      {showEditControls && (
         <div className="flex flex-col gap-2">
           <label htmlFor={`card-desc-${ref.ref_id}`} className="text-[11px] font-semibold text-[#A3A3AD]">
             Description visuelle (français)
@@ -289,7 +297,7 @@ export function ReferenceCard({
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex items-center gap-1">
-              {!readOnly && (
+              {showEditControls && (
                 <button
                   type="button"
                   aria-label={`Essai précédent pour ${displayLabel}`}
@@ -303,7 +311,7 @@ export function ReferenceCard({
               <span className="min-w-[78px] text-center text-xs font-bold tabular-nums text-[#F2F2F2]">
                 Essai {total > 0 ? activeIdx + 1 : 0} / {total}
               </span>
-              {!readOnly && (
+              {showEditControls && (
                 <button
                   type="button"
                   aria-label={`Essai suivant pour ${displayLabel}`}
@@ -314,7 +322,7 @@ export function ReferenceCard({
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
-              {!readOnly && !isCurrentTrialBible && displayedVersionId && (
+              {showEditControls && !isCurrentTrialBible && displayedVersionId && (
                 <button
                   type="button"
                   disabled={bibleLocked || busy || isDeleting}
@@ -326,7 +334,21 @@ export function ReferenceCard({
                 </button>
               )}
             </div>
-            {!readOnly && (
+            {!readOnly && isValidatedCard && (
+              <button
+                type="button"
+                aria-expanded={editExpanded}
+                onClick={() => setEditExpanded((prev) => !prev)}
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#24242A] md:h-7 md:min-h-0"
+              >
+                <span>Modifier / Nouvel essai</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-[#A3A3AD] transition-transform ${editExpanded ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+            {showEditControls && (
               <button
                 type="button"
                 disabled={bibleLocked || busy}
@@ -348,7 +370,7 @@ export function ReferenceCard({
             )}
           </div>
 
-          {!readOnly && !isCurrentTrialBible && (
+          {showEditControls && !isCurrentTrialBible && (
             <div className="flex flex-col gap-2">
               <button
                 type="button"
