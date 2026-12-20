@@ -8,14 +8,18 @@ import {
   DeleteClipLipsyncVersionResponseSchema,
   EpisodeImportPreviewResponseSchema,
   EpisodeImportsListResponseSchema,
+  EpisodePlanSchema,
+  EpisodeSfxItemSchema,
   Lot1aV13ContractSchema,
   Lot2aV12ContractSchema,
+  Lot2aV13ContractSchema,
   Lot3aV12ContractSchema,
   Lot4aV12ContractSchema,
   MontagePlanConflict422Schema,
   SceneKeyframesBatch409ErrorSchema,
   SceneKeyframesBatchContractSchema,
   SceneKeyframesBatchJobSchema,
+  SfxCategorySchema,
   ensureZodJitless,
 } from "./companionSchemas";
 import fixtureDump from "./__fixtures__/companion_contract_dump.json";
@@ -59,10 +63,11 @@ const EXPECTED_CONTRACT_KEYS = [
   "lot4a_v12",
   "lot5a_v121",
   "lot1a_v13",
+  "lot2a_v13",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 38 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1 + 1 lot1a_v13) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 39 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1 + 1 lot1a_v13 + 1 lot2a_v13) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -182,7 +187,8 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsed.clip_video_trim.duration_sec).toBe(3.5);
     expect(parsed.clip_video_trim.clip?.trim_start_sec).toBe(1);
     expect(parsed.clip_video_trim.clip?.trim_end_sec).toBe(4.5);
-    expect(parsed.clip_video_trim.versions.total_versions).toBe(2);
+    expect(parsed.clip_video_trim.non_destructive).toBe(true);
+    expect(parsed.clip_video_trim.versions.total_versions).toBe(1);
 
     expect(parsed.image_retouch.retouched).toBe(true);
     expect(parsed.image_retouch.preserve_composition).toBe(true);
@@ -554,6 +560,68 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
         error: "validation_error",
         code: "OTHER_CODE",
         message: "err",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates lot2a_v13 contract block and rejects invalid sfx_category, offset_sec or trim bounds", () => {
+    ensureZodJitless();
+    const parsed = ContractDumpSchema.parse(fixtureDump);
+    const lot2a = parsed.lot2a_v13;
+    expect(lot2a).toBeDefined();
+    expect(lot2a?.two_bus_audio.buses).toEqual(["amb_bus", "sfx_spot_bus"]);
+    expect(lot2a?.two_bus_audio.sfx_categories).toEqual(["ambiance", "ponctuel"]);
+    expect(lot2a?.two_bus_audio.sfx_spot_bus_sidechain).toBe(false);
+    expect(lot2a?.native_audio_guard.default_volume).toBe(0);
+    expect(lot2a?.native_audio_guard.allowed_on_spoken_plan).toBe(false);
+    expect(lot2a?.non_destructive_trim.non_destructive).toBe(true);
+    expect(lot2a?.non_destructive_trim.voice_margin_sec).toBe(0.18);
+    expect(lot2a?.non_destructive_trim.invalidates_lipsync).toBe(false);
+    expect(lot2a?.tts_prosody.silent_translation).toBe(true);
+    expect(lot2a?.tts_prosody.new_ui_level1_controls).toBe(0);
+    expect(lot2a?.effective_fabrication_mode_wiring.backward_compatible).toBe(true);
+
+    const baseSfx = parsed.sfx_items.created.sfx_item;
+    expect(
+      EpisodeSfxItemSchema.safeParse({
+        ...baseSfx,
+        sfx_category: "ponctuel",
+        offset_sec: 0.75,
+      }).success,
+    ).toBe(true);
+
+    // Negative Zod rejections
+    expect(SfxCategorySchema.safeParse("inconnu").success).toBe(false);
+    expect(
+      EpisodeSfxItemSchema.safeParse({
+        ...baseSfx,
+        sfx_category: "invalide",
+      }).success,
+    ).toBe(false);
+    expect(
+      EpisodeSfxItemSchema.safeParse({
+        ...baseSfx,
+        offset_sec: -0.5,
+      }).success,
+    ).toBe(false);
+
+    const basePlan = parsed.episode_detail.plans[0]!;
+    expect(
+      EpisodePlanSchema.safeParse({
+        ...basePlan,
+        trim_start_sec: -1,
+      }).success,
+    ).toBe(false);
+    expect(
+      EpisodePlanSchema.safeParse({
+        ...basePlan,
+        trim_end_sec: -0.2,
+      }).success,
+    ).toBe(false);
+    expect(
+      Lot2aV13ContractSchema.safeParse({
+        schema_version: "v1.3-lot2a",
+        tts_prosody: { silent_translation: true, new_ui_level1_controls: 1, samples: {} },
       }).success,
     ).toBe(false);
   });

@@ -364,6 +364,22 @@ export function sanitizeJobTextForDisplay(
   return cleaned || null;
 }
 
+const VOICE_TRIM_MARGIN_SEC = 0.18;
+
+function isPlanSpoken(plan: {
+  dialogue?: string | null;
+  voix_off?: string | null;
+  dialogues?: ReadonlyArray<{ replique?: string | null }>;
+}): boolean {
+  if (plan.dialogue?.trim()) {
+    return true;
+  }
+  if (plan.voix_off?.trim()) {
+    return true;
+  }
+  return Boolean(plan.dialogues?.some((d) => Boolean(d.replique?.trim())));
+}
+
 export function shouldClearFailedJobAlert(
   alert: FailedJobAlert | null,
   jobs: ReadonlyArray<Job>,
@@ -3969,6 +3985,22 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             payload.audio_natif_volume !== undefined
               ? payload.audio_natif_volume
               : p.audio_natif_volume;
+          const nextSpoken = isPlanSpoken({
+            dialogue: nextDialogue,
+            voix_off: payload.voix_off !== undefined ? payload.voix_off : p.voix_off,
+            dialogues: nextDialogues,
+          });
+          if (payload.audio_natif_volume !== undefined && payload.audio_natif_volume > 0 && nextSpoken) {
+            throw new CompanionHttpError(
+              400,
+              "Le son d'origine de la vidéo est désactivé sur les plans parlés pour préserver la netteté de la voix.",
+              "validation_error",
+            );
+          }
+          const nextTrimStart =
+            "trim_start_sec" in payload ? (payload.trim_start_sec ?? null) : (p.trim_start_sec ?? null);
+          const nextTrimEnd =
+            "trim_end_sec" in payload ? (payload.trim_end_sec ?? null) : (p.trim_end_sec ?? null);
           const nextVoiceFit = computeFixtureVoiceFit({
             niveau_fabrication: nextNiveau,
             duree_rush_reelle_sec: p.duree_rush_reelle_sec,
@@ -4027,6 +4059,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             dialogues: nextDialogues,
             face_side: nextFaceSide,
             audio_natif_volume: nextVol,
+            trim_start_sec: nextTrimStart,
+            trim_end_sec: nextTrimEnd,
             voice_fit: nextVoiceFit,
           };
         });
@@ -5434,6 +5468,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           filename: payload.filename ?? chosenItem?.filename ?? null,
           label: payload.label?.trim() || chosenItem?.title || famObj?.label || payload.family,
           scope: payload.scope,
+          sfx_category: payload.sfx_category ?? (payload.scope === "clip" ? "ponctuel" : "ambiance"),
+          offset_sec:
+            payload.scope === "clip" ? Math.max(0, Number(payload.offset_sec ?? 0)) : 0,
           clip_id: payload.clip_id ?? payload.target_clip_id ?? null,
           target_clip_id: payload.target_clip_id ?? payload.clip_id ?? null,
           scene_ids: payload.scene_ids ?? (startScene === endScene ? [startScene] : [startScene, endScene]),
@@ -5533,6 +5570,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             ...item,
             family: famObj?.id ?? targetFamily,
             scope: nextScope,
+            sfx_category: payload.sfx_category ?? item.sfx_category,
+            offset_sec:
+              nextScope === "clip"
+                ? payload.offset_sec !== undefined
+                  ? Math.max(0, Number(payload.offset_sec))
+                  : (item.offset_sec ?? 0)
+                : 0,
             volume: payload.volume ?? item.volume,
             volume_db: payload.volume_db ?? item.volume_db,
             clip_id: resolvedClipId,
@@ -7786,25 +7830,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               targetPlan.duree_estimee_sec;
 
         const isReset = "reset" in payload && payload.reset === true;
-        let nextRushSlot = rushSlot;
+        const nextRushSlot = rushSlot;
         let nextTrimStart: number | null = null;
         let nextTrimEnd: number | null = null;
         let nextDur = sourceDuration;
-        let activeVersionNum = rawEntry.version;
-        let activeSha = rawEntry.sha256;
+        const activeVersionNum = rawEntry.version;
+        const activeSha = rawEntry.sha256;
 
-        if ("reset" in payload && payload.reset === true) {
-          const rawIdx = Math.max(
-            0,
-            rushSlot.versions.findIndex((v) => v.version === rawEntry.version),
-          );
-          nextRushSlot = {
-            ...rushSlot,
-            active_version: rawEntry.version,
-            active_index: rawIdx,
-            sha256: rawEntry.sha256,
-          };
-        } else {
+        if (!isReset) {
           const trimPayload = payload as { trim_start_sec: number; trim_end_sec: number };
           const start = Number(trimPayload.trim_start_sec);
           const end = Number(trimPayload.trim_end_sec);
@@ -7829,40 +7862,26 @@ export function StudioProvider({ children }: { children: ReactNode }) {
               "validation_error",
             );
           }
+          const voiceDuration =
+            targetPlan.duree_audio_reelle_sec ?? targetPlan.duree_audio_sec ?? 0;
+          if (isPlanSpoken(targetPlan) && voiceDuration > 0) {
+            const minEnd = Number((voiceDuration + VOICE_TRIM_MARGIN_SEC).toFixed(2));
+            if (
+              end < voiceDuration + VOICE_TRIM_MARGIN_SEC - 1e-6 ||
+              end - start < voiceDuration + VOICE_TRIM_MARGIN_SEC - 1e-6
+            ) {
+              throw new CompanionHttpError(
+                400,
+                `La coupe demandée tronquerait la voix : la fin doit rester au moins à ${minEnd.toFixed(2).replace(".", ",")} s (fin de la voix + 0,18 s).`,
+                "validation_error",
+              );
+            }
+          }
           const startR = Number(start.toFixed(3));
           const endR = Number(Math.min(end, sourceDuration).toFixed(3));
-          const trimmedDur = Number(Math.max(0.5, endR - startR).toFixed(3));
-          const nextVer = rushSlot.total_versions + 1;
-          const trimEntry = {
-            version: nextVer,
-            label: `Rogné (${startR.toFixed(1)}s–${endR.toFixed(1)}s)`,
-            filename: `v00${nextVer}_${targetPlan.plan_id}_trim.mp4`,
-            rel_path: `_versions/rushes/${targetPlan.plan_id}/v00${nextVer}.mp4`,
-            sha256: `fixture-trim-${targetPlan.plan_id}-${nextVer}`,
-            size_bytes: 1240000,
-            created_at: new Date().toISOString(),
-            metadata: {
-              source: "video_trim",
-              raw_version: rawEntry.version,
-              trim_start_sec: startR,
-              trim_end_sec: endR,
-              source_duration_sec: sourceDuration,
-              duration_sec: trimmedDur,
-            },
-          };
-          const nextVersions = [...rushSlot.versions, trimEntry];
-          nextRushSlot = {
-            active_version: nextVer,
-            active_index: nextVersions.length - 1,
-            total_versions: nextVersions.length,
-            sha256: trimEntry.sha256,
-            versions: nextVersions,
-          };
           nextTrimStart = startR;
           nextTrimEnd = endR;
-          nextDur = trimmedDur;
-          activeVersionNum = nextVer;
-          activeSha = trimEntry.sha256;
+          nextDur = Number(Math.max(0.5, endR - startR).toFixed(3));
         }
 
         let updatedClip: EpisodePlan | null = null;
@@ -7873,7 +7892,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           }
           const nextFit = computeFixtureVoiceFit({
             niveau_fabrication: p.niveau_fabrication,
-            duree_rush_reelle_sec: nextDur,
+            duree_rush_reelle_sec: p.duree_rush_reelle_sec,
             duree_cible_sec: p.duree_cible_sec,
             palier_flow_sec: p.palier_flow_sec,
             duree_estimee_sec: p.duree_estimee_sec,
@@ -7882,15 +7901,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             voix_off: p.voix_off,
             dialogues: p.dialogues,
           });
-          staleLipsyncFlag =
-            p.lipsync_required && p.has_lipsync ? true : p.stale_lipsync;
+          staleLipsyncFlag = p.stale_lipsync;
           const nextPlan: EpisodePlan = {
             ...p,
             trim_start_sec: nextTrimStart,
             trim_end_sec: nextTrimEnd,
-            duree_rush_reelle_sec: nextDur,
             voice_fit: nextFit,
-            stale_rush: false,
+            stale_rush: p.stale_rush,
             stale_lipsync: staleLipsyncFlag,
             versions: {
               keyframe: p.versions?.keyframe ?? {
@@ -7921,6 +7938,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         return {
           trimmed: !isReset,
           reset: isReset,
+          non_destructive: true,
           project_id: selectedProjectId,
           episode_id: selectedEpisodeId,
           plan_id: targetPlan.plan_id,

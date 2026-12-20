@@ -127,11 +127,12 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
       );
     });
 
-    // Micro-setting 3: Son ambiant du clip enabled on rush clip
-    const ambientSlider = screen.getByLabelText(/Son ambiant du clip/i) as HTMLInputElement;
-    expect(ambientSlider).not.toBeDisabled();
-    fireEvent.change(ambientSlider, { target: { value: "40" } });
-    fireEvent.blur(ambientSlider);
+    // Micro-setting 3: Son natif Google Flow disabled on speaking clip C004
+    const ambientSlider = screen.getByLabelText(/Son natif Google Flow/i) as HTMLInputElement;
+    expect(ambientSlider).toBeDisabled();
+    expect(
+      screen.getByText(/Désactivé sur les plans parlés pour préserver la netteté de la voix\./i),
+    ).toBeInTheDocument();
 
     // Micro-setting 2: Switch to Image animée 2D -> voice_fit automatic
     fireEvent.change(screen.getByLabelText(/Style d'animation/i), {
@@ -864,25 +865,21 @@ describe("Atelier Montage J5.5b (?fixture=1)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Rogner la vidéo/i }));
     expect(screen.getByRole("alert")).toHaveTextContent(/au moins 0,5 s/i);
 
-    // Valid trim (1.0s - 4.5s) -> Vidéo 3 / 3, switches comparator to Avant, updates duration
-    fireEvent.change(screen.getByLabelText(/Début \(s\)/i), { target: { value: "1.0" } });
-    fireEvent.change(screen.getByLabelText(/Fin \(s\)/i), { target: { value: "4.5" } });
+    // Valid non-destructive trim on speaking clip C004 (voice = 4.96 s -> min end 5.14 s)
+    fireEvent.change(screen.getByLabelText(/Début \(s\)/i), { target: { value: "0.0" } });
+    fireEvent.change(screen.getByLabelText(/Fin \(s\)/i), { target: { value: "5.5" } });
     fireEvent.click(screen.getByRole("button", { name: /Rogner la vidéo/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Vidéo 3 / 3")).toBeInTheDocument();
-      expect(screen.getByText(/Rush : 3\.50 s/i)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /Avant \(vidéo brute\)/i })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
+      expect(screen.getByText(/Coupe non destructive enregistrée/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/0\.0 s – 5\.5 s/i).length).toBeGreaterThanOrEqual(1);
     });
 
-    // Reset trim -> restores original duration (6.04 s)
-    fireEvent.click(screen.getByRole("button", { name: /Réinitialiser le rognage/i }));
+    // Reset trim -> restores full original rush
+    fireEvent.click(screen.getByRole("button", { name: /Réinitialiser la coupe/i }));
     await waitFor(() => {
-      expect(screen.getByText(/Rush : 6\.04 s/i)).toBeInTheDocument();
-      expect(screen.getByText(/Rognage réinitialisé/i)).toBeInTheDocument();
+      expect(screen.getByText(/Coupe réinitialisée/i)).toBeInTheDocument();
     });
 
     expect(fetchSpy).not.toHaveBeenCalled();

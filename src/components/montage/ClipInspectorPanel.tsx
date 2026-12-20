@@ -509,6 +509,57 @@ export function ClipInspectorPanel({
     }
   };
 
+  const isSpokenPlan = useMemo(() => {
+    if (!plan) {
+      return false;
+    }
+    return Boolean(
+      dialogue.trim() ||
+        plan.dialogue?.trim() ||
+        plan.voix_off?.trim() ||
+        plan.dialogues.some((d) => Boolean(d.replique?.trim())),
+    );
+  }, [dialogue, plan]);
+
+  const hasActiveSfxOnClip = useMemo(() => {
+    if (!plan || !episodeDetail?.sfx_items?.length) {
+      return false;
+    }
+    const sceneOrder = episodeDetail.scenes.map((sc) => sc.scene_id);
+    const planSceneIdx = sceneOrder.indexOf(plan.scene_id);
+    return episodeDetail.sfx_items.some((item) => {
+      if (item.removed) {
+        return false;
+      }
+      if (item.scope === "clip") {
+        return (
+          item.clip_id === plan.plan_id ||
+          item.clip_id === plan.clip_code ||
+          item.target_clip_id === plan.plan_id ||
+          item.target_clip_id === plan.clip_code
+        );
+      }
+      if (item.scene_ids.includes(plan.scene_id)) {
+        return true;
+      }
+      if (item.start_scene_id === plan.scene_id || item.end_scene_id === plan.scene_id) {
+        return true;
+      }
+      if (item.scope === "multi_scenes" && planSceneIdx >= 0) {
+        const startIdx = sceneOrder.indexOf(item.start_scene_id);
+        const endIdx = sceneOrder.indexOf(item.end_scene_id);
+        if (startIdx >= 0 && endIdx >= 0) {
+          const lo = Math.min(startIdx, endIdx);
+          const hi = Math.max(startIdx, endIdx);
+          return planSceneIdx >= lo && planSceneIdx <= hi;
+        }
+      }
+      return false;
+    });
+  }, [episodeDetail, plan]);
+
+  const effectiveAmbientPct = isSpokenPlan ? 0 : ambientVolumePct;
+
   const handleSaveSheet = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     await runAction(
@@ -523,7 +574,9 @@ export function ClipInspectorPanel({
           niveau_fabrication: niveau,
           duree_cible_sec: niveau === "KEN_BURNS_2D" ? "auto" : dureeCible,
           face_side: faceSide,
-          audio_natif_volume: Number((ambientVolumePct / 100).toFixed(2)),
+          audio_natif_volume: isSpokenPlan
+            ? 0
+            : Number((ambientVolumePct / 100).toFixed(2)),
         }),
       "Fiche du clip enregistrée",
     );
@@ -1247,14 +1300,14 @@ export function ClipInspectorPanel({
                     </div>
                   </div>
 
-                  {/* 2. Son ambiant du clip */}
+                  {/* 2. Son natif Google Flow (garde-fou plan parlé + anti-doublon SFX) */}
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor="clip-ambient-volume"
                       className="flex items-center justify-between text-xs font-semibold text-[#A3A3AD]"
                     >
-                      <span>Son ambiant du clip</span>
-                      <span className="tabular-nums text-[#F2F2F2]">{ambientVolumePct} %</span>
+                      <span>Son natif Google Flow</span>
+                      <span className="tabular-nums text-[#F2F2F2]">{effectiveAmbientPct} %</span>
                     </label>
                     <input
                       id="clip-ambient-volume"
@@ -1262,9 +1315,12 @@ export function ClipInspectorPanel({
                       min={0}
                       max={100}
                       step={5}
-                      disabled={!plan.has_audio}
-                      value={ambientVolumePct}
+                      disabled={readOnly || !plan.has_audio || isSpokenPlan}
+                      value={effectiveAmbientPct}
                       onChange={(e) => {
+                        if (isSpokenPlan) {
+                          return;
+                        }
                         const nextPct = Number(e.target.value);
                         setAmbientVolumePct(nextPct);
                         scheduleDebouncedSave(
@@ -1281,10 +1337,22 @@ export function ClipInspectorPanel({
                       }}
                       className="min-h-[44px] w-full accent-[#F59E0B] disabled:opacity-40 md:min-h-0"
                     />
-                    {!plan.has_audio && (
+                    {isSpokenPlan ? (
+                      <span className="text-[11px] text-[#949494]">
+                        Désactivé sur les plans parlés pour préserver la netteté de la voix.
+                      </span>
+                    ) : !plan.has_audio ? (
                       <span className="text-[11px] text-[#949494]">
                         Aucune piste sonore ambiante sur ce clip.
                       </span>
+                    ) : null}
+                    {!isSpokenPlan && effectiveAmbientPct > 0 && hasActiveSfxOnClip && (
+                      <div
+                        role="status"
+                        className="rounded-md border border-[#F59E0B]/60 bg-[#F59E0B]/10 px-2.5 py-1.5 text-[11px] text-[#F59E0B]"
+                      >
+                        Attention : le son d&apos;origine de la vidéo et un bruitage ajouté sont tous deux actifs sur ce plan.
+                      </div>
                     )}
                   </div>
                 </div>

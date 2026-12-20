@@ -157,6 +157,7 @@ import {
   type SelectClipRushVersionResponse,
   type SelectKeyframeVersionResponse,
   type SelectVoiceVersionResponse,
+  type SfxCategory,
   type SfxLibraryResponse,
   type SfxScope,
   type SnapshotExportResponse,
@@ -1261,6 +1262,66 @@ export interface UpdateClipPayload {
   palier_flow_sec?: number | null;
   face_side?: "left" | "center" | "right" | "auto" | null;
   audio_natif_volume?: number;
+  trim_start_sec?: number | null;
+  trim_end_sec?: number | null;
+}
+
+export function normalizeClipUpdateHttpError(err: unknown): Error {
+  if (!(err instanceof CompanionHttpError) || err.status !== 400) {
+    return err instanceof Error ? err : new Error("Impossible de mettre à jour ce clip.");
+  }
+  const cleanMsg = err.message.trim();
+  if (/audio_natif|son natif|plan parl|spoken|native_audio/i.test(cleanMsg)) {
+    return new CompanionHttpError(
+      400,
+      "Le son d'origine de la vidéo est désactivé sur les plans parlés pour préserver la netteté de la voix.",
+      err.code,
+      err.details,
+    );
+  }
+  if (/trim|voix|0[.,]18|marge|tronqu/i.test(cleanMsg)) {
+    return new CompanionHttpError(
+      400,
+      "La coupe demandée tronquerait la voix : la fin doit rester au moins 0,18 s après la fin de la voix.",
+      err.code,
+      err.details,
+    );
+  }
+  const sanitized = cleanMsg
+    .replace(/\b(audio_natif_volume|trim_start_sec|trim_end_sec)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return new CompanionHttpError(
+    400,
+    sanitized || "Les réglages demandés pour ce clip sont invalides.",
+    err.code,
+    err.details,
+  );
+}
+
+export function normalizeClipTrimHttpError(err: unknown): Error {
+  if (!(err instanceof CompanionHttpError) || err.status !== 400) {
+    return err instanceof Error ? err : new Error("Impossible d'enregistrer la coupe vidéo.");
+  }
+  const cleanMsg = err.message.trim();
+  if (/trim|voix|0[.,]18|marge|tronqu/i.test(cleanMsg)) {
+    return new CompanionHttpError(
+      400,
+      "La coupe demandée tronquerait la voix : la fin doit rester au moins 0,18 s après la fin de la voix.",
+      err.code,
+      err.details,
+    );
+  }
+  const sanitized = cleanMsg
+    .replace(/\b(trim_start_sec|trim_end_sec)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return new CompanionHttpError(
+    400,
+    sanitized || "Les bornes de coupe vidéo sont invalides.",
+    err.code,
+    err.details,
+  );
 }
 
 export function updateClip(
@@ -1278,7 +1339,9 @@ export function updateClip(
       body: payload as unknown as Record<string, unknown>,
       customFetch,
     },
-  );
+  ).catch((err: unknown) => {
+    throw normalizeClipUpdateHttpError(err);
+  });
 }
 
 export function discardClip(
@@ -1552,6 +1615,8 @@ export interface CreateEpisodeSfxPayload {
   filename?: string;
   label?: string;
   scope: SfxScope;
+  sfx_category?: SfxCategory;
+  offset_sec?: number;
   clip_id?: string | null;
   target_clip_id?: string | null;
   scene_ids?: string[];
@@ -1580,6 +1645,8 @@ export function createEpisodeSfx(
 
 export interface UpdateEpisodeSfxPayload {
   scope?: SfxScope;
+  sfx_category?: SfxCategory;
+  offset_sec?: number;
   scene_id?: string | null;
   scene_start?: string | null;
   scene_end?: string | null;
@@ -2200,7 +2267,9 @@ export function trimClipVideo(
       body: payload as unknown as Record<string, unknown>,
       customFetch,
     },
-  );
+  ).catch((err: unknown) => {
+    throw normalizeClipTrimHttpError(err);
+  });
 }
 
 export interface RetouchClipKeyframePayload {

@@ -3312,7 +3312,7 @@
         "type_transition": "cut",
         "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
         "face_side": "left",
-        "audio_natif_volume": 0.25,
+        "audio_natif_volume": 0.0,
         "personnages_presents": [],
         "decor_id": null,
         "description_visuelle": "Gros plan sur la lanterne de cuivre.",
@@ -3326,8 +3326,14 @@
         "statut_sync": "CALIBRE_MOTS",
         "emotion_voix": "murmuré et tendu"
       },
-      "audio_natif_volume": 0.25,
-      "has_audio": true,
+      "audio_natif_volume": 0.0,
+      "has_audio": false,
+      "audio_natif_duplicate_sfx": false,
+      "audio_natif_warning_fr": null,
+      "trim_start_sec": null,
+      "trim_end_sec": null,
+      "non_destructive": true,
+      "effective_fabrication_mode": "ANIMATION_FLOW",
       "face_side": "left",
       "voice_fit": {
         "voice_duration_sec": 3.2,
@@ -3446,7 +3452,8 @@
               "provider": "mock",
               "model": "gemini-3.8-flash-tts",
               "voice": "Charon",
-              "style_en": "murmuré et tendu, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+              "style_en": "murmuré et tendu, soft hushed whisper close to the mic, gentle breathy pacing, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+              "prosody_en": "",
               "langue": "fr-fr",
               "stage_cues": [],
               "sample_rate_hz": 48000,
@@ -3604,6 +3611,8 @@
         "filename": "vague_galets.wav",
         "label": "vague_galets",
         "scope": "multi_scenes",
+        "sfx_category": "ambiance",
+        "offset_sec": 0.0,
         "clip_id": null,
         "target_clip_id": null,
         "scene_ids": [
@@ -3633,6 +3642,8 @@
         "filename": "vague_galets.wav",
         "label": "vague_galets",
         "scope": "multi_scenes",
+        "sfx_category": "ambiance",
+        "offset_sec": 0.0,
         "clip_id": null,
         "target_clip_id": null,
         "scene_ids": [
@@ -3665,6 +3676,8 @@
         "filename": "vague_galets.wav",
         "label": "vague_galets",
         "scope": "multi_scenes",
+        "sfx_category": "ambiance",
+        "offset_sec": 0.0,
         "clip_id": null,
         "target_clip_id": null,
         "scene_ids": [
@@ -3826,8 +3839,8 @@
       "effective_fabrication_mode": "ANIMATION_FLOW",
       "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
       "face_side": "left",
-      "audio_natif_volume": 0.25,
-      "has_audio": true,
+      "audio_natif_volume": 0.0,
+      "has_audio": false,
       "duree_estimee_sec": 6.0,
       "duree_cible_sec": 6.0,
       "duree_rush_reelle_sec": 6.0,
@@ -3971,7 +3984,8 @@
                 "provider": "mock",
                 "model": "gemini-3.8-flash-tts",
                 "voice": "Charon",
-                "style_en": "murmuré et tendu, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                "style_en": "murmuré et tendu, soft hushed whisper close to the mic, gentle breathy pacing, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                "prosody_en": "",
                 "langue": "fr-fr",
                 "stage_cues": [],
                 "sample_rate_hz": 48000,
@@ -4127,8 +4141,8 @@
         "effective_fabrication_mode": "ANIMATION_FLOW",
         "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
         "face_side": "left",
-        "audio_natif_volume": 0.25,
-        "has_audio": true,
+        "audio_natif_volume": 0.0,
+        "has_audio": false,
         "duree_estimee_sec": 6.0,
         "duree_cible_sec": 6.0,
         "duree_rush_reelle_sec": 6.0,
@@ -4272,7 +4286,8 @@
                   "provider": "mock",
                   "model": "gemini-3.8-flash-tts",
                   "voice": "Charon",
-                  "style_en": "murmuré et tendu, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                  "style_en": "murmuré et tendu, soft hushed whisper close to the mic, gentle breathy pacing, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                  "prosody_en": "",
                   "langue": "fr-fr",
                   "stage_cues": [],
                   "sample_rate_hz": 48000,
@@ -4514,7 +4529,7 @@
     "reopen_mode_candidate": null,
     "temp_inventory": {
       "file_count": 16,
-      "total_bytes": 56341,
+      "total_bytes": 56507,
       "categories": {
         "scenes_cache": {
           "file_count": 1,
@@ -4522,7 +4537,7 @@
         },
         "inactive_versions": {
           "file_count": 15,
-          "total_bytes": 56258
+          "total_bytes": 56424
         }
       },
       "files": [
@@ -4552,59 +4567,59 @@
           "size_bytes": 2893
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v005_b2b3f647.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v005_55fbbc6b.json",
           "category": "inactive_versions",
-          "size_bytes": 2950
+          "size_bytes": 2949
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v006_517e02da.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v006_7492a359.json",
           "category": "inactive_versions",
-          "size_bytes": 3491
+          "size_bytes": 3490
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v007_cfaf80e5.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v007_273e401a.json",
           "category": "inactive_versions",
-          "size_bytes": 3558
+          "size_bytes": 3557
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v008_2b155760.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v008_64bebcdd.json",
           "category": "inactive_versions",
-          "size_bytes": 3630
+          "size_bytes": 3629
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v009_cfaf80e5.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v009_273e401a.json",
           "category": "inactive_versions",
-          "size_bytes": 3558
+          "size_bytes": 3557
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v010_f8ca91c0.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v010_23cf420b.json",
           "category": "inactive_versions",
-          "size_bytes": 4021
+          "size_bytes": 4020
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v011_19ceabc2.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v011_2a71973c.json",
           "category": "inactive_versions",
-          "size_bytes": 4946
+          "size_bytes": 4945
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v012_ceea13ae.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v012_e1f7f9b8.json",
           "category": "inactive_versions",
-          "size_bytes": 4948
+          "size_bytes": 4947
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v013_1c678e89.json",
-          "category": "inactive_versions",
-          "size_bytes": 5662
-        },
-        {
-          "rel_path": "_versions/storyboard/master_storyboard/v014_d5f78eb3.json",
-          "category": "inactive_versions",
-          "size_bytes": 5721
-        },
-        {
-          "rel_path": "_versions/storyboard/master_storyboard/v015_b1b43841.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v013_b9ce16f7.json",
           "category": "inactive_versions",
           "size_bytes": 5720
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v014_505f64e1.json",
+          "category": "inactive_versions",
+          "size_bytes": 5779
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v015_dfe639e0.json",
+          "category": "inactive_versions",
+          "size_bytes": 5778
         }
       ]
     },
@@ -4658,11 +4673,11 @@
     },
     "remaining_temp_inventory": {
       "file_count": 15,
-      "total_bytes": 56258,
+      "total_bytes": 56424,
       "categories": {
         "inactive_versions": {
           "file_count": 15,
-          "total_bytes": 56258
+          "total_bytes": 56424
         }
       },
       "files": [
@@ -4687,59 +4702,59 @@
           "size_bytes": 2893
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v005_b2b3f647.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v005_55fbbc6b.json",
           "category": "inactive_versions",
-          "size_bytes": 2950
+          "size_bytes": 2949
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v006_517e02da.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v006_7492a359.json",
           "category": "inactive_versions",
-          "size_bytes": 3491
+          "size_bytes": 3490
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v007_cfaf80e5.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v007_273e401a.json",
           "category": "inactive_versions",
-          "size_bytes": 3558
+          "size_bytes": 3557
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v008_2b155760.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v008_64bebcdd.json",
           "category": "inactive_versions",
-          "size_bytes": 3630
+          "size_bytes": 3629
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v009_cfaf80e5.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v009_273e401a.json",
           "category": "inactive_versions",
-          "size_bytes": 3558
+          "size_bytes": 3557
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v010_f8ca91c0.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v010_23cf420b.json",
           "category": "inactive_versions",
-          "size_bytes": 4021
+          "size_bytes": 4020
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v011_19ceabc2.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v011_2a71973c.json",
           "category": "inactive_versions",
-          "size_bytes": 4946
+          "size_bytes": 4945
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v012_ceea13ae.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v012_e1f7f9b8.json",
           "category": "inactive_versions",
-          "size_bytes": 4948
+          "size_bytes": 4947
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v013_1c678e89.json",
-          "category": "inactive_versions",
-          "size_bytes": 5662
-        },
-        {
-          "rel_path": "_versions/storyboard/master_storyboard/v014_d5f78eb3.json",
-          "category": "inactive_versions",
-          "size_bytes": 5721
-        },
-        {
-          "rel_path": "_versions/storyboard/master_storyboard/v015_b1b43841.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v013_b9ce16f7.json",
           "category": "inactive_versions",
           "size_bytes": 5720
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v014_505f64e1.json",
+          "category": "inactive_versions",
+          "size_bytes": 5779
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v015_dfe639e0.json",
+          "category": "inactive_versions",
+          "size_bytes": 5778
         }
       ]
     }
@@ -4747,6 +4762,7 @@
   "clip_video_trim": {
     "trimmed": true,
     "reset": false,
+    "non_destructive": true,
     "project_id": "chasse-brume",
     "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
     "plan_id": "SC01_PL01A",
@@ -4757,19 +4773,20 @@
     "source_duration_sec": 6.0,
     "duration_sec": 3.5,
     "fps": 25,
-    "codec": "mock",
+    "codec": "non_destructive",
     "rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
-    "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=2-e41c8cd8",
-    "stale_lipsync": true,
-    "version": 2,
-    "sha256": "e41c8cd82a3a6c2274b1104c99a5bad55e18850276da2b50642530b61b6e1942",
+    "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
+    "stale_lipsync": false,
+    "invalidated_cache_files": [],
+    "version": 1,
+    "sha256": "7f52f77387be6fe24259ba77cc1dd938000bb0408542ab54f5f4e715eb9423a6",
     "versions": {
-      "active_version": 2,
-      "active_index": 1,
-      "total_versions": 2,
+      "active_version": 1,
+      "active_index": 0,
+      "total_versions": 1,
       "validated": false,
       "validated_version_id": null,
-      "sha256": "e41c8cd82a3a6c2274b1104c99a5bad55e18850276da2b50642530b61b6e1942",
+      "sha256": "7f52f77387be6fe24259ba77cc1dd938000bb0408542ab54f5f4e715eb9423a6",
       "versions": [
         {
           "version": 1,
@@ -4791,30 +4808,6 @@
             "keyframe_sha256": "250a36355cf960068108ab21694e2cf6a073efd23e5943a6b3332320606de703"
           },
           "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/rushes/SC01_PL01A/v001_7f52f773.mp4?v=1"
-        },
-        {
-          "version": 2,
-          "version_id": "v2",
-          "label": "Rogné (1.0s–4.5s)",
-          "filename": "v002_e41c8cd8.mp4",
-          "rel_path": "_versions/rushes/SC01_PL01A/v002_e41c8cd8.mp4",
-          "sha256": "e41c8cd82a3a6c2274b1104c99a5bad55e18850276da2b50642530b61b6e1942",
-          "size_bytes": 83,
-          "created_at": "2026-12-08T10:00:00+00:00",
-          "metadata": {
-            "plan_id": "SC01_PL01A",
-            "clip_code": "C001A",
-            "source": "video_trim",
-            "raw_version": 1,
-            "trim_start_sec": 1.0,
-            "trim_end_sec": 4.5,
-            "source_duration_sec": 6.0,
-            "duration_sec": 3.5,
-            "fps": 25,
-            "codec": "mock",
-            "target_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4"
-          },
-          "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/rushes/SC01_PL01A/v002_e41c8cd8.mp4?v=2"
         }
       ]
     },
@@ -4834,11 +4827,11 @@
       "effective_fabrication_mode": "ANIMATION_FLOW",
       "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
       "face_side": "left",
-      "audio_natif_volume": 0.25,
-      "has_audio": true,
+      "audio_natif_volume": 0.0,
+      "has_audio": false,
       "duree_estimee_sec": 6.0,
       "duree_cible_sec": 6.0,
-      "duree_rush_reelle_sec": 3.5,
+      "duree_rush_reelle_sec": 6.0,
       "trim_start_sec": 1.0,
       "trim_end_sec": 4.5,
       "duree_audio_reelle_sec": 3.2,
@@ -4878,10 +4871,10 @@
       "dialogues": [],
       "voice_fit": {
         "voice_duration_sec": 3.2,
-        "clip_duration_sec": 3.5,
-        "status": "tight",
-        "delta_sec": 0.3,
-        "message_fr": "Rythme serré (marge restante : 0.3 s)."
+        "clip_duration_sec": 6.0,
+        "status": "ok",
+        "delta_sec": 2.8,
+        "message_fr": "La voix tient dans le clip (marge : 2.8 s)."
       },
       "has_keyframe": true,
       "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01A_keyframe.png",
@@ -4894,10 +4887,10 @@
       "flow_extra_inspiration_ids": [],
       "has_flow_rush": true,
       "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
-      "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=2-e41c8cd8",
-      "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=2-e41c8cd8",
+      "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
+      "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
       "stale_rush": false,
-      "stale_lipsync": true,
+      "stale_lipsync": false,
       "qc_blocker_reason_fr": null,
       "lipsync_required": true,
       "can_lipsync": true,
@@ -4979,7 +4972,8 @@
                 "provider": "mock",
                 "model": "gemini-3.8-flash-tts",
                 "voice": "Charon",
-                "style_en": "murmuré et tendu, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                "style_en": "murmuré et tendu, soft hushed whisper close to the mic, gentle breathy pacing, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                "prosody_en": "",
                 "langue": "fr-fr",
                 "stage_cues": [],
                 "sample_rate_hz": 48000,
@@ -4991,9 +4985,9 @@
           ]
         },
         "rush": {
-          "active_version": 2,
-          "active_index": 1,
-          "total_versions": 2,
+          "active_version": 1,
+          "active_index": 0,
+          "total_versions": 1,
           "validated": false,
           "validated_version_id": null,
           "versions": [
@@ -5017,30 +5011,6 @@
                 "keyframe_sha256": "250a36355cf960068108ab21694e2cf6a073efd23e5943a6b3332320606de703"
               },
               "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/rushes/SC01_PL01A/v001_7f52f773.mp4?v=1"
-            },
-            {
-              "version": 2,
-              "version_id": "v2",
-              "label": "Rogné (1.0s–4.5s)",
-              "filename": "v002_e41c8cd8.mp4",
-              "rel_path": "_versions/rushes/SC01_PL01A/v002_e41c8cd8.mp4",
-              "sha256": "e41c8cd82a3a6c2274b1104c99a5bad55e18850276da2b50642530b61b6e1942",
-              "size_bytes": 83,
-              "created_at": "2026-12-08T10:00:00+00:00",
-              "metadata": {
-                "plan_id": "SC01_PL01A",
-                "clip_code": "C001A",
-                "source": "video_trim",
-                "raw_version": 1,
-                "trim_start_sec": 1.0,
-                "trim_end_sec": 4.5,
-                "source_duration_sec": 6.0,
-                "duration_sec": 3.5,
-                "fps": 25,
-                "codec": "mock",
-                "target_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4"
-              },
-              "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/rushes/SC01_PL01A/v002_e41c8cd8.mp4?v=2"
             }
           ]
         },
@@ -7463,6 +7433,97 @@
           "effective_fabrication_mode"
         ]
       }
+    }
+  },
+  "lot2a_v13": {
+    "schema_version": "v1.3-lot2a",
+    "two_bus_audio": {
+      "buses": [
+        "amb_bus",
+        "sfx_spot_bus"
+      ],
+      "amb_bus_sources": [
+        "music",
+        "sfx_ambiance"
+      ],
+      "amb_bus_sidechain": true,
+      "sidechain_amb_ratio": 2.8,
+      "sidechain_amb_threshold": 0.035,
+      "sidechain_amb_attack_ms": 35,
+      "sidechain_amb_release_ms": 350,
+      "ramp_sec": 0.35,
+      "sfx_spot_bus_sidechain": false,
+      "sfx_categories": [
+        "ambiance",
+        "ponctuel"
+      ],
+      "clip_offset_field": "offset_sec",
+      "category_deduction_samples": {
+        "scene_scope": "ambiance",
+        "ambient_keyword": "ambiance",
+        "spot_default": "ponctuel"
+      },
+      "offset_clamp_sample": 1.25
+    },
+    "native_audio_guard": {
+      "default_volume": 0.0,
+      "allowed_on_spoken_plan": false,
+      "anti_duplicate_sfx_guard": true,
+      "sample_spoken_blocked": {
+        "allowed": false,
+        "effective_volume": 0.0,
+        "blocked_reason_fr": "Le son natif Flow ne peut être activé que sur un plan non parlé (voix-off ou dialogue actif).",
+        "duplicate_sfx_warning": false,
+        "duplicate_sfx_ids": [],
+        "warning_fr": null
+      },
+      "sample_silent_with_sfx_warning": {
+        "allowed": true,
+        "effective_volume": 0.25,
+        "blocked_reason_fr": null,
+        "duplicate_sfx_warning": true,
+        "duplicate_sfx_ids": [
+          "sfx_01"
+        ],
+        "warning_fr": "Attention anti-doublon SFX : ce plan non parlé combine le son natif Flow avec au moins un bruitage placé."
+      }
+    },
+    "non_destructive_trim": {
+      "non_destructive": true,
+      "fields": [
+        "trim_start_sec",
+        "trim_end_sec"
+      ],
+      "voice_margin_sec": 0.18,
+      "auto_trim_enabled": false,
+      "invalidates_scenes_cache": true,
+      "invalidates_lipsync": false,
+      "routes": [
+        "POST /api/projects/{pid}/episodes/{ep}/clips/{clip_id}/video/trim",
+        "POST /api/episodes/{pid}/{ep}/clips/{clip_id}/video/trim",
+        "PATCH /api/projects/{pid}/episodes/{ep}/clips/{clip_id}"
+      ]
+    },
+    "tts_prosody": {
+      "silent_translation": true,
+      "new_ui_level1_controls": 0,
+      "samples": {
+        "murmure": "soft hushed whisper close to the mic, gentle breathy pacing",
+        "colere": "tense raised angry intensity, sharp consonants and driving cadence",
+        "unknown_fallback": "",
+        "empty_fallback": ""
+      }
+    },
+    "effective_fabrication_mode_wiring": {
+      "consumers": [
+        "scripts/assembler_episode_final.py",
+        "scripts/verifier_qc_montage.py",
+        "companion/assembly_pipeline.py",
+        "companion/video_pipeline.py",
+        "companion/montage_writer.py"
+      ],
+      "cli_flag": "--project-default-fabrication-mode",
+      "backward_compatible": true
     }
   }
 }

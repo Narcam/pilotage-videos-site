@@ -356,12 +356,16 @@ export const MusicSegmentSchema = z
 
 export const SfxScopeSchema = z.enum(["clip", "scene", "multi_scenes"]);
 
+export const SfxCategorySchema = z.enum(["ambiance", "ponctuel"]);
+
 export const EpisodeSfxItemSchema = z.object({
   id: z.string().min(1),
   family: z.string().min(1),
   filename: z.string().nullable(),
   label: z.string().min(1),
   scope: SfxScopeSchema,
+  sfx_category: SfxCategorySchema.optional(),
+  offset_sec: z.number().nonnegative().optional(),
   clip_id: z.string().nullable(),
   target_clip_id: z.string().nullable(),
   scene_ids: z.array(z.string()),
@@ -739,6 +743,7 @@ export const ContractDumpSchema = z.object({
   lot4a_v12: z.lazy(() => Lot4aV12ContractSchema).optional(),
   lot5a_v121: z.lazy(() => Lot5aV121ContractSchema).optional(),
   lot1a_v13: z.lazy(() => Lot1aV13ContractSchema).optional(),
+  lot2a_v13: z.lazy(() => Lot2aV13ContractSchema).optional(),
 });
 
 export const CallCountersSchema = z.object({
@@ -2101,6 +2106,7 @@ export const ExtractKeyframeFromPreviousResponseSchema = z.object({
 export const ClipVideoTrimResponseSchema = z.object({
   trimmed: z.boolean(),
   reset: z.boolean(),
+  non_destructive: z.boolean().optional(),
   project_id: z.string().min(1),
   episode_id: z.string().min(1),
   plan_id: z.string().min(1),
@@ -2495,6 +2501,65 @@ export const Lot1aV13ContractSchema = z.object({
   }),
 });
 
+export const NativeAudioGuardSampleSchema = z.object({
+  allowed: z.boolean(),
+  effective_volume: z.number().min(0).max(1),
+  blocked_reason_fr: z.string().nullable(),
+  duplicate_sfx_warning: z.boolean(),
+  duplicate_sfx_ids: z.array(z.string()),
+  warning_fr: z.string().nullable(),
+});
+
+export const Lot2aV13ContractSchema = z.object({
+  schema_version: z.literal("v1.3-lot2a"),
+  two_bus_audio: z.object({
+    buses: z.tuple([z.literal("amb_bus"), z.literal("sfx_spot_bus")]),
+    amb_bus_sources: z.array(z.string().min(1)),
+    amb_bus_sidechain: z.boolean(),
+    sidechain_amb_ratio: z.number().positive(),
+    sidechain_amb_threshold: z.number().positive(),
+    sidechain_amb_attack_ms: z.number().nonnegative(),
+    sidechain_amb_release_ms: z.number().nonnegative(),
+    ramp_sec: z.number().nonnegative(),
+    sfx_spot_bus_sidechain: z.literal(false),
+    sfx_categories: z.tuple([z.literal("ambiance"), z.literal("ponctuel")]),
+    clip_offset_field: z.literal("offset_sec"),
+    category_deduction_samples: z.object({
+      scene_scope: SfxCategorySchema,
+      ambient_keyword: SfxCategorySchema,
+      spot_default: SfxCategorySchema,
+    }),
+    offset_clamp_sample: z.number().nonnegative(),
+  }),
+  native_audio_guard: z.object({
+    default_volume: z.literal(0),
+    allowed_on_spoken_plan: z.literal(false),
+    anti_duplicate_sfx_guard: z.literal(true),
+    sample_spoken_blocked: NativeAudioGuardSampleSchema,
+    sample_silent_with_sfx_warning: NativeAudioGuardSampleSchema,
+  }),
+  non_destructive_trim: z.object({
+    non_destructive: z.literal(true),
+    fields: z.tuple([z.literal("trim_start_sec"), z.literal("trim_end_sec")]),
+    voice_margin_sec: z.number().positive(),
+    auto_trim_enabled: z.literal(false),
+    invalidates_scenes_cache: z.literal(true),
+    invalidates_lipsync: z.literal(false),
+    routes: z.array(z.string().min(1)).min(1),
+  }),
+  tts_prosody: z.object({
+    silent_translation: z.literal(true),
+    new_ui_level1_controls: z.literal(0),
+    samples: z.record(z.string(), z.string()),
+  }),
+  effective_fabrication_mode_wiring: z.object({
+    consumers: z.array(z.string().min(1)).min(1),
+    cli_flag: z.string().min(1),
+    backward_compatible: z.literal(true),
+  }),
+});
+
+export type SfxCategory = z.infer<typeof SfxCategorySchema>;
 export type DefaultFabricationMode = z.infer<typeof DefaultFabricationModeSchema>;
 export type DeleteClipLipsyncVersionResponse = z.infer<typeof DeleteClipLipsyncVersionResponseSchema>;
 export type ResetMontagePlanResponse = z.infer<typeof ResetMontagePlanResponseSchema>;
@@ -2507,6 +2572,7 @@ export type UpdateEpisodeDefaultFabricationModeResponse = z.infer<
 export type ResetFabricationOverridesResponse = z.infer<typeof ResetFabricationOverridesResponseSchema>;
 export type MontagePlanConflict422 = z.infer<typeof MontagePlanConflict422Schema>;
 export type Lot1aV13Contract = z.infer<typeof Lot1aV13ContractSchema>;
+export type Lot2aV13Contract = z.infer<typeof Lot2aV13ContractSchema>;
 
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type MirrorSync = z.infer<typeof MirrorSyncSchema>;

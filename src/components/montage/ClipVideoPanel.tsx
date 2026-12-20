@@ -1048,8 +1048,27 @@ export function ClipVideoPanel({
           {trimOpen && (
             <div id="clip-trim-panel" className="flex flex-col gap-2 border-t border-[#2C2C34] p-2.5">
               <p className="text-[11px] text-[#A3A3AD]">
-                La prise brute reste conservée dans les versions vidéo.
+                Coupe non destructive (le rush d&apos;origine reste intact)
               </p>
+              {(() => {
+                const isSpokenClip = Boolean(
+                  plan.dialogue?.trim() ||
+                    plan.voix_off?.trim() ||
+                    plan.dialogues.some((d) => Boolean(d.replique?.trim())),
+                );
+                const voiceDurationSec =
+                  plan.duree_audio_reelle_sec ?? plan.duree_audio_sec ?? 0;
+                const minVoiceEndSec = Number((voiceDurationSec + 0.18).toFixed(2));
+                if (!isSpokenClip || voiceDurationSec <= 0) {
+                  return null;
+                }
+                return (
+                  <p className="text-[11px] font-medium text-[#38BDF8]">
+                    Plan parlé : borne minimale ≥ fin de la voix + 0,18 s (
+                    {minVoiceEndSec.toFixed(2).replace(".", ",")} s).
+                  </p>
+                );
+              })()}
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="clip-trim-start" className="text-[11px] font-semibold text-[#A3A3AD]">
@@ -1097,15 +1116,34 @@ export function ClipVideoPanel({
                       setStatusMsg(null);
                       return;
                     }
+                    const isSpokenClip = Boolean(
+                      plan.dialogue?.trim() ||
+                        plan.voix_off?.trim() ||
+                        plan.dialogues.some((d) => Boolean(d.replique?.trim())),
+                    );
+                    const voiceDurationSec =
+                      plan.duree_audio_reelle_sec ?? plan.duree_audio_sec ?? 0;
+                    if (isSpokenClip && voiceDurationSec > 0) {
+                      const minVoiceEndSec = Number((voiceDurationSec + 0.18).toFixed(2));
+                      if (
+                        endVal < voiceDurationSec + 0.18 - 1e-6 ||
+                        endVal - startVal < voiceDurationSec + 0.18 - 1e-6
+                      ) {
+                        setErrorMsg(
+                          `La coupe demandée tronquerait la voix : la fin doit rester au moins à ${minVoiceEndSec.toFixed(2).replace(".", ",")} s (fin de la voix + 0,18 s).`,
+                        );
+                        setStatusMsg(null);
+                        return;
+                      }
+                    }
                     void runAction("trim-video", async () => {
                       const res = await trimClipVideoAction(plan.plan_id, {
                         trim_start_sec: startVal,
                         trim_end_sec: endVal,
                       });
-                      switchCompareToBefore();
                       if (res) {
                         setStatusMsg(
-                          `Vidéo rognée (${startVal.toFixed(1)} s – ${endVal.toFixed(1)} s). Prise brute conservée.`,
+                          `Coupe non destructive enregistrée (${startVal.toFixed(1)} s – ${endVal.toFixed(1)} s). Le rush d'origine reste intact.`,
                         );
                       }
                     });
@@ -1119,21 +1157,18 @@ export function ClipVideoPanel({
                   type="button"
                   disabled={
                     busyKey !== null ||
-                    (plan.trim_start_sec == null &&
-                      plan.trim_end_sec == null &&
-                      activeRushEntry?.metadata?.source !== "video_trim")
+                    (plan.trim_start_sec == null && plan.trim_end_sec == null)
                   }
                   onClick={() =>
                     void runAction("trim-reset", async () => {
                       await trimClipVideoAction(plan.plan_id, { reset: true });
-                      switchCompareToBefore();
-                      setStatusMsg("Rognage réinitialisé sur la prise brute d'origine.");
+                      setStatusMsg("Coupe réinitialisée : le rush d'origine est lu en entier.");
                     })
                   }
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 text-xs font-semibold text-[#F2F2F2] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Réinitialiser le rognage</span>
+                  <span>Réinitialiser la coupe</span>
                 </button>
               </div>
             </div>
