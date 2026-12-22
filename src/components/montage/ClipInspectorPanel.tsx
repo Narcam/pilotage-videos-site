@@ -23,12 +23,14 @@ import {
   resolveCompanionMediaUrl,
 } from "../../lib/companionClient";
 import { computeFixtureVoiceFit } from "../../lib/fixtureData";
+import { readImageFileAsBase64 } from "../../lib/imageUploadUtils";
 import { formatReadableRefLabel, sanitizeMontageUiMessage } from "../histoire/refFormatters";
 import { MediaAudioPreview } from "../MediaPreview";
 import { ClipVideoPanel, type VideoCompareMode } from "./ClipVideoPanel";
 import { FabricationModeControl } from "./FabricationModeControl";
 import { MobileClipNotesPanel } from "./MobileClipNotesPanel";
 import { MontagePlanClipControls } from "./MontagePlanClipControls";
+import { EndKeyframePanel } from "./EndKeyframePanel";
 import { ReadOnlyClipDetails } from "./ReadOnlyClipDetails";
 import { fabricationDisplayLabel } from "./TimelinePanel";
 import { UnifiedKeyframePanel } from "./UnifiedKeyframePanel";
@@ -244,6 +246,12 @@ export function ClipInspectorPanel({
     selectClipActiveKeyframeAction,
     validateClipKeyframeAction,
     deleteClipKeyframeVersionAction,
+    uploadClipKeyframeAction,
+    uploadClipEndKeyframeAction,
+    generateClipEndKeyframeAction,
+    selectClipEndKeyframeAction,
+    validateClipEndKeyframeAction,
+    deleteClipEndKeyframeVersionAction,
     createEpisodeReferenceVariantAction,
     regenerateVoiceAction,
     selectVoiceVersionAction,
@@ -650,6 +658,7 @@ export function ClipInspectorPanel({
           <ReadOnlyClipDetails
             projectId={projectId}
             episodeId={episodeId}
+            aspectRatio={aspectRatio}
             plan={plan}
             resolvedVoiceUrl={resolvedVoiceUrl}
             episodeReferenceVariants={episodeReferenceVariants}
@@ -842,6 +851,20 @@ export function ClipInspectorPanel({
                       "Essai d'image clé supprimé",
                     );
                   }}
+                  onUploadKeyframe={async (file) => {
+                    await runAction(
+                      "upload-kf",
+                      async () => {
+                        const payload = await readImageFileAsBase64(file);
+                        await uploadClipKeyframeAction(plan.plan_id, {
+                          filename: payload.filename,
+                          content_base64: payload.content_base64,
+                          data_url: payload.dataUrl,
+                        });
+                      },
+                      "Image clé importée",
+                    );
+                  }}
                   onCreateVariant={async (variantPayload) => {
                     await runAction(
                       "create-variant",
@@ -849,6 +872,71 @@ export function ClipInspectorPanel({
                         await createEpisodeReferenceVariantAction(variantPayload);
                       },
                       "Variante d'état créée pour cet épisode",
+                    );
+                  }}
+                />
+
+                <EndKeyframePanel
+                  projectId={projectId}
+                  episodeId={episodeId}
+                  aspectRatio={aspectRatio}
+                  plan={plan}
+                  busyAction={busyAction}
+                  onGenerateEndKeyframe={async (promptFr) => {
+                    await runAction(
+                      "gen-end-kf",
+                      async () => {
+                        await generateClipEndKeyframeAction(plan.plan_id, {
+                          prompt_fr: promptFr || undefined,
+                        });
+                      },
+                      "Image de fin générée",
+                    );
+                  }}
+                  onUploadEndKeyframe={async (file) => {
+                    await runAction(
+                      "upload-end-kf",
+                      async () => {
+                        const payload = await readImageFileAsBase64(file);
+                        await uploadClipEndKeyframeAction(plan.plan_id, {
+                          filename: payload.filename,
+                          content_base64: payload.content_base64,
+                          data_url: payload.dataUrl,
+                        });
+                      },
+                      "Image de fin importée",
+                    );
+                  }}
+                  onSelectEndKeyframe={async (versionIndex) => {
+                    await runAction(
+                      "select-end-kf",
+                      async () => {
+                        await selectClipEndKeyframeAction(plan.plan_id, versionIndex);
+                      },
+                      "Essai d'image de fin sélectionné",
+                    );
+                  }}
+                  onValidateEndKeyframe={async (versionId, validated) => {
+                    await runAction(
+                      "validate-end-kf",
+                      async () => {
+                        await validateClipEndKeyframeAction(plan.plan_id, {
+                          version_id: versionId,
+                          validated,
+                        });
+                      },
+                      validated
+                        ? "Image de fin validée pour Google Flow"
+                        : "Validation de l'image de fin retirée",
+                    );
+                  }}
+                  onDeleteEndKeyframeVersion={async (versionId) => {
+                    await runAction(
+                      "delete-end-kf",
+                      async () => {
+                        await deleteClipEndKeyframeVersionAction(plan.plan_id, versionId);
+                      },
+                      "Essai d'image de fin supprimé",
                     );
                   }}
                 />

@@ -229,6 +229,11 @@ export function ClipVideoPanel({
     plan.active_keyframe_version_id,
     plan.keyframe_media_url,
     plan.versions?.keyframe?.sha256,
+    plan.has_end_keyframe,
+    plan.end_keyframe_media_url,
+    plan.end_keyframe_validated,
+    plan.active_end_keyframe_version_id,
+    plan.versions?.end_keyframe?.sha256,
     readOnly,
   ]);
 

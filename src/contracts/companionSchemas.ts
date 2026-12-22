@@ -231,6 +231,7 @@ export const ClipVersionSlotSchema = z.object({
 
 export const ClipVersionsBundleSchema = z.object({
   keyframe: ClipVersionSlotSchema,
+  end_keyframe: ClipVersionSlotSchema.optional(),
   voice: ClipVersionSlotSchema,
   rush: ClipVersionSlotSchema.optional(),
   lipsync: ClipVersionSlotSchema.optional(),
@@ -512,6 +513,14 @@ export const EpisodePlanSchema = z.object({
   validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable().optional(),
+  end_keyframe_media_url: z.string().nullable().optional(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  end_keyframe_versions: ClipVersionSlotSchema.optional(),
   can_lipsync: z.boolean().optional(),
   lipsync_disabled_reason_fr: z.string().nullable().optional(),
   can_extract_last_frame: z.boolean().optional(),
@@ -785,6 +794,7 @@ export const ContractDumpSchema = z.object({
   lot2a_v13: z.lazy(() => Lot2aV13ContractSchema).optional(),
   lot3a_v13: z.lazy(() => Lot3aV13ContractSchema).optional(),
   lot4a_v13: z.lazy(() => Lot4aV13ContractSchema).optional(),
+  v131_import_endframe: z.lazy(() => V131ImportEndframeContractSchema).optional(),
 });
 
 export const CallCountersSchema = z.object({
@@ -862,6 +872,14 @@ export const VideoSnapshotPlanSchema = z.object({
   validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable().optional(),
+  end_keyframe_media_url: z.string().nullable().optional(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  end_keyframe_versions: ClipVersionSlotSchema.optional(),
   can_lipsync: z.boolean().optional(),
   lipsync_disabled_reason_fr: z.string().nullable().optional(),
   can_extract_last_frame: z.boolean().optional(),
@@ -1577,6 +1595,14 @@ export const UnifiedKeyframeGenerateResponseSchema = z.object({
   validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable().optional(),
+  end_keyframe_media_url: z.string().nullable().optional(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  end_keyframe_versions: ClipVersionSlotSchema.optional(),
   sha256: z.string().min(1),
   versions: ClipVersionSlotSchema,
 });
@@ -1593,6 +1619,14 @@ export const SelectKeyframeVersionResponseSchema = z.object({
   validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable().optional(),
+  end_keyframe_media_url: z.string().nullable().optional(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  end_keyframe_versions: ClipVersionSlotSchema.optional(),
   stale_rush: z.boolean(),
   versions: ClipVersionSlotSchema,
 });
@@ -1813,6 +1847,8 @@ export const FlowCardResponseSchema = z.object({
   flow_prompt_en: z.string().optional(),
   flow_mode: FlowModeSchema.optional().default("frames_to_video"),
   use_next_clip_end_frame: z.boolean().optional().default(false),
+  end_frame_source: z.enum(["clip_end_keyframe", "next_clip_keyframe"]).nullable().optional(),
+  has_end_keyframe: z.boolean().optional(),
   end_frame_available: z.boolean().optional().default(false),
   end_frame_active: z.boolean().optional().default(false),
   end_frame_plan_id: z.string().nullable().optional(),
@@ -2731,6 +2767,137 @@ export const Lot4aV13ContractSchema = z.object({
   sample_inter_scene_warning_codes: z.array(z.string().min(1)).min(1).optional(),
   sample_timecode_label: z.string().regex(/^\d{2}:\d{2}$/).optional(),
 });
+
+export const AcceptedUploadImageFormatSchema = z.enum(["png", "jpg", "jpeg", "webp"]);
+
+export const V131ImportEndframeContractSchema = z.object({
+  schema_version: z.literal("v1.3.1"),
+  accepted_image_formats: z.array(AcceptedUploadImageFormatSchema).min(1),
+  max_upload_bytes: z.number().int().positive(),
+  upload_content_types: z.array(z.enum(["multipart/form-data", "application/json"])).min(1),
+  end_frame_priority: z.tuple([
+    z.literal("clip_end_keyframe"),
+    z.literal("next_clip_keyframe"),
+  ]),
+  routes: z.object({
+    upload_reference: z.array(z.string().min(1)).min(1),
+    upload_keyframe: z.array(z.string().min(1)).min(1),
+    upload_end_keyframe: z.array(z.string().min(1)).min(1),
+    generate_end_keyframe: z.array(z.string().min(1)).min(1),
+    select_end_keyframe: z.array(z.string().min(1)).min(1),
+    validate_end_keyframe: z.array(z.string().min(1)).min(1),
+    delete_end_keyframe_version: z.array(z.string().min(1)).min(1),
+  }),
+});
+
+export const UploadEpisodeReferenceResponseSchema = z.object({
+  uploaded: z.boolean().optional(),
+  generated: z.boolean().optional(),
+  version_created: z.number().int().positive().optional(),
+  sha256: z.string().min(1).optional(),
+  reference: EpisodeReferenceSchema,
+});
+
+export const UploadClipKeyframeResponseSchema = z.object({
+  uploaded: z.boolean().optional(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  keyframe_rel_path: z.string().min(1),
+  keyframe_media_url: z.string(),
+  stale_rush: z.boolean().optional(),
+  version: z.number().int().positive().optional(),
+  created_version_id: z.string().optional(),
+  keyframe_validated: z.boolean().optional(),
+  validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_keyframe_index: z.number().int().nonnegative().optional(),
+  sha256: z.string().min(1).optional(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const EndKeyframeMutationResponseSchema = z.object({
+  uploaded: z.boolean().optional(),
+  generated: z.boolean().optional(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable(),
+  end_keyframe_media_url: z.string().nullable(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  stale_rush: z.boolean().optional(),
+  version: z.number().int().positive().optional(),
+  created_version_id: z.string().optional(),
+  sha256: z.string().min(1).optional(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const SelectEndKeyframeVersionResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable(),
+  end_keyframe_media_url: z.string().nullable(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  stale_rush: z.boolean().optional(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const ValidateClipEndKeyframeResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_validated: z.boolean(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  end_keyframe_rel_path: z.string().nullable(),
+  end_keyframe_media_url: z.string().nullable(),
+  stale_rush: z.boolean().optional(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const DeleteClipEndKeyframeVersionResponseSchema = z.object({
+  deleted: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  deleted_version: z.number().int().positive().optional(),
+  deleted_version_id: z.string(),
+  deleted_rel_path: z.string().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_validated: z.boolean(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  end_keyframe_rel_path: z.string().nullable(),
+  end_keyframe_media_url: z.string().nullable(),
+  versions: ClipVersionSlotSchema,
+});
+
+export type AcceptedUploadImageFormat = z.infer<typeof AcceptedUploadImageFormatSchema>;
+export type V131ImportEndframeContract = z.infer<typeof V131ImportEndframeContractSchema>;
+export type UploadEpisodeReferenceResponse = z.infer<typeof UploadEpisodeReferenceResponseSchema>;
+export type UploadClipKeyframeResponse = z.infer<typeof UploadClipKeyframeResponseSchema>;
+export type EndKeyframeMutationResponse = z.infer<typeof EndKeyframeMutationResponseSchema>;
+export type SelectEndKeyframeVersionResponse = z.infer<typeof SelectEndKeyframeVersionResponseSchema>;
+export type ValidateClipEndKeyframeResponse = z.infer<typeof ValidateClipEndKeyframeResponseSchema>;
+export type DeleteClipEndKeyframeVersionResponse = z.infer<typeof DeleteClipEndKeyframeVersionResponseSchema>;
 
 export type FlowMode = z.infer<typeof FlowModeSchema>;
 export type FlowPromptLintCode = z.infer<typeof FlowPromptLintCodeSchema>;

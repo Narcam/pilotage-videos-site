@@ -2886,6 +2886,9 @@ export function buildFixtureFlowCard(
   const nextPlan = currentIdx >= 0 && currentIdx + 1 < activePlans.length
     ? activePlans[currentIdx + 1]
     : null;
+  const hasDedicatedEndKeyframe = Boolean(
+    plan.has_end_keyframe && plan.end_keyframe_media_url,
+  );
   const nextHasValidatedKeyframe = Boolean(
     nextPlan &&
       nextPlan.has_keyframe &&
@@ -2893,12 +2896,20 @@ export function buildFixtureFlowCard(
       nextPlan.keyframe_validated !== false,
   );
   const endFrameAvailable = Boolean(nextPlan && nextHasValidatedKeyframe);
-  const endFrameActive = Boolean(plan.use_next_clip_end_frame && endFrameAvailable);
-  const endFrameGuardReasonFr = !nextPlan
-    ? "Dernier clip de l'épisode : aucun clip suivant pour l'image de fin."
-    : !nextHasValidatedKeyframe
-      ? "Le clip suivant n'a pas encore d'image clé validée : option image de fin désactivée."
-      : null;
+  const endFrameSource: "clip_end_keyframe" | "next_clip_keyframe" | null =
+    hasDedicatedEndKeyframe
+      ? "clip_end_keyframe"
+      : plan.use_next_clip_end_frame && endFrameAvailable
+        ? "next_clip_keyframe"
+        : null;
+  const endFrameActive = endFrameSource !== null;
+  const endFrameGuardReasonFr = hasDedicatedEndKeyframe
+    ? "Une image de fin dédiée est définie sur ce clip : elle est utilisée en priorité."
+    : !nextPlan
+      ? "Dernier clip de l'épisode : aucun clip suivant pour l'image de fin."
+      : !nextHasValidatedKeyframe
+        ? "Le clip suivant n'a pas encore d'image clé validée : option image de fin désactivée."
+        : null;
   const refById = new Map((extras?.episodeReferences ?? []).map((r) => [r.ref_id, r]));
   const varById = new Map((extras?.episodeVariants ?? []).map((v) => [v.ref_id, v]));
   const inspById = new Map((extras?.episodeInspirations ?? []).map((i) => [i.id, i]));
@@ -2912,7 +2923,15 @@ export function buildFixtureFlowCard(
       media_url: plan.keyframe_media_url,
     });
   }
-  if (endFrameActive && nextPlan) {
+  if (hasDedicatedEndKeyframe && plan.end_keyframe_media_url) {
+    flowAttachments.push({
+      index: flowAttachments.length + 1,
+      kind: "end_frame",
+      id: plan.plan_id,
+      label: `Image de fin du clip (${plan.clip_code})`,
+      media_url: plan.end_keyframe_media_url,
+    });
+  } else if (endFrameSource === "next_clip_keyframe" && nextPlan) {
     flowAttachments.push({
       index: flowAttachments.length + 1,
       kind: "end_frame",
@@ -2992,11 +3011,17 @@ export function buildFixtureFlowCard(
     flow_prompt_en: promptEn,
     flow_mode: flowMode,
     use_next_clip_end_frame: Boolean(plan.use_next_clip_end_frame),
+    end_frame_source: endFrameSource,
+    has_end_keyframe: hasDedicatedEndKeyframe,
     end_frame_available: endFrameAvailable,
     end_frame_active: endFrameActive,
-    end_frame_plan_id: nextPlan?.plan_id ?? null,
-    end_frame_clip_code: nextPlan?.clip_code ?? null,
-    end_frame_url: endFrameAvailable && nextPlan ? nextPlan.keyframe_media_url : null,
+    end_frame_plan_id: hasDedicatedEndKeyframe ? plan.plan_id : (nextPlan?.plan_id ?? null),
+    end_frame_clip_code: hasDedicatedEndKeyframe ? plan.clip_code : (nextPlan?.clip_code ?? null),
+    end_frame_url: hasDedicatedEndKeyframe
+      ? (plan.end_keyframe_media_url ?? null)
+      : endFrameAvailable && nextPlan
+        ? nextPlan.keyframe_media_url
+        : null,
     end_frame_guard_reason_fr: endFrameGuardReasonFr,
     lint_warnings: lintWarnings,
     keyframe_rel_path: plan.keyframe_rel_path,

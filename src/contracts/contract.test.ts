@@ -26,6 +26,7 @@ import {
   SceneKeyframesBatchContractSchema,
   SceneKeyframesBatchJobSchema,
   SfxCategorySchema,
+  V131ImportEndframeContractSchema,
   ensureZodJitless,
 } from "./companionSchemas";
 import fixtureDump from "./__fixtures__/companion_contract_dump.json";
@@ -72,10 +73,11 @@ const EXPECTED_CONTRACT_KEYS = [
   "lot2a_v13",
   "lot3a_v13",
   "lot4a_v13",
+  "v131_import_endframe",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 41 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1 + 1 lot1a_v13 + 1 lot2a_v13 + 1 lot3a_v13 + 1 lot4a_v13) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 42 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1 + 1 lot1a_v13 + 1 lot2a_v13 + 1 lot3a_v13 + 1 lot4a_v13 + 1 v131_import_endframe) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -736,6 +738,66 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
       FilmQcDiagnosticSchema.safeParse({
         ...parsed.film_state.qc_diagnostic,
         visual_ai_review_enabled: true,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates v131_import_endframe contract block (42nd key) and rejects invalid max_upload_bytes or format", () => {
+    ensureZodJitless();
+    const parsed = ContractDumpSchema.parse(fixtureDump);
+    const v131 = parsed.v131_import_endframe;
+    expect(Object.keys(fixtureDump)).toHaveLength(42);
+    expect(v131).toBeDefined();
+    expect(v131?.schema_version).toBe("v1.3.1");
+    expect(v131?.accepted_image_formats).toEqual(["png", "jpg", "jpeg", "webp"]);
+    expect(v131?.max_upload_bytes).toBe(15728640);
+    expect(v131?.upload_content_types).toEqual(["multipart/form-data", "application/json"]);
+    expect(v131?.end_frame_priority).toEqual(["clip_end_keyframe", "next_clip_keyframe"]);
+    expect(Object.keys(v131?.routes ?? {})).toEqual([
+      "upload_reference",
+      "upload_keyframe",
+      "upload_end_keyframe",
+      "generate_end_keyframe",
+      "select_end_keyframe",
+      "validate_end_keyframe",
+      "delete_end_keyframe_version",
+    ]);
+    expect(
+      EpisodePlanSchema.safeParse({
+        ...parsed.episode_detail.plans[0],
+        end_keyframe_versions: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      V131ImportEndframeContractSchema.safeParse({
+        ...v131,
+        routes: [],
+      }).success,
+    ).toBe(false);
+
+    // Negative Zod rejections
+    expect(
+      V131ImportEndframeContractSchema.safeParse({
+        ...v131,
+        max_upload_bytes: 0,
+      }).success,
+    ).toBe(false);
+    expect(
+      V131ImportEndframeContractSchema.safeParse({
+        ...v131,
+        max_upload_bytes: -1,
+      }).success,
+    ).toBe(false);
+    expect(
+      V131ImportEndframeContractSchema.safeParse({
+        ...v131,
+        accepted_image_formats: ["png", "gif"],
+      }).success,
+    ).toBe(false);
+    expect(
+      V131ImportEndframeContractSchema.safeParse({
+        ...v131,
+        end_frame_priority: ["next_clip_keyframe", "clip_end_keyframe"],
       }).success,
     ).toBe(false);
   });

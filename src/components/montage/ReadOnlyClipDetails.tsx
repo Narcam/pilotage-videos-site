@@ -1,5 +1,6 @@
 import { Film } from "lucide-react";
 import type { EpisodePlan, EpisodeReferenceVariant } from "../../contracts/companionSchemas";
+import { appendCacheBustParam, resolveCompanionMediaUrl } from "../../lib/companionClient";
 import {
   labelAccentMusicalH,
   labelChevauchementH,
@@ -7,12 +8,13 @@ import {
   labelTransitionH,
 } from "../../lib/montagePlanLabels";
 import { formatReadableRefLabel } from "../histoire/refFormatters";
-import { MediaAudioPreview } from "../MediaPreview";
+import { MediaAudioPreview, MediaImagePreview } from "../MediaPreview";
 import { MobileClipNotesPanel } from "./MobileClipNotesPanel";
 
 interface ReadOnlyClipDetailsProps {
   projectId: string;
   episodeId: string;
+  aspectRatio?: string;
   plan: EpisodePlan;
   resolvedVoiceUrl: string | null;
   episodeReferenceVariants: EpisodeReferenceVariant[];
@@ -21,6 +23,7 @@ interface ReadOnlyClipDetailsProps {
 export function ReadOnlyClipDetails({
   projectId,
   episodeId,
+  aspectRatio = "9:16",
   plan,
   resolvedVoiceUrl,
   episodeReferenceVariants,
@@ -30,6 +33,15 @@ export function ReadOnlyClipDetails({
     return match?.label || formatReadableRefLabel(vid);
   });
   const entrees = plan.entrees_en_cours_de_plan ?? [];
+  const rawEndKfUrl = plan.has_end_keyframe ? (plan.end_keyframe_media_url ?? null) : null;
+  const resolvedEndKfUrl = rawEndKfUrl
+    ? resolveCompanionMediaUrl(rawEndKfUrl, projectId, episodeId)
+    : null;
+  const endKfCacheToken = plan.versions?.end_keyframe?.sha256 ?? "";
+  const endKfDisplayUrl =
+    resolvedEndKfUrl && endKfCacheToken
+      ? appendCacheBustParam(resolvedEndKfUrl, endKfCacheToken)
+      : resolvedEndKfUrl;
 
   return (
     <div className="flex flex-col gap-3">
@@ -145,6 +157,20 @@ export function ReadOnlyClipDetails({
           <p className="mt-1 text-[#A3A3AD]">
             {plan.versions?.rush?.versions?.[plan.versions.rush.active_index]?.label ?? "Vidéo source prête"}
           </p>
+        </div>
+      )}
+
+      {endKfDisplayUrl && (
+        <div className="flex flex-col gap-2 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
+          <h3 className="text-xs font-bold text-[#F2F2F2]">Image de fin du clip</h3>
+          <div className="overflow-hidden rounded-md border border-[#2C2C34] bg-[#121212]">
+            <MediaImagePreview
+              key={endKfDisplayUrl}
+              src={endKfDisplayUrl}
+              alt={`Image de fin du clip ${plan.clip_code}`}
+              aspectRatio={aspectRatio}
+            />
+          </div>
         </div>
       )}
 

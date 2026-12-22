@@ -79,6 +79,12 @@ import {
   UpdateMontagePlanResponseSchema,
   UpdateProjectDefaultFabricationModeResponseSchema,
   UpdateSceneResponseSchema,
+  DeleteClipEndKeyframeVersionResponseSchema,
+  EndKeyframeMutationResponseSchema,
+  SelectEndKeyframeVersionResponseSchema,
+  UploadClipKeyframeResponseSchema,
+  UploadEpisodeReferenceResponseSchema,
+  ValidateClipEndKeyframeResponseSchema,
   ValidateClipKeyframeResponseSchema,
   ValidateDraftUniverseResponseSchema,
   ValidateEpisodeReferenceResponseSchema,
@@ -169,12 +175,19 @@ import {
   type UpdateMontagePlanResponse,
   type UpdateProjectDefaultFabricationModeResponse,
   type UpdateSceneResponse,
+  type DeleteClipEndKeyframeVersionResponse,
+  type EndKeyframeMutationResponse,
+  type SelectEndKeyframeVersionResponse,
+  type UploadClipKeyframeResponse,
+  type UploadEpisodeReferenceResponse,
+  type ValidateClipEndKeyframeResponse,
   type ValidateClipKeyframeResponse,
   type ValidateDraftUniverseResponse,
   type ValidateEpisodeReferenceResponse,
   type VoiceTestResponse,
   type WaveformResponse,
 } from "../contracts/companionSchemas";
+import { validateImageUploadPayload } from "./imageUploadUtils";
 import { bindFetch, type LoopbackRequestInit } from "./safeFetch";
 
 export const COMPANION_BASE_URL = "http://127.0.0.1:5185";
@@ -2639,4 +2652,165 @@ export async function resetMontagePlan(
   } catch (err) {
     throw normalizeMontagePlanHttpError(err, "reset");
   }
+}
+
+// --- Lot v1.3.1-b : Import d'images (Histoire/Montage) & Image clé de fin par clip ---
+
+export interface UploadImagePayload {
+  filename: string;
+  content_base64: string;
+  data_url?: string;
+}
+
+export interface GenerateClipEndKeyframePayload {
+  prompt_fr?: string;
+  reference_ids?: string[];
+  variant_ids?: string[];
+  inspiration_ids?: string[];
+  compile_fr_en?: boolean;
+  mock_ai?: boolean;
+}
+
+function assertValidImageUploadPayload(payload: { filename: string; content_base64: string }): void {
+  const errMsg = validateImageUploadPayload(payload);
+  if (errMsg) {
+    throw new Error(errMsg);
+  }
+}
+
+export function uploadEpisodeReferenceImage(
+  projectId: string,
+  episodeId: string,
+  refId: string,
+  payload: { filename: string; content_base64: string },
+  customFetch?: typeof fetch,
+): Promise<UploadEpisodeReferenceResponse> {
+  assertValidImageUploadPayload(payload);
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/${encodeURIComponent(refId)}/upload`,
+    UploadEpisodeReferenceResponseSchema,
+    {
+      method: "POST",
+      body: {
+        filename: payload.filename,
+        content_base64: payload.content_base64,
+      },
+      customFetch,
+    },
+  );
+}
+
+export function uploadClipKeyframeImage(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { filename: string; content_base64: string },
+  customFetch?: typeof fetch,
+): Promise<UploadClipKeyframeResponse> {
+  assertValidImageUploadPayload(payload);
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/keyframe/upload`,
+    UploadClipKeyframeResponseSchema,
+    {
+      method: "POST",
+      body: {
+        filename: payload.filename,
+        content_base64: payload.content_base64,
+      },
+      customFetch,
+    },
+  );
+}
+
+export function uploadClipEndKeyframeImage(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { filename: string; content_base64: string },
+  customFetch?: typeof fetch,
+): Promise<EndKeyframeMutationResponse> {
+  assertValidImageUploadPayload(payload);
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/end-keyframe/upload`,
+    EndKeyframeMutationResponseSchema,
+    {
+      method: "POST",
+      body: {
+        filename: payload.filename,
+        content_base64: payload.content_base64,
+      },
+      customFetch,
+    },
+  );
+}
+
+export function generateClipEndKeyframe(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: GenerateClipEndKeyframePayload = {},
+  customFetch?: typeof fetch,
+): Promise<EndKeyframeMutationResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/end-keyframe/generate`,
+    EndKeyframeMutationResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function selectClipEndKeyframeVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { version_index: number },
+  customFetch?: typeof fetch,
+): Promise<SelectEndKeyframeVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/end-keyframe/select`,
+    SelectEndKeyframeVersionResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function validateClipEndKeyframe(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { version_id?: string | number; version_index?: number; validated: boolean },
+  customFetch?: typeof fetch,
+): Promise<ValidateClipEndKeyframeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/end-keyframe/validate`,
+    ValidateClipEndKeyframeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteClipEndKeyframeVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  versionId: string | number,
+  customFetch?: typeof fetch,
+): Promise<DeleteClipEndKeyframeVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/end-keyframe/versions/${encodeURIComponent(String(versionId))}`,
+    DeleteClipEndKeyframeVersionResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
 }

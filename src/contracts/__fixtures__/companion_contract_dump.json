@@ -427,6 +427,21 @@
         "validated_keyframe_version_id": null,
         "active_keyframe_version_id": null,
         "active_keyframe_index": 0,
+        "has_end_keyframe": false,
+        "end_keyframe_rel_path": null,
+        "end_keyframe_media_url": null,
+        "end_keyframe_validated": false,
+        "validated_end_keyframe_version_id": null,
+        "active_end_keyframe_version_id": null,
+        "active_end_keyframe_index": 0,
+        "end_keyframe_versions": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
+        },
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
         "use_next_clip_end_frame": false,
@@ -459,6 +474,14 @@
         "sfx_rel_path": null,
         "versions": {
           "keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
+          "end_keyframe": {
             "active_version": 0,
             "active_index": 0,
             "total_versions": 0,
@@ -575,6 +598,21 @@
         "validated_keyframe_version_id": null,
         "active_keyframe_version_id": null,
         "active_keyframe_index": 0,
+        "has_end_keyframe": false,
+        "end_keyframe_rel_path": null,
+        "end_keyframe_media_url": null,
+        "end_keyframe_validated": false,
+        "validated_end_keyframe_version_id": null,
+        "active_end_keyframe_version_id": null,
+        "active_end_keyframe_index": 0,
+        "end_keyframe_versions": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
+        },
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
         "use_next_clip_end_frame": false,
@@ -607,6 +645,14 @@
         "sfx_rel_path": null,
         "versions": {
           "keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
+          "end_keyframe": {
             "active_version": 0,
             "active_index": 0,
             "total_versions": 0,
@@ -712,6 +758,21 @@
         "validated_keyframe_version_id": null,
         "active_keyframe_version_id": null,
         "active_keyframe_index": 0,
+        "has_end_keyframe": false,
+        "end_keyframe_rel_path": null,
+        "end_keyframe_media_url": null,
+        "end_keyframe_validated": false,
+        "validated_end_keyframe_version_id": null,
+        "active_end_keyframe_version_id": null,
+        "active_end_keyframe_index": 0,
+        "end_keyframe_versions": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
+        },
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
         "use_next_clip_end_frame": false,
@@ -744,6 +805,14 @@
         "sfx_rel_path": null,
         "versions": {
           "keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
+          "end_keyframe": {
             "active_version": 0,
             "active_index": 0,
             "total_versions": 0,
@@ -1561,7 +1630,7 @@
     "generated_at": "2026-12-08T10:00:00+00:00",
     "project_count": 2,
     "episode_count": 2,
-    "sha256": "c8eaa5b49ca1b63e82269a134e22d19310b11823f28f67f57dd02759f063382d",
+    "sha256": "9fa20611e1c410ef61f42d74d07db7912ed5b9855cfc546c44a08927c264a622",
     "snapshot": {
       "schema_version": "1.0",
       "generated_at": "2026-12-08T10:00:00+00:00",
@@ -1870,6 +1939,21 @@
                   "validated_keyframe_version_id": null,
                   "active_keyframe_version_id": null,
                   "active_keyframe_index": 0,
+                  "has_end_keyframe": false,
+                  "end_keyframe_rel_path": null,
+                  "end_keyframe_media_url": null,
+                  "end_keyframe_validated": false,
+                  "validated_end_keyframe_version_id": null,
+                  "active_end_keyframe_version_id": null,
+                  "active_end_keyframe_index": 0,
+                  "end_keyframe_versions": {
+                    "active_version": 0,
+                    "active_index": 0,
+                    "total_versions": 0,
+                    "validated": false,
+                    "validated_version_id": null,
+                    "versions": []
+                  },
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
                   "use_next_clip_end_frame": false,
@@ -1902,6 +1986,14 @@
                   "sfx_rel_path": null,
                   "versions": {
                     "keyframe": {
+                      "active_version": 0,
+                      "active_index": 0,
+                      "total_versions": 0,
+                      "validated": false,
+                      "validated_version_id": null,
+                      "versions": []
+                    },
+                    "end_keyframe": {
                       "active_version": 0,
                       "active_index": 0,
                       "total_versions": 0,
@@ -2346,6 +2438,21 @@
                   "validated_keyframe_version_id": null,
                   "active_keyframe_version_id": null,
                   "active_keyframe_index": 0,
+                  "has_end_keyframe": false,
+                  "end_keyframe_rel_path": null,
+                  "end_keyframe_media_url": null,
+                  "end_keyframe_validated": false,
+                  "validated_end_keyframe_version_id": null,
+                  "active_end_keyframe_version_id": null,
+                  "active_end_keyframe_index": 0,
+                  "end_keyframe_versions": {
+                    "active_version": 0,
+                    "active_index": 0,
+                    "total_versions": 0,
+                    "validated": false,
+                    "validated_version_id": null,
+                    "versions": []
+                  },
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
                   "use_next_clip_end_frame": false,
@@ -2378,6 +2485,14 @@
                   "sfx_rel_path": null,
                   "versions": {
                     "keyframe": {
+                      "active_version": 0,
+                      "active_index": 0,
+                      "total_versions": 0,
+                      "validated": false,
+                      "validated_version_id": null,
+                      "versions": []
+                    },
+                    "end_keyframe": {
                       "active_version": 0,
                       "active_index": 0,
                       "total_versions": 0,
@@ -2483,6 +2598,21 @@
                   "validated_keyframe_version_id": null,
                   "active_keyframe_version_id": null,
                   "active_keyframe_index": 0,
+                  "has_end_keyframe": false,
+                  "end_keyframe_rel_path": null,
+                  "end_keyframe_media_url": null,
+                  "end_keyframe_validated": false,
+                  "validated_end_keyframe_version_id": null,
+                  "active_end_keyframe_version_id": null,
+                  "active_end_keyframe_index": 0,
+                  "end_keyframe_versions": {
+                    "active_version": 0,
+                    "active_index": 0,
+                    "total_versions": 0,
+                    "validated": false,
+                    "validated_version_id": null,
+                    "versions": []
+                  },
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
                   "use_next_clip_end_frame": false,
@@ -2515,6 +2645,14 @@
                   "sfx_rel_path": null,
                   "versions": {
                     "keyframe": {
+                      "active_version": 0,
+                      "active_index": 0,
+                      "total_versions": 0,
+                      "validated": false,
+                      "validated_version_id": null,
+                      "versions": []
+                    },
+                    "end_keyframe": {
                       "active_version": 0,
                       "active_index": 0,
                       "total_versions": 0,
@@ -2622,6 +2760,21 @@
                   "validated_keyframe_version_id": null,
                   "active_keyframe_version_id": null,
                   "active_keyframe_index": 0,
+                  "has_end_keyframe": false,
+                  "end_keyframe_rel_path": null,
+                  "end_keyframe_media_url": null,
+                  "end_keyframe_validated": false,
+                  "validated_end_keyframe_version_id": null,
+                  "active_end_keyframe_version_id": null,
+                  "active_end_keyframe_index": 0,
+                  "end_keyframe_versions": {
+                    "active_version": 0,
+                    "active_index": 0,
+                    "total_versions": 0,
+                    "validated": false,
+                    "validated_version_id": null,
+                    "versions": []
+                  },
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
                   "use_next_clip_end_frame": false,
@@ -2654,6 +2807,14 @@
                   "sfx_rel_path": null,
                   "versions": {
                     "keyframe": {
+                      "active_version": 0,
+                      "active_index": 0,
+                      "total_versions": 0,
+                      "validated": false,
+                      "validated_version_id": null,
+                      "versions": []
+                    },
+                    "end_keyframe": {
                       "active_version": 0,
                       "active_index": 0,
                       "total_versions": 0,
@@ -3808,8 +3969,11 @@
     "flow_prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Start frame) (Image clé de départ (C001 A)). Static elements (keep unchanged): Consistent scene key light and soft natural shadows, calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw, clear unobstructed chin and neck. Allowed motion: Format: 9:16 aspect ratio. Gros plan sur la warm glowing brass lantern de cuivre. Cadrage : face camera (locuteur visible, lip-sync) Scene : Scene 1, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Stays true until the last frame: mouth stays calmly closed and unobstructed. Reminder: maintain N-1 -> N -> N+1 continuity, keep face steady with sealed lips. Technical lock: Duration 6s (6 seconds), aspect ratio 9:16, single continuous shot, zero internal cuts.",
     "flow_mode": "frames_to_video",
     "use_next_clip_end_frame": false,
+    "has_end_keyframe": false,
+    "end_keyframe_url": null,
     "end_frame_available": false,
     "end_frame_active": false,
+    "end_frame_source": null,
     "end_frame_plan_id": "SC02_PL01",
     "end_frame_clip_code": "C002",
     "end_frame_url": null,
@@ -4040,6 +4204,21 @@
       "validated_keyframe_version_id": null,
       "active_keyframe_version_id": "v1",
       "active_keyframe_index": 0,
+      "has_end_keyframe": false,
+      "end_keyframe_rel_path": null,
+      "end_keyframe_media_url": null,
+      "end_keyframe_validated": false,
+      "validated_end_keyframe_version_id": null,
+      "active_end_keyframe_version_id": null,
+      "active_end_keyframe_index": 0,
+      "end_keyframe_versions": {
+        "active_version": 0,
+        "active_index": 0,
+        "total_versions": 0,
+        "validated": false,
+        "validated_version_id": null,
+        "versions": []
+      },
       "flow_extra_reference_ids": [],
       "flow_extra_inspiration_ids": [],
       "use_next_clip_end_frame": false,
@@ -4104,6 +4283,14 @@
               "is_validated": false
             }
           ]
+        },
+        "end_keyframe": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
         },
         "voice": {
           "active_version": 1,
@@ -4343,6 +4530,21 @@
         "validated_keyframe_version_id": null,
         "active_keyframe_version_id": "v1",
         "active_keyframe_index": 0,
+        "has_end_keyframe": false,
+        "end_keyframe_rel_path": null,
+        "end_keyframe_media_url": null,
+        "end_keyframe_validated": false,
+        "validated_end_keyframe_version_id": null,
+        "active_end_keyframe_version_id": null,
+        "active_end_keyframe_index": 0,
+        "end_keyframe_versions": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
+        },
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
         "use_next_clip_end_frame": false,
@@ -4407,6 +4609,14 @@
                 "is_validated": false
               }
             ]
+          },
+          "end_keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
           },
           "voice": {
             "active_version": 1,
@@ -5057,6 +5267,21 @@
       "validated_keyframe_version_id": null,
       "active_keyframe_version_id": "v1",
       "active_keyframe_index": 0,
+      "has_end_keyframe": false,
+      "end_keyframe_rel_path": null,
+      "end_keyframe_media_url": null,
+      "end_keyframe_validated": false,
+      "validated_end_keyframe_version_id": null,
+      "active_end_keyframe_version_id": null,
+      "active_end_keyframe_index": 0,
+      "end_keyframe_versions": {
+        "active_version": 0,
+        "active_index": 0,
+        "total_versions": 0,
+        "validated": false,
+        "validated_version_id": null,
+        "versions": []
+      },
       "flow_extra_reference_ids": [],
       "flow_extra_inspiration_ids": [],
       "use_next_clip_end_frame": false,
@@ -5121,6 +5346,14 @@
               "is_validated": false
             }
           ]
+        },
+        "end_keyframe": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
         },
         "voice": {
           "active_version": 1,
@@ -6621,6 +6854,21 @@
           "validated_keyframe_version_id": null,
           "active_keyframe_version_id": "v1",
           "active_keyframe_index": 0,
+          "has_end_keyframe": false,
+          "end_keyframe_rel_path": null,
+          "end_keyframe_media_url": null,
+          "end_keyframe_validated": false,
+          "validated_end_keyframe_version_id": null,
+          "active_end_keyframe_version_id": null,
+          "active_end_keyframe_index": 0,
+          "end_keyframe_versions": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
           "flow_extra_reference_ids": [],
           "flow_extra_inspiration_ids": [],
           "use_next_clip_end_frame": false,
@@ -6736,6 +6984,14 @@
                 }
               ]
             },
+            "end_keyframe": {
+              "active_version": 0,
+              "active_index": 0,
+              "total_versions": 0,
+              "validated": false,
+              "validated_version_id": null,
+              "versions": []
+            },
             "voice": {
               "active_version": 0,
               "active_index": 0,
@@ -6836,6 +7092,21 @@
           "validated_keyframe_version_id": null,
           "active_keyframe_version_id": "v1",
           "active_keyframe_index": 0,
+          "has_end_keyframe": false,
+          "end_keyframe_rel_path": null,
+          "end_keyframe_media_url": null,
+          "end_keyframe_validated": false,
+          "validated_end_keyframe_version_id": null,
+          "active_end_keyframe_version_id": null,
+          "active_end_keyframe_index": 0,
+          "end_keyframe_versions": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
           "flow_extra_reference_ids": [],
           "flow_extra_inspiration_ids": [],
           "use_next_clip_end_frame": false,
@@ -6898,6 +7169,14 @@
                   "is_validated": false
                 }
               ]
+            },
+            "end_keyframe": {
+              "active_version": 0,
+              "active_index": 0,
+              "total_versions": 0,
+              "validated": false,
+              "validated_version_id": null,
+              "versions": []
             },
             "voice": {
               "active_version": 0,
@@ -7474,8 +7753,11 @@
       "flow_prompt_en": "Graphic charter: Charte visuelle 2D cel shading. Reference image mapping (strict order): Image 1 = Starting keyframe (Start frame) (Image clé de départ (C001)). Static elements (keep unchanged): preserve exact identity and placement of Claire, Môle noyé, Fanal de cuivre, Consistent scene key light and soft natural shadows, calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw, clear unobstructed chin and neck. Allowed motion: Format: 9:16 aspect ratio. Format: 9:16 aspect ratio. Claire observe le fanal sur le mole. Actions des personnages : Claire leve les yeux vers le fanal. Humeur : Vigilance calme Cadrage : Plan moyen fixe, face camera (locuteur visible, lip-sync) Scene : Le mole Atmosphere de la scene : dense drifting sea mist immobile Lieu / environmental establishing view : REF_DECOR_MoleNoye Conditions de lumiere : cool misty dawn light grise diffuse, contre-jour doux dans la dense drifting sea mist Geometrie figee du lieu : Point de vue de reference : Face a la jetee depuis le quai sud | Reperes gauche : Bittes d'amarrage en granit | Reperes centre : Allee de pierre mouillee | Reperes droite : choppy dark sea sombre et dense drifting sea mist | Profondeur : Perspective fuyante vers le weathered coastal lighthouse | Entrees / sorties : Arrivee depuis le quai sud | Materiaux cles : Granit humide, fer rouille Personnages presents : REF_PERSO_Claire Elements presents : REF_AUTRE_FanalDeCuivre, visual style: Charte visuelle 2D cel shading. | Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Stays true until the last frame: mouth stays calmly closed and unobstructed. Reminder: maintain N-1 -> N -> N+1 continuity, keep face steady with sealed lips. Technical lock: Duration 6s (6 seconds), aspect ratio 9:16, single continuous shot, zero internal cuts.",
       "flow_mode": "frames_to_video",
       "use_next_clip_end_frame": false,
+      "has_end_keyframe": false,
+      "end_keyframe_url": null,
       "end_frame_available": true,
       "end_frame_active": false,
+      "end_frame_source": null,
       "end_frame_plan_id": "SC01_PL02",
       "end_frame_clip_code": "C002",
       "end_frame_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole/02_KEYFRAMES/SC01_PL02_keyframe.png?v=1-2b68d47c",
@@ -7863,5 +8145,128 @@
       "WARN_INTER_SCENE_SHORT_SCENE"
     ],
     "sample_timecode_label": "01:05"
+  },
+  "v131_import_endframe": {
+    "schema_version": "v1.3.1",
+    "accepted_image_formats": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp"
+    ],
+    "max_upload_bytes": 15728640,
+    "upload_content_types": [
+      "multipart/form-data",
+      "application/json"
+    ],
+    "upload_payload_contract": {
+      "multipart": {
+        "file_field": "file",
+        "optional_fields": [
+          "description_fr",
+          "note_fr"
+        ]
+      },
+      "json": {
+        "required_fields": [
+          "content_base64"
+        ],
+        "optional_fields": [
+          "filename",
+          "description_fr",
+          "note_fr"
+        ],
+        "accepted_aliases": [
+          "image_base64",
+          "data_url"
+        ]
+      }
+    },
+    "end_frame_priority": [
+      "clip_end_keyframe",
+      "next_clip_keyframe"
+    ],
+    "routes": {
+      "upload_reference": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/references/{ref_id}/upload",
+        "POST /api/episodes/{project_id}/{episode_id}/references/{ref_id}/upload"
+      ],
+      "upload_keyframe": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/keyframe/upload",
+        "POST /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/keyframe/upload",
+        "POST /api/episodes/{project_id}/{episode_id}/plans/{clip_id}/keyframe/upload"
+      ],
+      "upload_end_keyframe": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe/upload",
+        "POST /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe/upload",
+        "POST /api/episodes/{project_id}/{episode_id}/plans/{clip_id}/end-keyframe/upload"
+      ],
+      "generate_end_keyframe": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe/generate",
+        "POST /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe/generate",
+        "POST /api/episodes/{project_id}/{episode_id}/plans/{clip_id}/end-keyframe/generate"
+      ],
+      "select_end_keyframe": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe/select",
+        "POST /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe/select",
+        "PATCH /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe-version",
+        "PATCH /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe-version"
+      ],
+      "validate_end_keyframe": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe/validate",
+        "POST /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe/validate",
+        "POST /api/episodes/{project_id}/{episode_id}/plans/{clip_id}/end-keyframe/validate"
+      ],
+      "delete_end_keyframe_version": [
+        "DELETE /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe/versions/{version_id}",
+        "DELETE /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe/versions/{version_id}",
+        "DELETE /api/episodes/{project_id}/{episode_id}/plans/{clip_id}/end-keyframe/versions/{version_id}"
+      ]
+    },
+    "exposed_clip_fields": [
+      "has_end_keyframe",
+      "end_keyframe_rel_path",
+      "end_keyframe_media_url",
+      "end_keyframe_validated",
+      "validated_end_keyframe_version_id",
+      "active_end_keyframe_version_id",
+      "active_end_keyframe_index",
+      "end_keyframe_versions"
+    ],
+    "exposed_flow_card_fields": [
+      "has_end_keyframe",
+      "end_keyframe_url",
+      "end_frame_source",
+      "end_frame_active",
+      "end_frame_available"
+    ],
+    "samples": {
+      "reference_upload": {
+        "uploaded": true,
+        "source": "upload",
+        "version_created": 2,
+        "version_id": "v2",
+        "filename": "claire_alt.png"
+      },
+      "keyframe_upload": {
+        "uploaded": true,
+        "source": "upload",
+        "plan_id": "SC01_PL01",
+        "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01_keyframe.png",
+        "keyframe_validated": false
+      },
+      "end_keyframe_active_flow": {
+        "flow_mode": "frames_to_video",
+        "has_end_keyframe": true,
+        "end_frame_active": true,
+        "end_frame_source": "clip_end_keyframe"
+      },
+      "end_keyframe_fallback_flow": {
+        "flow_mode": "frames_to_video",
+        "has_end_keyframe": false,
+        "end_frame_active": true,
+        "end_frame_source": "next_clip_keyframe"
+      }
+    }
   }
 }

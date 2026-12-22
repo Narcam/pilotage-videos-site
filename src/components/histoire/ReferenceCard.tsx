@@ -7,13 +7,15 @@ import {
   Loader2,
   ShieldCheck,
   Trash2,
+  Upload,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   EpisodeReference,
   InspirationImageItem,
 } from "../../contracts/companionSchemas";
 import { appendCacheBustParam, resolveCompanionMediaUrl } from "../../lib/companionClient";
+import { IMAGE_UPLOAD_ACCEPT } from "../../lib/imageUploadUtils";
 import { MediaImagePreview } from "../MediaPreview";
 import type { LightboxImageItem } from "../ui/ImageLightboxDialog";
 import type { DeleteReferenceTarget } from "./DeleteReferenceDialog";
@@ -32,6 +34,7 @@ interface ReferenceCardProps {
   isHighlighted: boolean;
   busy: boolean;
   isCardGenerating: boolean;
+  isCardUploading?: boolean;
   isDeleting: boolean;
   refreshNonce: number;
   inspirations: InspirationImageItem[];
@@ -43,6 +46,7 @@ interface ReferenceCardProps {
     sheetMode?: "single" | "turnaround_sheet",
     extraReferenceIds?: string[],
   ) => Promise<void>;
+  onUploadImage?: (refId: string, file: File) => Promise<void>;
   onStepVersion: (refId: string, activeIdx: number, total: number, delta: number) => Promise<void>;
   onValidateTrial: (refId: string, versionId: string | null, validated: boolean) => Promise<void>;
   onDeleteTrial: (refId: string, versionId: string) => Promise<void>;
@@ -66,10 +70,12 @@ export function ReferenceCard({
   isHighlighted,
   busy,
   isCardGenerating,
+  isCardUploading = false,
   isDeleting,
   refreshNonce,
   inspirations,
   onGenerateTrial,
+  onUploadImage,
   onStepVersion,
   onValidateTrial,
   onDeleteTrial,
@@ -90,6 +96,16 @@ export function ReferenceCard({
     ref.ref_type === "DECOR" ? "single" : (ref.sheet_mode ?? "single"),
   );
   const [editExpanded, setEditExpanded] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleUploadPick = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (!file || !onUploadImage) {
+      return;
+    }
+    void onUploadImage(ref.ref_id, file);
+  };
 
   useEffect(() => {
     setEditExpanded(false);
@@ -272,26 +288,55 @@ export function ReferenceCard({
         </div>
       )}
 
+      {!readOnly && onUploadImage && (
+        <input
+          ref={uploadInputRef}
+          type="file"
+          accept={IMAGE_UPLOAD_ACCEPT}
+          aria-label={`Choisir une image à importer pour ${displayLabel}`}
+          className="hidden"
+          onChange={handleUploadPick}
+        />
+      )}
+
       {isToGenerate ? (
         !readOnly && (
-          <button
-            type="button"
-            disabled={bibleLocked || busy}
-            onClick={() =>
-              void onGenerateTrial(
-                ref.ref_id,
-                ref.ref_type,
-                cardDescription.trim(),
-                selectedInspirationIds,
-                ref.ref_type !== "DECOR" ? sheetMode : undefined,
-                selectedExtraRefIds,
-              )
-            }
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md bg-[#F59E0B] px-3 text-xs font-bold text-[#121212] hover:bg-[#FBBF24] disabled:opacity-50 md:h-9 md:min-h-0"
-          >
-            {isCardGenerating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
-            <span>{isCardGenerating ? "Génération en cours…" : "Générer une référence"}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={bibleLocked || busy}
+              onClick={() =>
+                void onGenerateTrial(
+                  ref.ref_id,
+                  ref.ref_type,
+                  cardDescription.trim(),
+                  selectedInspirationIds,
+                  ref.ref_type !== "DECOR" ? sheetMode : undefined,
+                  selectedExtraRefIds,
+                )
+              }
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-md bg-[#F59E0B] px-3 text-xs font-bold text-[#121212] hover:bg-[#FBBF24] disabled:opacity-50 md:h-9 md:min-h-0"
+            >
+              {isCardGenerating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
+              <span>{isCardGenerating ? "Génération en cours…" : "Générer une référence"}</span>
+            </button>
+            {onUploadImage && (
+              <button
+                type="button"
+                aria-busy={isCardUploading}
+                disabled={bibleLocked || busy}
+                onClick={() => uploadInputRef.current?.click()}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 md:h-9 md:min-h-0"
+              >
+                {isCardUploading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>Importer une image</span>
+              </button>
+            )}
+          </div>
         )
       ) : (
         <>
@@ -349,24 +394,42 @@ export function ReferenceCard({
               </button>
             )}
             {showEditControls && (
-              <button
-                type="button"
-                disabled={bibleLocked || busy}
-                onClick={() =>
-                  void onGenerateTrial(
-                    ref.ref_id,
-                    ref.ref_type,
-                    cardDescription.trim(),
-                    selectedInspirationIds,
-                    ref.ref_type !== "DECOR" ? sheetMode : undefined,
-                    selectedExtraRefIds,
-                  )
-                }
-                className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 md:h-7 md:min-h-0 md:min-w-0"
-              >
-                {isCardGenerating && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                <span>{isCardGenerating ? "Génération en cours…" : "Nouvel essai"}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onUploadImage && (
+                  <button
+                    type="button"
+                    aria-busy={isCardUploading}
+                    disabled={bibleLocked || busy}
+                    onClick={() => uploadInputRef.current?.click()}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 md:h-7 md:min-h-0 md:min-w-0"
+                  >
+                    {isCardUploading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>Importer une image</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={bibleLocked || busy}
+                  onClick={() =>
+                    void onGenerateTrial(
+                      ref.ref_id,
+                      ref.ref_type,
+                      cardDescription.trim(),
+                      selectedInspirationIds,
+                      ref.ref_type !== "DECOR" ? sheetMode : undefined,
+                      selectedExtraRefIds,
+                    )
+                  }
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 md:h-7 md:min-h-0 md:min-w-0"
+                >
+                  {isCardGenerating && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                  <span>{isCardGenerating ? "Génération en cours…" : "Nouvel essai"}</span>
+                </button>
+              </div>
             )}
           </div>
 

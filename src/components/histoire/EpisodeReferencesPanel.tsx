@@ -1,6 +1,7 @@
 import { ImagePlus, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useStudioStore } from "../../hooks/useStudioStore";
+import { readImageFileAsBase64, validateLocalImageFile } from "../../lib/imageUploadUtils";
 import { ImageLightboxDialog, type LightboxImageItem } from "../ui/ImageLightboxDialog";
 import { DeleteReferenceDialog, type DeleteReferenceTarget } from "./DeleteReferenceDialog";
 import { ReferenceCard } from "./ReferenceCard";
@@ -28,6 +29,7 @@ export function EpisodeReferencesPanel({
     episodeReferences,
     episodeInspirations,
     generateReference,
+    uploadReferenceImage,
     updateReference,
     deleteReference,
     validateReferenceAction,
@@ -43,6 +45,7 @@ export function EpisodeReferencesPanel({
   const [isGenerating, setGenerating] = useState(false);
   const [busyRefId, setBusyRefId] = useState<string | null>(null);
   const [generatingRefId, setGeneratingRefId] = useState<string | null>(null);
+  const [uploadingRefId, setUploadingRefId] = useState<string | null>(null);
   const [refRefreshNonces, setRefRefreshNonces] = useState<Record<string, number>>({});
   const [isDeleting, setDeleting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteReferenceTarget | null>(null);
@@ -159,6 +162,32 @@ export function EpisodeReferencesPanel({
     } finally {
       setDeleting(false);
       setBusyRefId(null);
+    }
+  };
+
+  const handleCardUploadImage = async (refId: string, file: File) => {
+    if (bibleLocked || readOnly) return;
+    const validationErr = validateLocalImageFile(file);
+    if (validationErr) {
+      setErrorText(validationErr);
+      return;
+    }
+    setBusyRefId(refId);
+    setUploadingRefId(refId);
+    setErrorText(null);
+    try {
+      const payload = await readImageFileAsBase64(file);
+      await uploadReferenceImage(refId, {
+        filename: payload.filename,
+        content_base64: payload.content_base64,
+        data_url: payload.dataUrl,
+      });
+      setRefRefreshNonces((prev) => ({ ...prev, [refId]: (prev[refId] ?? 0) + 1 }));
+    } catch (err) {
+      setErrorText(err instanceof Error ? err.message : "Impossible d'importer cette image.");
+    } finally {
+      setBusyRefId(null);
+      setUploadingRefId(null);
     }
   };
 
@@ -363,10 +392,12 @@ export function EpisodeReferencesPanel({
               isHighlighted={highlightedRefId === ref.ref_id}
               busy={busyRefId === ref.ref_id}
               isCardGenerating={generatingRefId === ref.ref_id}
+              isCardUploading={uploadingRefId === ref.ref_id}
               isDeleting={isDeleting}
               refreshNonce={refRefreshNonces[ref.ref_id] ?? 0}
               inspirations={episodeInspirations}
               onGenerateTrial={handleCardGenerateTrial}
+              onUploadImage={handleCardUploadImage}
               onStepVersion={handleStepVersion}
               onValidateTrial={handleValidateTrial}
               onDeleteTrial={handleDeleteTrial}

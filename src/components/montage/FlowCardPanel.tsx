@@ -173,6 +173,10 @@ export function FlowCardPanel({
   const lintWarnings = flowCard?.lint_warnings ?? [];
   const recommendedMode = flowCard?.flow_mode ?? "frames_to_video";
   const isIngredientsMode = recommendedMode === "ingredients_to_video";
+  const hasDedicatedEndFrame =
+    flowCard?.end_frame_source === "clip_end_keyframe" ||
+    Boolean(flowCard?.has_end_keyframe) ||
+    Boolean(plan.has_end_keyframe);
   const endFrameAvailable = Boolean(flowCard?.end_frame_available);
   const endFrameChecked = Boolean(flowCard?.use_next_clip_end_frame);
   const endFrameReason = flowCard?.end_frame_guard_reason_fr
@@ -266,22 +270,33 @@ export function FlowCardPanel({
             </span>
           </div>
 
+          {hasDedicatedEndFrame && (
+            <p className="rounded border border-[#34D399]/50 bg-[#13221D] px-2.5 py-1.5 text-[11px] font-semibold text-[#34D399]">
+              Image de fin dédiée active : elle est utilisée en priorité dans Frames to Video.
+            </p>
+          )}
+
           {!readOnly && onToggleEndFrame && (
             <div className="flex flex-col gap-1 rounded border border-[#2C2C34] bg-[#1B1B20] px-2.5 py-2 text-[11px]">
               <label className="flex cursor-pointer items-center gap-2 font-semibold text-[#F2F2F2]">
                 <input
                   type="checkbox"
-                  checked={endFrameChecked}
-                  disabled={busy || !endFrameAvailable}
+                  checked={!hasDedicatedEndFrame && endFrameChecked}
+                  disabled={busy || !endFrameAvailable || hasDedicatedEndFrame}
                   onChange={(e) => void onToggleEndFrame(e.target.checked)}
                   className="h-3.5 w-3.5 rounded border-[#7A7A7A] bg-[#121212] accent-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50"
                 />
                 <span>Utiliser l&apos;image du plan suivant en image de fin</span>
               </label>
-              {!endFrameAvailable && endFrameReason && (
+              {hasDedicatedEndFrame && (
+                <p className="pl-5 text-[11px] text-[#A3A3AD]">
+                  Désactivé tant qu&apos;une image de fin dédiée est définie sur ce clip. Supprimez l&apos;image de fin pour réactiver le raccord vers le plan suivant.
+                </p>
+              )}
+              {!hasDedicatedEndFrame && !endFrameAvailable && endFrameReason && (
                 <p className="pl-5 text-[11px] text-[#A3A3AD]">{endFrameReason}</p>
               )}
-              {endFrameAvailable && endFrameChecked && (
+              {!hasDedicatedEndFrame && endFrameAvailable && endFrameChecked && (
                 <p className="pl-5 text-[11px] text-[#34D399]">
                   Raccord activé vers le plan suivant ({flowCard.end_frame_clip_code || "plan suivant"}).
                 </p>
