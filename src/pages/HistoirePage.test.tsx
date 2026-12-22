@@ -184,6 +184,12 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
       within(plageCard!).getByRole("button", { name: /Valider cet essai pour la Bible/i }),
     );
     await waitFor(() => {
+      expect(within(plageCard!).getByText(/Validée pour la Bible/i)).toBeInTheDocument();
+    });
+    // Validated cards are compacted behind "Modifier / Nouvel essai" (Lot 1b-2)
+    const plageToggle = within(plageCard!).getByRole("button", { name: /Modifier \/ Nouvel essai/i });
+    fireEvent.click(plageToggle);
+    await waitFor(() => {
       expect(
         within(plageCard!).getByRole("button", { name: /Retirer la validation Bible/i }),
       ).toBeInTheDocument();
@@ -208,6 +214,11 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
       name: /Valider cet essai pour la Bible/i,
     });
     fireEvent.click(validateButtons[validateButtons.length - 1]!);
+    const gardienCard = container.querySelector('article[data-ref-id="REF_PERSO_Gardien_Du_Phare"]') as HTMLElement | null;
+    await waitFor(() => {
+      expect(within(gardienCard!).getByText(/Validée pour la Bible/i)).toBeInTheDocument();
+    });
+    fireEvent.click(within(gardienCard!).getByRole("button", { name: /Modifier \/ Nouvel essai/i }));
     await waitFor(() => {
       expect(screen.getAllByText(/Retirer la validation Bible/i).length).toBeGreaterThan(0);
     });
@@ -383,6 +394,10 @@ describe("Atelier Histoire & Modales J2b (?fixture=1)", () => {
     expect(within(card!).getByText("Essai 1 / 1")).toBeInTheDocument();
 
     fireEvent.click(within(card!).getByRole("button", { name: /Valider cet essai pour la Bible/i }));
+    await waitFor(() => {
+      expect(within(card!).getByText(/Validée pour la Bible/i)).toBeInTheDocument();
+    });
+    fireEvent.click(within(card!).getByRole("button", { name: /Modifier \/ Nouvel essai/i }));
     await waitFor(() => {
       expect(
         within(card!).getByRole("button", { name: /Retirer la validation Bible/i }),

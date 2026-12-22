@@ -139,6 +139,7 @@ export function SettingsDrawer() {
     disconnectDrive,
     retryLocalConnection,
     toggleProjectArchived,
+    updateProjectDefaultFabricationModeAction,
     triggerSyncBibleMirror,
     triggerExportDriveSnapshot,
     setFixtureAsyncState,
@@ -511,6 +512,55 @@ export function SettingsDrawer() {
               <span>Afficher les projets archivés dans le sélecteur</span>
             </label>
 
+            {selectedProject && (
+              <div className="flex flex-col gap-1.5 border-t border-[#2C2C34] pt-3">
+                <label
+                  htmlFor="project-default-fabrication-mode"
+                  className="text-xs font-semibold text-[#A3A3AD]"
+                >
+                  Mode de fabrication par défaut du projet
+                </label>
+                <select
+                  id="project-default-fabrication-mode"
+                  aria-label="Mode de fabrication par défaut du projet"
+                  value={selectedProject.default_fabrication_mode ?? "ANIMATION_FLOW"}
+                  disabled={!isFixture && connectionState !== "connected_pc"}
+                  onChange={(e) => {
+                    const nextMode = e.target.value as "ANIMATION_FLOW" | "KEN_BURNS_2D";
+                    void updateProjectDefaultFabricationModeAction(
+                      selectedProject.project_id,
+                      nextMode,
+                    )
+                      .then(() => {
+                        setPcActionFeedback({
+                          kind: "ok",
+                          text:
+                            nextMode === "KEN_BURNS_2D"
+                              ? "Mode par défaut du projet réglé sur Image animée (Ken Burns)."
+                              : "Mode par défaut du projet réglé sur Animation Google Flow.",
+                        });
+                      })
+                      .catch((err: unknown) => {
+                        setPcActionFeedback({
+                          kind: "error",
+                          text:
+                            err instanceof Error
+                              ? err.message
+                              : "Impossible de mettre à jour le mode par défaut du projet.",
+                        });
+                      });
+                  }}
+                  className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 py-1.5 text-xs text-[#F2F2F2] disabled:opacity-45 md:h-9 md:min-h-0"
+                >
+                  <option value="ANIMATION_FLOW">Animation Google Flow</option>
+                  <option value="KEN_BURNS_2D">Image animée (Ken Burns)</option>
+                </select>
+                <p className="text-[11px] text-[#949494]">
+                  S&apos;applique à tous les épisodes et clips qui ne définissent pas de réglage particulier.
+                </p>
+              </div>
+            )}
+
             {connectionState === "connected_pc" &&
               selectedProject &&
               !selectedProject.is_draft && (
@@ -592,7 +642,9 @@ export function SettingsDrawer() {
                       );
                       const rawLastLine =
                         job.lines.length > 0 ? job.lines[job.lines.length - 1] : null;
-                      const cleanLastLine = sanitizeJobTextForDisplay(rawLastLine);
+                      const cleanSummary = sanitizeJobTextForDisplay(job.summary_fr);
+                      const cleanLastLine =
+                        cleanSummary ?? sanitizeJobTextForDisplay(rawLastLine);
                       return (
                         <li
                           key={job.job_id}

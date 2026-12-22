@@ -95,6 +95,8 @@ export const ProjectLockEntrySchema = z.object({
   reopen_history: z.array(z.record(z.string(), z.unknown())).optional(),
 });
 
+export const DefaultFabricationModeSchema = z.enum(["ANIMATION_FLOW", "KEN_BURNS_2D"]);
+
 const BaseProjectFields = {
   project_id: z.string().min(1),
   display_name: z.string().min(1),
@@ -103,6 +105,7 @@ const BaseProjectFields = {
   mode_univers: z.enum(["simplifie", "detaille"]),
   universe_mode: z.enum(["express", "approfondi"]),
   default_ratio: z.string().min(1),
+  default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
   archived: z.boolean(),
   bible_exists: z.boolean(),
   bible_mirror_sync_ok: z.boolean(),
@@ -168,6 +171,8 @@ export const EpisodeSummarySchema = z.object({
   final_video_count: z.number().int().nonnegative(),
   latest_final_rel_path: z.string().nullable(),
   trial_of: z.string().nullable(),
+  default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
+  project_default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
 });
 
 export const EpisodesResponseSchema = z.object({
@@ -226,6 +231,7 @@ export const ClipVersionSlotSchema = z.object({
 
 export const ClipVersionsBundleSchema = z.object({
   keyframe: ClipVersionSlotSchema,
+  end_keyframe: ClipVersionSlotSchema.optional(),
   voice: ClipVersionSlotSchema,
   rush: ClipVersionSlotSchema.optional(),
   lipsync: ClipVersionSlotSchema.optional(),
@@ -351,12 +357,16 @@ export const MusicSegmentSchema = z
 
 export const SfxScopeSchema = z.enum(["clip", "scene", "multi_scenes"]);
 
+export const SfxCategorySchema = z.enum(["ambiance", "ponctuel"]);
+
 export const EpisodeSfxItemSchema = z.object({
   id: z.string().min(1),
   family: z.string().min(1),
   filename: z.string().nullable(),
   label: z.string().min(1),
   scope: SfxScopeSchema,
+  sfx_category: SfxCategorySchema.optional(),
+  offset_sec: z.number().nonnegative().optional(),
   clip_id: z.string().nullable(),
   target_clip_id: z.string().nullable(),
   scene_ids: z.array(z.string()),
@@ -391,6 +401,44 @@ export const FlowAttachmentItemSchema = z.object({
   label: z.string().min(1),
   media_url: z.string().nullable().optional(),
 });
+
+export const FlowModeSchema = z.enum(["frames_to_video", "ingredients_to_video"]);
+
+export const FlowPromptLintCodeSchema = z.enum([
+  "UNCHECKED_ENTITY",
+  "PREFER_LAST_FRAME_LINK",
+  "SINGLE_KEYFRAME_RECOMMENDED",
+  "HOLLOW_ADJECTIVES",
+  "CAMERA_ACTION_CONFLICT",
+  "ACTION_DENSITY_HIGH",
+]);
+
+export const FlowPromptLintWarningSchema = z.object({
+  code: FlowPromptLintCodeSchema,
+  severity: z.enum(["warning", "info"]).default("warning"),
+  message_fr: z.string().min(1),
+});
+
+export const ContinuityScopeItemSchema = z.enum([
+  "projet",
+  "episode",
+  "scene",
+  "triplet_n_minus_1_n_n_plus_1",
+]);
+
+export const FlowContinuityContextSchema = z
+  .object({
+    scope: z.array(ContinuityScopeItemSchema).default([]),
+    projet: z.record(z.string(), z.unknown()).optional(),
+    episode: z.record(z.string(), z.unknown()).optional(),
+    scene: z.record(z.string(), z.unknown()).optional(),
+    triplet: z.record(z.string(), z.unknown()).optional(),
+    camera_grammar: z.record(z.string(), z.unknown()).optional(),
+    emotion_translation: z.record(z.string(), z.unknown()).optional(),
+    raccord_priority: z.string().optional(),
+    requires_persistence: z.boolean().optional(),
+  })
+  .loose();
 
 export const UsedKeyframeInputSchema = z.object({
   index: z.number().int().positive().optional(),
@@ -445,6 +493,7 @@ export const EpisodePlanSchema = z.object({
   elements_presents: z.array(z.string()).optional(),
   flow_extra_reference_ids: z.array(z.string()).optional().default([]),
   flow_extra_inspiration_ids: z.array(z.string()).optional().default([]),
+  use_next_clip_end_frame: z.boolean().optional(),
   dialogue: z.string().default(""),
   emotion_vocale: z.string().nullable().optional(),
   voix_off: z.string().nullable(),
@@ -464,6 +513,14 @@ export const EpisodePlanSchema = z.object({
   validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable().optional(),
+  end_keyframe_media_url: z.string().nullable().optional(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  end_keyframe_versions: ClipVersionSlotSchema.optional(),
   can_lipsync: z.boolean().optional(),
   lipsync_disabled_reason_fr: z.string().nullable().optional(),
   can_extract_last_frame: z.boolean().optional(),
@@ -491,6 +548,8 @@ export const EpisodePlanSchema = z.object({
   resolved_voice_source: ResolvedVoiceSourceSchema.optional(),
   resolved_speaker_label: z.string().nullable().optional(),
   sfx_rel_path: z.string().nullable(),
+  fabrication_override: DefaultFabricationModeSchema.nullable().optional(),
+  effective_fabrication_mode: DefaultFabricationModeSchema.optional(),
   versions: ClipVersionsBundleSchema.optional(),
 });
 
@@ -557,6 +616,8 @@ export const EpisodeDetailResponseSchema = z.object({
   trial_label: z.string().nullable().default(null),
   ratio_image: z.string().min(1),
   mode_generation_video: z.string().min(1),
+  default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
+  project_default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
   intention_montage_fr: z.string().optional(),
   can_undo_montage_plan: z.boolean().optional(),
   montage_plan_warnings: z.array(z.string()).optional(),
@@ -671,6 +732,7 @@ export const JobSchema = z.object({
   next_line: z.number().int().nonnegative(),
   result: z.unknown().nullable(),
   error: z.string().nullable(),
+  summary_fr: z.string().nullable().optional(),
   metadata: JobMetadataSchema,
 });
 
@@ -728,6 +790,11 @@ export const ContractDumpSchema = z.object({
   lot3a_v12: z.lazy(() => Lot3aV12ContractSchema).optional(),
   lot4a_v12: z.lazy(() => Lot4aV12ContractSchema).optional(),
   lot5a_v121: z.lazy(() => Lot5aV121ContractSchema).optional(),
+  lot1a_v13: z.lazy(() => Lot1aV13ContractSchema).optional(),
+  lot2a_v13: z.lazy(() => Lot2aV13ContractSchema).optional(),
+  lot3a_v13: z.lazy(() => Lot3aV13ContractSchema).optional(),
+  lot4a_v13: z.lazy(() => Lot4aV13ContractSchema).optional(),
+  v131_import_endframe: z.lazy(() => V131ImportEndframeContractSchema).optional(),
 });
 
 export const CallCountersSchema = z.object({
@@ -805,6 +872,14 @@ export const VideoSnapshotPlanSchema = z.object({
   validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable().optional(),
+  end_keyframe_media_url: z.string().nullable().optional(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  end_keyframe_versions: ClipVersionSlotSchema.optional(),
   can_lipsync: z.boolean().optional(),
   lipsync_disabled_reason_fr: z.string().nullable().optional(),
   can_extract_last_frame: z.boolean().optional(),
@@ -832,6 +907,8 @@ export const VideoSnapshotPlanSchema = z.object({
   resolved_voice_source: ResolvedVoiceSourceSchema.optional(),
   resolved_speaker_label: z.string().nullable().optional(),
   sfx_rel_path: z.string().nullable(),
+  fabrication_override: DefaultFabricationModeSchema.nullable().optional(),
+  effective_fabrication_mode: DefaultFabricationModeSchema.optional(),
   versions: ClipVersionsBundleSchema.optional(),
 });
 
@@ -1518,6 +1595,14 @@ export const UnifiedKeyframeGenerateResponseSchema = z.object({
   validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable().optional(),
+  end_keyframe_media_url: z.string().nullable().optional(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  end_keyframe_versions: ClipVersionSlotSchema.optional(),
   sha256: z.string().min(1),
   versions: ClipVersionSlotSchema,
 });
@@ -1534,6 +1619,14 @@ export const SelectKeyframeVersionResponseSchema = z.object({
   validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
   active_keyframe_index: z.number().int().nonnegative().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable().optional(),
+  end_keyframe_media_url: z.string().nullable().optional(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  end_keyframe_versions: ClipVersionSlotSchema.optional(),
   stale_rush: z.boolean(),
   versions: ClipVersionSlotSchema,
 });
@@ -1752,6 +1845,18 @@ export const FlowCardResponseSchema = z.object({
   aspect_ratio: z.string().min(1),
   prompt_en: z.string().min(1),
   flow_prompt_en: z.string().optional(),
+  flow_mode: FlowModeSchema.optional().default("frames_to_video"),
+  use_next_clip_end_frame: z.boolean().optional().default(false),
+  end_frame_source: z.enum(["clip_end_keyframe", "next_clip_keyframe"]).nullable().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_frame_available: z.boolean().optional().default(false),
+  end_frame_active: z.boolean().optional().default(false),
+  end_frame_plan_id: z.string().nullable().optional(),
+  end_frame_clip_code: z.string().nullable().optional(),
+  end_frame_url: z.string().nullable().optional(),
+  end_frame_guard_reason_fr: z.string().nullable().optional(),
+  continuity_context: FlowContinuityContextSchema.optional(),
+  lint_warnings: z.array(FlowPromptLintWarningSchema).optional().default([]),
   keyframe_rel_path: z.string().nullable(),
   keyframe_url: z.string().nullable(),
   keyframe_exists: z.boolean(),
@@ -1838,6 +1943,7 @@ export const FilmRenderItemSchema = z.object({
   size_bytes: z.number().int().nonnegative(),
   is_latest: z.boolean(),
   drive_web_view_link: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
 });
 
 export const FilmPreviewItemSchema = z.object({
@@ -1845,6 +1951,7 @@ export const FilmPreviewItemSchema = z.object({
   rel_path: z.string().min(1),
   media_url: z.string(),
   size_bytes: z.number().int().nonnegative(),
+  updated_at: z.string().nullable().optional(),
 });
 
 export const BlockingLipsyncClipSchema = z.object({
@@ -1857,13 +1964,80 @@ export const BlockingLipsyncClipSchema = z.object({
   message_fr: z.string(),
 });
 
+export const FilmQcMouthAlertSchema = z.object({
+  plan_id: z.string(),
+  clip_code: z.string().optional(),
+  verdict: z.string().optional(),
+  blocking: z.literal(false).optional(),
+  message_fr: z.string().optional(),
+});
+
+export const FilmQcLuminanceWarningSchema = z.object({
+  code: z.string().optional(),
+  severity: z.string().optional(),
+  blocking: z.literal(false).optional(),
+  decor_id: z.string().optional(),
+  prev_plan_id: z.string().optional(),
+  prev_clip_code: z.string().optional(),
+  plan_id: z.string().optional(),
+  clip_code: z.string().optional(),
+  scene_id: z.string().optional(),
+  timecode_sec: z.number().nonnegative().optional(),
+  timecode_label: z.string().optional(),
+  delta_luma: z.number().optional(),
+  hist_distance: z.number().optional(),
+  message_fr: z.string().optional(),
+});
+
+export const FilmQcContactSheetSchema = z.object({
+  present: z.boolean(),
+  rel_path: z.string().nullable(),
+  media_url: z.string().nullable(),
+});
+
+export const FilmScenePreviewItemSchema = z.object({
+  scene_id: z.string().min(1),
+  filename: z.string().min(1),
+  rel_path: z.string().min(1),
+  media_url: z.string(),
+  size_bytes: z.number().int().nonnegative(),
+  updated_at: z.string().nullable().optional(),
+});
+
+export const InterSceneWarningSchema = z.object({
+  code: z.string().optional(),
+  severity: z.string().optional(),
+  blocking: z.literal(false).optional(),
+  scene_id: z.string().optional(),
+  from_scene_id: z.string().optional(),
+  to_scene_id: z.string().optional(),
+  plan_id: z.string().optional(),
+  clip_code: z.string().optional(),
+  timecode_sec: z.number().nonnegative().optional(),
+  timecode_label: z.string().optional(),
+  message_fr: z.string(),
+});
+
+export const AnimaticPreviewSummarySchema = z.object({
+  animatic_clips_count: z.number().int().nonnegative(),
+  animatic_clip_codes: z.array(z.string().min(1)),
+  missing_both_clip_codes: z.array(z.string().min(1)).optional(),
+});
+
 export const FilmQcDiagnosticSchema = z.object({
   is_blocking: z.literal(false),
+  qc_local_only: z.literal(true).optional(),
+  visual_ai_review_enabled: z.literal(false).optional(),
   present: z.boolean(),
   rel_path: z.string().nullable(),
   item_count: z.number().int().nonnegative(),
   warning_count: z.number().int().nonnegative(),
   items: z.array(QcLipsyncDiagnosticSchema),
+  mouth_alerts: z.array(FilmQcMouthAlertSchema).optional(),
+  mouth_alert_count: z.number().int().nonnegative().optional(),
+  luminance_warnings: z.array(FilmQcLuminanceWarningSchema).optional(),
+  luminance_warning_count: z.number().int().nonnegative().optional(),
+  contact_sheet: FilmQcContactSheetSchema.optional(),
   note_fr: z.string(),
 });
 
@@ -1902,10 +2076,14 @@ export const FilmStateResponseSchema = z.object({
   latest_final_media_url: z.string().nullable(),
   renders: z.array(FilmRenderItemSchema),
   preview: FilmPreviewItemSchema.nullable(),
+  scene_previews: z.array(FilmScenePreviewItemSchema).optional(),
   blocking_lipsync_clips: z.array(BlockingLipsyncClipSchema),
   can_render_final: z.boolean(),
   can_render_preview: z.boolean(),
   qc_diagnostic: FilmQcDiagnosticSchema,
+  inter_scene_warnings: z.array(InterSceneWarningSchema).optional(),
+  inter_scene_warnings_non_blocking: z.literal(true).optional(),
+  animatic_preview_summary: AnimaticPreviewSummarySchema.optional(),
   scenes_cache: FilmScenesCacheSchema,
   chapters: z.array(FilmChapterSchema),
   lock_status: z.string().min(1),
@@ -1922,6 +2100,7 @@ export const RenderFinal409ErrorSchema = z.object({
 
 export const BibleCandidateRefSchema = z.object({
   ref_id: z.string().min(1),
+  nom_lisible: z.string().optional(),
   ref_type: z.enum(["PERSO", "DECOR", "AUTRE"]),
   rel_path: z.string().min(1),
   media_url: z.string(),
@@ -2087,6 +2266,7 @@ export const ExtractKeyframeFromPreviousResponseSchema = z.object({
 export const ClipVideoTrimResponseSchema = z.object({
   trimmed: z.boolean(),
   reset: z.boolean(),
+  non_destructive: z.boolean().optional(),
   project_id: z.string().min(1),
   episode_id: z.string().min(1),
   plan_id: z.string().min(1),
@@ -2381,6 +2561,368 @@ export const Lot5aV121ContractSchema = z.object({
   flow_card: FlowCardResponseSchema,
 });
 
+// --- Lot 1a (v1.3): Hiérarchie fabrication (CD-17), Corbeille lipsync (CD-18), Meta Muse v1.1 (CD-19) ---
+
+export const DeleteClipLipsyncVersionResponseSchema = z.object({
+  deleted: z.boolean(),
+  deleted_version: z.union([z.number().int(), z.string()]).nullable().optional(),
+  remaining_count: z.number().int().nonnegative(),
+  was_active: z.boolean(),
+  needs_lipsync: z.boolean(),
+  versions: ClipVersionSlotSchema.nullable().optional(),
+  clip: EpisodePlanSchema.nullable().optional(),
+});
+
+export const ResetMontagePlanResponseSchema = z
+  .object({
+    reset: z.boolean().optional(),
+    can_undo_montage_plan: z.boolean().optional(),
+    intention_montage_fr: z.string().optional(),
+    episode: EpisodeDetailResponseSchema.nullable().optional(),
+  })
+  .loose();
+
+export const UpdateProjectDefaultFabricationModeResponseSchema = z
+  .object({
+    updated: z.boolean().optional(),
+    project_id: z.string().min(1),
+    default_fabrication_mode: DefaultFabricationModeSchema.nullable(),
+  })
+  .loose();
+
+export const UpdateEpisodeDefaultFabricationModeResponseSchema = z
+  .object({
+    updated: z.boolean().optional(),
+    project_id: z.string().min(1),
+    episode_id: z.string().min(1),
+    default_fabrication_mode: DefaultFabricationModeSchema.nullable(),
+    project_default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
+    plans: z.array(EpisodePlanSchema).optional(),
+  })
+  .loose();
+
+export const ResetFabricationOverridesResponseSchema = z
+  .object({
+    reset: z.boolean().optional(),
+    reset_count: z.number().int().nonnegative().optional(),
+    plans: z.array(EpisodePlanSchema).optional(),
+  })
+  .loose();
+
+export const MontagePlanConflict422Schema = z.object({
+  error: z.literal("validation_error"),
+  code: z.literal("ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION"),
+  message: z.string().min(1),
+});
+
+export const Lot1aV13ContractSchema = z.object({
+  cd_18_lipsync: z.object({
+    routes: z.object({
+      delete_lipsync_version: z.array(z.string().min(1)),
+    }),
+    delete_response_fields: z.array(z.string().min(1)),
+    select_response_fields: z.array(z.string().min(1)),
+    scanner_rule: z.string().min(1),
+    boot_cleanup: z.object({
+      patterns: z.array(z.string().min(1)),
+      protected: z.array(z.string().min(1)),
+    }),
+    job_summary_examples: z.record(z.string(), z.string()),
+  }),
+  cd_19_montage_h: z.object({
+    error_code: z.literal("ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION"),
+    http_status: z.literal(422),
+    rejected_message_fr: z.string().min(1),
+    routes: z.object({
+      reset: z.array(z.string().min(1)),
+    }),
+    reset_neutral_values: z.object({
+      scene: z.record(z.string(), z.string()),
+      clip: z.record(z.string(), z.string()),
+      preserved: z.array(z.string().min(1)),
+    }),
+    direct_edit: z.string().min(1),
+  }),
+  cd_17_fabrication: z.object({
+    allowed_values: z.array(DefaultFabricationModeSchema),
+    resolution: z.string().min(1),
+    resolution_examples: z.record(z.string(), DefaultFabricationModeSchema),
+    routes: z.object({
+      project_default: z.array(z.string().min(1)),
+      episode_default: z.array(z.string().min(1)),
+      clip_override: z.array(z.string().min(1)),
+      reset_overrides: z.array(z.string().min(1)),
+    }),
+    exposed_fields: z.object({
+      project: z.array(z.string().min(1)),
+      episode: z.array(z.string().min(1)),
+      plan: z.array(z.string().min(1)),
+    }),
+  }),
+});
+
+export const NativeAudioGuardSampleSchema = z.object({
+  allowed: z.boolean(),
+  effective_volume: z.number().min(0).max(1),
+  blocked_reason_fr: z.string().nullable(),
+  duplicate_sfx_warning: z.boolean(),
+  duplicate_sfx_ids: z.array(z.string()),
+  warning_fr: z.string().nullable(),
+});
+
+export const Lot2aV13ContractSchema = z.object({
+  schema_version: z.literal("v1.3-lot2a"),
+  two_bus_audio: z.object({
+    buses: z.tuple([z.literal("amb_bus"), z.literal("sfx_spot_bus")]),
+    amb_bus_sources: z.array(z.string().min(1)),
+    amb_bus_sidechain: z.boolean(),
+    sidechain_amb_ratio: z.number().positive(),
+    sidechain_amb_threshold: z.number().positive(),
+    sidechain_amb_attack_ms: z.number().nonnegative(),
+    sidechain_amb_release_ms: z.number().nonnegative(),
+    ramp_sec: z.number().nonnegative(),
+    sfx_spot_bus_sidechain: z.literal(false),
+    sfx_categories: z.tuple([z.literal("ambiance"), z.literal("ponctuel")]),
+    clip_offset_field: z.literal("offset_sec"),
+    category_deduction_samples: z.object({
+      scene_scope: SfxCategorySchema,
+      ambient_keyword: SfxCategorySchema,
+      spot_default: SfxCategorySchema,
+    }),
+    offset_clamp_sample: z.number().nonnegative(),
+  }),
+  native_audio_guard: z.object({
+    default_volume: z.literal(0),
+    allowed_on_spoken_plan: z.literal(false),
+    anti_duplicate_sfx_guard: z.literal(true),
+    sample_spoken_blocked: NativeAudioGuardSampleSchema,
+    sample_silent_with_sfx_warning: NativeAudioGuardSampleSchema,
+  }),
+  non_destructive_trim: z.object({
+    non_destructive: z.literal(true),
+    fields: z.tuple([z.literal("trim_start_sec"), z.literal("trim_end_sec")]),
+    voice_margin_sec: z.number().positive(),
+    auto_trim_enabled: z.literal(false),
+    invalidates_scenes_cache: z.literal(true),
+    invalidates_lipsync: z.literal(false),
+    routes: z.array(z.string().min(1)).min(1),
+  }),
+  tts_prosody: z.object({
+    silent_translation: z.literal(true),
+    new_ui_level1_controls: z.literal(0),
+    samples: z.record(z.string(), z.string()),
+  }),
+  effective_fabrication_mode_wiring: z.object({
+    consumers: z.array(z.string().min(1)).min(1),
+    cli_flag: z.string().min(1),
+    backward_compatible: z.literal(true),
+  }),
+});
+
+export const Lot3aV13ContractSchema = z.object({
+  schema_version: z.literal("v1.3-lot3a"),
+  lint_codes: z.array(FlowPromptLintCodeSchema).min(6),
+  lint_non_blocking: z.literal(true),
+  continuity_scope: z.tuple([
+    z.literal("projet"),
+    z.literal("episode"),
+    z.literal("scene"),
+    z.literal("triplet_n_minus_1_n_n_plus_1"),
+  ]),
+  flow_modes: z.tuple([
+    z.literal("frames_to_video"),
+    z.literal("ingredients_to_video"),
+  ]),
+  end_frame_supported: z.literal(true),
+  end_frame_field: z.literal("use_next_clip_end_frame"),
+  eight_view_sheet_requires_real_test: z.literal(true),
+  default_turnaround_views: z.literal(4),
+  default_sound_dialogue_block: z.literal(false),
+  prompt_sections: z.array(z.string().min(1)).min(4),
+  sample_clean_lint_count: z.literal(0),
+  sample_dirty_lint_codes: z.array(FlowPromptLintCodeSchema).min(1),
+});
+
+export const Lot4aV13ContractSchema = z.object({
+  schema_version: z.literal("v1.3-lot4a"),
+  qc_local_only: z.literal(true),
+  visual_ai_review_enabled: z.literal(false),
+  qc_triplet_frames: z.tuple([
+    z.literal("start"),
+    z.literal("middle"),
+    z.literal("end"),
+  ]),
+  scene_preview_supported: z.literal(true),
+  scene_preview_route: z.literal(
+    "POST /api/projects/{project_id}/episodes/{episode_id}/scenes/{scene_id}/render/preview",
+  ),
+  scene_preview_payload_route: z
+    .literal(
+      "POST /api/projects/{project_id}/episodes/{episode_id}/render/preview",
+    )
+    .optional(),
+  animatic_preview_fallback: z.literal(true),
+  animatic_allowed_on_final: z.literal(false),
+  inter_scene_warnings_non_blocking: z.literal(true),
+  luminance_jump_threshold: z.number().positive().optional(),
+  histogram_jump_threshold: z.number().positive().optional(),
+  sample_luminance_jump_codes: z.array(z.string().min(1)).min(1).optional(),
+  sample_inter_scene_warning_codes: z.array(z.string().min(1)).min(1).optional(),
+  sample_timecode_label: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+});
+
+export const AcceptedUploadImageFormatSchema = z.enum(["png", "jpg", "jpeg", "webp"]);
+
+export const V131ImportEndframeContractSchema = z.object({
+  schema_version: z.literal("v1.3.1"),
+  accepted_image_formats: z.array(AcceptedUploadImageFormatSchema).min(1),
+  max_upload_bytes: z.number().int().positive(),
+  upload_content_types: z.array(z.enum(["multipart/form-data", "application/json"])).min(1),
+  end_frame_priority: z.tuple([
+    z.literal("clip_end_keyframe"),
+    z.literal("next_clip_keyframe"),
+  ]),
+  routes: z.object({
+    upload_reference: z.array(z.string().min(1)).min(1),
+    upload_keyframe: z.array(z.string().min(1)).min(1),
+    upload_end_keyframe: z.array(z.string().min(1)).min(1),
+    generate_end_keyframe: z.array(z.string().min(1)).min(1),
+    select_end_keyframe: z.array(z.string().min(1)).min(1),
+    validate_end_keyframe: z.array(z.string().min(1)).min(1),
+    delete_end_keyframe_version: z.array(z.string().min(1)).min(1),
+  }),
+});
+
+export const UploadEpisodeReferenceResponseSchema = z.object({
+  uploaded: z.boolean().optional(),
+  generated: z.boolean().optional(),
+  version_created: z.number().int().positive().optional(),
+  sha256: z.string().min(1).optional(),
+  reference: EpisodeReferenceSchema,
+});
+
+export const UploadClipKeyframeResponseSchema = z.object({
+  uploaded: z.boolean().optional(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  keyframe_rel_path: z.string().min(1),
+  keyframe_media_url: z.string(),
+  stale_rush: z.boolean().optional(),
+  version: z.number().int().positive().optional(),
+  created_version_id: z.string().optional(),
+  keyframe_validated: z.boolean().optional(),
+  validated_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_keyframe_index: z.number().int().nonnegative().optional(),
+  sha256: z.string().min(1).optional(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const EndKeyframeMutationResponseSchema = z.object({
+  uploaded: z.boolean().optional(),
+  generated: z.boolean().optional(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable(),
+  end_keyframe_media_url: z.string().nullable(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  stale_rush: z.boolean().optional(),
+  version: z.number().int().positive().optional(),
+  created_version_id: z.string().optional(),
+  sha256: z.string().min(1).optional(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const SelectEndKeyframeVersionResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_rel_path: z.string().nullable(),
+  end_keyframe_media_url: z.string().nullable(),
+  end_keyframe_validated: z.boolean().optional(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  stale_rush: z.boolean().optional(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const ValidateClipEndKeyframeResponseSchema = z.object({
+  updated: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_validated: z.boolean(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  end_keyframe_rel_path: z.string().nullable(),
+  end_keyframe_media_url: z.string().nullable(),
+  stale_rush: z.boolean().optional(),
+  versions: ClipVersionSlotSchema,
+});
+
+export const DeleteClipEndKeyframeVersionResponseSchema = z.object({
+  deleted: z.boolean(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1),
+  deleted_version: z.number().int().positive().optional(),
+  deleted_version_id: z.string(),
+  deleted_rel_path: z.string().optional(),
+  has_end_keyframe: z.boolean().optional(),
+  end_keyframe_validated: z.boolean(),
+  validated_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_version_id: z.union([z.string(), z.number().int().nonnegative()]).nullable().optional(),
+  active_end_keyframe_index: z.number().int().nonnegative().optional(),
+  end_keyframe_rel_path: z.string().nullable(),
+  end_keyframe_media_url: z.string().nullable(),
+  versions: ClipVersionSlotSchema,
+});
+
+export type AcceptedUploadImageFormat = z.infer<typeof AcceptedUploadImageFormatSchema>;
+export type V131ImportEndframeContract = z.infer<typeof V131ImportEndframeContractSchema>;
+export type UploadEpisodeReferenceResponse = z.infer<typeof UploadEpisodeReferenceResponseSchema>;
+export type UploadClipKeyframeResponse = z.infer<typeof UploadClipKeyframeResponseSchema>;
+export type EndKeyframeMutationResponse = z.infer<typeof EndKeyframeMutationResponseSchema>;
+export type SelectEndKeyframeVersionResponse = z.infer<typeof SelectEndKeyframeVersionResponseSchema>;
+export type ValidateClipEndKeyframeResponse = z.infer<typeof ValidateClipEndKeyframeResponseSchema>;
+export type DeleteClipEndKeyframeVersionResponse = z.infer<typeof DeleteClipEndKeyframeVersionResponseSchema>;
+
+export type FlowMode = z.infer<typeof FlowModeSchema>;
+export type FlowPromptLintCode = z.infer<typeof FlowPromptLintCodeSchema>;
+export type FlowPromptLintWarning = z.infer<typeof FlowPromptLintWarningSchema>;
+export type Lot3aV13Contract = z.infer<typeof Lot3aV13ContractSchema>;
+export type Lot4aV13Contract = z.infer<typeof Lot4aV13ContractSchema>;
+
+export type SfxCategory = z.infer<typeof SfxCategorySchema>;
+export type DefaultFabricationMode = z.infer<typeof DefaultFabricationModeSchema>;
+export type DeleteClipLipsyncVersionResponse = z.infer<typeof DeleteClipLipsyncVersionResponseSchema>;
+export type ResetMontagePlanResponse = z.infer<typeof ResetMontagePlanResponseSchema>;
+export type UpdateProjectDefaultFabricationModeResponse = z.infer<
+  typeof UpdateProjectDefaultFabricationModeResponseSchema
+>;
+export type UpdateEpisodeDefaultFabricationModeResponse = z.infer<
+  typeof UpdateEpisodeDefaultFabricationModeResponseSchema
+>;
+export type ResetFabricationOverridesResponse = z.infer<typeof ResetFabricationOverridesResponseSchema>;
+export type MontagePlanConflict422 = z.infer<typeof MontagePlanConflict422Schema>;
+export type Lot1aV13Contract = z.infer<typeof Lot1aV13ContractSchema>;
+export type Lot2aV13Contract = z.infer<typeof Lot2aV13ContractSchema>;
+
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type MirrorSync = z.infer<typeof MirrorSyncSchema>;
 export type PreflightResponse = z.infer<typeof PreflightResponseSchema>;
@@ -2469,6 +3011,12 @@ export type VideoJob = z.infer<typeof VideoJobSchema>;
 export type FilmRenderItem = z.infer<typeof FilmRenderItemSchema>;
 export type FilmPreviewItem = z.infer<typeof FilmPreviewItemSchema>;
 export type BlockingLipsyncClip = z.infer<typeof BlockingLipsyncClipSchema>;
+export type FilmQcMouthAlert = z.infer<typeof FilmQcMouthAlertSchema>;
+export type FilmQcLuminanceWarning = z.infer<typeof FilmQcLuminanceWarningSchema>;
+export type FilmQcContactSheet = z.infer<typeof FilmQcContactSheetSchema>;
+export type FilmScenePreviewItem = z.infer<typeof FilmScenePreviewItemSchema>;
+export type InterSceneWarning = z.infer<typeof InterSceneWarningSchema>;
+export type AnimaticPreviewSummary = z.infer<typeof AnimaticPreviewSummarySchema>;
 export type FilmQcDiagnostic = z.infer<typeof FilmQcDiagnosticSchema>;
 export type FilmCachedScene = z.infer<typeof FilmCachedSceneSchema>;
 export type FilmScenesCache = z.infer<typeof FilmScenesCacheSchema>;

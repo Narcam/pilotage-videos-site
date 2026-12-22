@@ -166,6 +166,7 @@ describe("Micro-lot 6b-fix3-spa — EpisodeReferencesPanel", () => {
     expect(card.queryByRole("button", { name: /Valider cet essai pour la Bible/i })).not.toBeInTheDocument();
 
     // Basculer sur Essai 2/2 (essai épisode)
+    fireEvent.click(card.getByRole("button", { name: /Modifier \/ Nouvel essai/i }));
     fireEvent.click(card.getByRole("button", { name: /Essai suivant pour Marc/i }));
     await waitFor(() => {
       expect(card.getByText("Essai 2 / 2")).toBeInTheDocument();

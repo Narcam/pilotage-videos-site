@@ -9,6 +9,7 @@ export function FilmPage() {
   const {
     isFixture,
     connectionState,
+    selectedProject,
     episodeDetail,
     filmState,
     closureState,
@@ -19,6 +20,7 @@ export function FilmPage() {
     jobs,
     setSettingsOpen,
     startRenderPreviewAction,
+    startScenePreviewRenderAction,
     startRenderFinalAction,
     cancelActiveJob,
     resolveFixtureBlockingClipsAction,
@@ -54,6 +56,8 @@ export function FilmPage() {
           filmState={filmState}
           isFixture={isFixture}
           canStreamCompanion={canStreamCompanion}
+          lastFailedJobAlert={lastFailedJobAlert}
+          lastRenderBlockedError={lastRenderBlockedError}
         />
 
         <div className="flex min-w-0 max-w-full flex-col gap-4">
@@ -111,6 +115,7 @@ export function FilmPage() {
                 lastRenderBlockedError={lastRenderBlockedError}
                 lastFailedJobAlert={lastFailedJobAlert}
                 onStartPreview={() => startRenderPreviewAction()}
+                onStartScenePreview={(sceneId) => startScenePreviewRenderAction(sceneId)}
                 onStartFinal={() => startRenderFinalAction()}
                 onCancelJob={cancelActiveJob}
                 onResolveFixtureBlocking={resolveFixtureBlockingClipsAction}
@@ -119,7 +124,11 @@ export function FilmPage() {
 
               <FilmClosureSection
                 episodeId={episodeDetail.episode_id}
+                episodeStatus={episodeDetail.episode_status}
                 closureState={closureState}
+                filmLockStatus={filmState?.lock_status ?? null}
+                filmLock={filmState?.lock ?? null}
+                projectLock={selectedProject && !selectedProject.is_draft ? selectedProject.lock : null}
                 lastBibleClosureResult={lastBibleClosureResult}
                 onCloseWithBible={closeEpisodeWithBibleAction}
                 onCloseWithoutBible={closeEpisodeWithoutBibleAction}

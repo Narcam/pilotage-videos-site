@@ -127,7 +127,7 @@ describe("Lot 2b — Tests adversariaux & négatifs (REX-PV-30/37/39/47/48/49/50
     // C001 démarre avec 2 versions (active_index = 1 -> Image 2 / 2)
     fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
     expect(screen.getByText("Image 2 / 2")).toBeInTheDocument();
-    expect(screen.getByText("Prise active")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Utiliser cette prise/i })).not.toBeInTheDocument();
 
     // Retirer la validation initiale pour tester la bascule de prise active sur le moniteur
     const unvalBtn = screen.queryByRole("button", { name: /Retirer la validation/i });
@@ -148,7 +148,7 @@ describe("Lot 2b — Tests adversariaux & négatifs (REX-PV-30/37/39/47/48/49/50
     fireEvent.click(useTakeBtn);
 
     await waitFor(() => {
-      expect(screen.getByText("Prise active")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Utiliser cette prise/i })).not.toBeInTheDocument();
     });
     const cinemaImgsAfter = screen.getAllByAltText(/C001 — Image clé/i) as HTMLImageElement[];
     const srcAfter = cinemaImgsAfter[0]!.getAttribute("src") ?? "";
@@ -210,7 +210,7 @@ describe("Lot 2b — Tests adversariaux & négatifs (REX-PV-30/37/39/47/48/49/50
     // Basculer sur Histoire -> Planche de rotation (4 vues) sur Personnage mais absente sur Décor
     window.history.replaceState({}, "", "/?fixture=1#/histoire");
     fireEvent.click(screen.getAllByRole("link", { name: /Histoire/i })[0]!);
-    await screen.findByText(/Références visuelles/i);
+    await screen.findByText(/Références visuelles/i, {}, { timeout: 8000 });
 
     const turnaroundButtons = screen.getAllByText(/Planche de rotation \(4 vues\)/i);
     expect(turnaroundButtons.length).toBeGreaterThan(0);

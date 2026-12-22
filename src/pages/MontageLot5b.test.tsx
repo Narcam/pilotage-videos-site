@@ -340,7 +340,8 @@ describe("Lot 5b — Correctifs v1.2.1 (Validation par version, Flow multi-ref, 
       name: /Synchronisation labiale PC/i,
     }) as HTMLInputElement;
 
-    expect(styleSelect.value).toBe("ANIMATION_FLOW");
+    expect(styleSelect.value).toBe("__inherit__");
+    expect(lipsyncCheckbox).not.toBeDisabled();
     expect(lipsyncCheckbox.checked).toBe(false);
 
     fireEvent.click(lipsyncCheckbox);

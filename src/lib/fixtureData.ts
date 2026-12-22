@@ -16,6 +16,7 @@ import type {
   FlowAttachmentItem,
   FlowCardResponse,
   FlowInboxResponse,
+  FlowPromptLintWarning,
   InspirationImageItem,
   JobsListResponse,
   MusicSegment,
@@ -2857,6 +2858,7 @@ export function buildFixtureFlowCard(
     episodeReferences?: EpisodeReference[];
     episodeVariants?: EpisodeReferenceVariant[];
     episodeInspirations?: InspirationImageItem[];
+    allPlans?: EpisodePlan[];
   },
 ): FlowCardResponse {
   const rawDur =
@@ -2879,6 +2881,35 @@ export function buildFixtureFlowCard(
   const entrees = plan.entrees_en_cours_de_plan ?? [];
   const extraRefs = plan.flow_extra_reference_ids ?? [];
   const extraInsps = plan.flow_extra_inspiration_ids ?? [];
+  const activePlans = (extras?.allPlans ?? []).filter((p) => !p.is_cut);
+  const currentIdx = activePlans.findIndex((p) => p.plan_id === plan.plan_id);
+  const nextPlan = currentIdx >= 0 && currentIdx + 1 < activePlans.length
+    ? activePlans[currentIdx + 1]
+    : null;
+  const hasDedicatedEndKeyframe = Boolean(
+    plan.has_end_keyframe && plan.end_keyframe_media_url,
+  );
+  const nextHasValidatedKeyframe = Boolean(
+    nextPlan &&
+      nextPlan.has_keyframe &&
+      nextPlan.keyframe_media_url &&
+      nextPlan.keyframe_validated !== false,
+  );
+  const endFrameAvailable = Boolean(nextPlan && nextHasValidatedKeyframe);
+  const endFrameSource: "clip_end_keyframe" | "next_clip_keyframe" | null =
+    hasDedicatedEndKeyframe
+      ? "clip_end_keyframe"
+      : plan.use_next_clip_end_frame && endFrameAvailable
+        ? "next_clip_keyframe"
+        : null;
+  const endFrameActive = endFrameSource !== null;
+  const endFrameGuardReasonFr = hasDedicatedEndKeyframe
+    ? "Une image de fin dédiée est définie sur ce clip : elle est utilisée en priorité."
+    : !nextPlan
+      ? "Dernier clip de l'épisode : aucun clip suivant pour l'image de fin."
+      : !nextHasValidatedKeyframe
+        ? "Le clip suivant n'a pas encore d'image clé validée : option image de fin désactivée."
+        : null;
   const refById = new Map((extras?.episodeReferences ?? []).map((r) => [r.ref_id, r]));
   const varById = new Map((extras?.episodeVariants ?? []).map((v) => [v.ref_id, v]));
   const inspById = new Map((extras?.episodeInspirations ?? []).map((i) => [i.id, i]));
@@ -2890,6 +2921,23 @@ export function buildFixtureFlowCard(
       id: plan.clip_code,
       label: `Image clé de départ (${plan.clip_code})`,
       media_url: plan.keyframe_media_url,
+    });
+  }
+  if (hasDedicatedEndKeyframe && plan.end_keyframe_media_url) {
+    flowAttachments.push({
+      index: flowAttachments.length + 1,
+      kind: "end_frame",
+      id: plan.plan_id,
+      label: `Image de fin du clip (${plan.clip_code})`,
+      media_url: plan.end_keyframe_media_url,
+    });
+  } else if (endFrameSource === "next_clip_keyframe" && nextPlan) {
+    flowAttachments.push({
+      index: flowAttachments.length + 1,
+      kind: "end_frame",
+      id: nextPlan.plan_id,
+      label: `Image clé du clip suivant (${nextPlan.clip_code})`,
+      media_url: nextPlan.keyframe_media_url,
     });
   }
   for (const ent of entrees) {
@@ -2933,6 +2981,20 @@ export function buildFixtureFlowCard(
       ? `Reference image mapping (strict order): ${mappingParts.join(", ")}. `
       : "";
   const promptEn = `${mappingPrefix}${cleaned}. Duration: ${targetDurationSec}s (${targetDurationSec} seconds), aspect ratio ${aspectRatio}. No music, no dialogue, no speech.`;
+  const needsMultiRef = entrees.length > 0 || extraRefs.length > 0 || extraInsps.length > 0;
+  const flowMode: FlowCardResponse["flow_mode"] = needsMultiRef
+    ? "ingredients_to_video"
+    : "frames_to_video";
+  const lintWarnings: FlowPromptLintWarning[] = [];
+  const hollowMatch = basePrompt.match(/\b(cinematic|epic|stunning|amazing|gorgeous|hyper-realistic|photorealistic|masterpiece)\b/gi);
+  if (hollowMatch && hollowMatch.length > 0) {
+    const uniqueHollow = Array.from(new Set(hollowMatch.map((w) => w.toLowerCase())));
+    lintWarnings.push({
+      code: "HOLLOW_ADJECTIVES",
+      severity: "warning",
+      message_fr: `Adjectifs trop vagues détectés (${uniqueHollow.join(", ")}) : privilégiez des détails visuels ou gestuels concrets.`,
+    });
+  }
   const kfValidated = plan.keyframe_validated ?? Boolean(plan.has_keyframe);
   const validatedKfVerId = kfValidated
     ? (plan.validated_keyframe_version_id ?? plan.versions?.keyframe?.validated_version_id ?? "v1")
@@ -2947,6 +3009,21 @@ export function buildFixtureFlowCard(
     aspect_ratio: aspectRatio,
     prompt_en: promptEn,
     flow_prompt_en: promptEn,
+    flow_mode: flowMode,
+    use_next_clip_end_frame: Boolean(plan.use_next_clip_end_frame),
+    end_frame_source: endFrameSource,
+    has_end_keyframe: hasDedicatedEndKeyframe,
+    end_frame_available: endFrameAvailable,
+    end_frame_active: endFrameActive,
+    end_frame_plan_id: hasDedicatedEndKeyframe ? plan.plan_id : (nextPlan?.plan_id ?? null),
+    end_frame_clip_code: hasDedicatedEndKeyframe ? plan.clip_code : (nextPlan?.clip_code ?? null),
+    end_frame_url: hasDedicatedEndKeyframe
+      ? (plan.end_keyframe_media_url ?? null)
+      : endFrameAvailable && nextPlan
+        ? nextPlan.keyframe_media_url
+        : null,
+    end_frame_guard_reason_fr: endFrameGuardReasonFr,
+    lint_warnings: lintWarnings,
     keyframe_rel_path: plan.keyframe_rel_path,
     keyframe_url: plan.keyframe_media_url ?? null,
     keyframe_exists: plan.has_keyframe,
@@ -2957,7 +3034,7 @@ export function buildFixtureFlowCard(
     visage_locuteur_degage: plan.visage_locuteur_degage ?? null,
     raccord_plan_precedent: plan.raccord_plan_precedent ?? "coupe_franche",
     needs_previous_last_frame: plan.raccord_plan_precedent === "continuer_derniere_image",
-    needs_multi_ref_flow: entrees.length > 0 || extraRefs.length > 0 || extraInsps.length > 0,
+    needs_multi_ref_flow: needsMultiRef,
     entrees_en_cours_de_plan: entrees,
     flow_extra_reference_ids: extraRefs,
     flow_extra_inspiration_ids: extraInsps,
@@ -3003,6 +3080,15 @@ export const FIXTURE_FILM_STATES: Record<string, FilmStateResponse> = {
       media_url: "",
       size_bytes: 4820000,
     },
+    scene_previews: [
+      {
+        scene_id: "SC02",
+        filename: `${EP01_ID}_APERCU_SC02.mp4`,
+        rel_path: `04_RUSHS_PRETS_FLOW/scenes_previews/${EP01_ID}_APERCU_SC02.mp4`,
+        media_url: "",
+        size_bytes: 2140000,
+      },
+    ],
     blocking_lipsync_clips: [
       {
         clip_code: "C012",
@@ -3018,6 +3104,8 @@ export const FIXTURE_FILM_STATES: Record<string, FilmStateResponse> = {
     can_render_preview: true,
     qc_diagnostic: {
       is_blocking: false,
+      qc_local_only: true,
+      visual_ai_review_enabled: false,
       present: true,
       rel_path: "05b_LIPSYNC_PRETS/qc_lipsync_report.json",
       item_count: 1,
@@ -3028,7 +3116,59 @@ export const FIXTURE_FILM_STATES: Record<string, FilmStateResponse> = {
           verdict: "FAIL_VOICE_NO_LIP_MOTION",
         },
       ],
-      note_fr: "Diagnostic informatif uniquement : ne bloque jamais la création du film final.",
+      mouth_alerts: [
+        {
+          plan_id: "SC02_PL05b",
+          clip_code: "C012",
+          verdict: "FAIL_VOICE_NO_LIP_MOTION",
+          blocking: false,
+          message_fr: "Mouvement labial discret à vérifier à l'œil sur le clip C012.",
+        },
+      ],
+      mouth_alert_count: 1,
+      luminance_warnings: [
+        {
+          code: "WARN_DECOR_LUMINANCE_JUMP",
+          severity: "warning",
+          blocking: false,
+          decor_id: "Plage Galets Noirs",
+          prev_clip_code: "C009",
+          clip_code: "C010",
+          scene_id: "SC02",
+          timecode_sec: 42,
+          timecode_label: "00:42",
+          delta_luma: 41.2,
+          hist_distance: 0.51,
+          message_fr: "Écart de luminosité remarqué entre les plans C009 et C010 sur le décor Plage Galets Noirs.",
+        },
+      ],
+      luminance_warning_count: 1,
+      contact_sheet: {
+        present: true,
+        rel_path: "04_RUSHS_PRETS_FLOW/QC_TIMELINE_CHECK.png",
+        media_url: "",
+      },
+      note_fr: "Diagnostic informatif uniquement (100 % local) : ne bloque jamais la création du film final.",
+    },
+    inter_scene_warnings: [
+      {
+        code: "WARN_INTER_SCENE_AUDIO_TAIL",
+        severity: "warning",
+        blocking: false,
+        scene_id: "SC02",
+        from_scene_id: "SC01",
+        to_scene_id: "SC02",
+        clip_code: "C007",
+        timecode_sec: 27.5,
+        timecode_label: "00:27",
+        message_fr: "Léger chevauchement audio entre la scène 1 et la scène 2.",
+      },
+    ],
+    inter_scene_warnings_non_blocking: true,
+    animatic_preview_summary: {
+      animatic_clips_count: 0,
+      animatic_clip_codes: [],
+      missing_both_clip_codes: [],
     },
     scenes_cache: {
       cache_dir_rel: "04_RUSHS_PRETS_FLOW/scenes_cache",

@@ -4,6 +4,7 @@ import type {
   EpisodeReference,
   EpisodeReferenceVariant,
 } from "../../contracts/companionSchemas";
+import { formatReadableRefLabel } from "../histoire/refFormatters";
 
 interface KeyframeRetouchPanelProps {
   hasKeyframe: boolean;
@@ -81,39 +82,26 @@ export function KeyframeRetouchPanel({
         continue;
       }
       if (ref.ref_type === "AUTRE" || /^REF_AUTRE_/i.test(ref.ref_id)) {
-        const cleanName = ref.ref_id
-          .replace(/^REF_AUTRE_/i, "")
-          .replace(/^REF\s+AUTRE\s+/i, "")
-          .replace(/_/g, " ")
-          .trim();
         out.push({
           relPath: ref.rel_path,
-          label: cleanName,
+          label: formatReadableRefLabel(ref.ref_id, ref.nom_lisible),
           badge: "Autre",
           badgeClass: "bg-[#A78BFA]/20 text-[#C4B5FD]",
         });
         continue;
       }
       if (ref.ref_type === "PERSO" || /^REF_PERSO_/i.test(ref.ref_id)) {
-        const cleanName = ref.ref_id
-          .replace(/^REF_PERSO_/i, "")
-          .replace(/_/g, " ")
-          .trim();
         out.push({
           relPath: ref.rel_path,
-          label: cleanName,
+          label: formatReadableRefLabel(ref.ref_id, ref.nom_lisible),
           badge: "Personnage",
           badgeClass: "bg-[#121212] text-[#A3A3AD]",
         });
         continue;
       }
-      const cleanName = ref.ref_id
-        .replace(/^REF_DECOR_/i, "")
-        .replace(/_/g, " ")
-        .trim();
       out.push({
         relPath: ref.rel_path,
-        label: cleanName,
+        label: formatReadableRefLabel(ref.ref_id, ref.nom_lisible),
         badge: "Décor",
         badgeClass: "bg-[#121212] text-[#A3A3AD]",
       });

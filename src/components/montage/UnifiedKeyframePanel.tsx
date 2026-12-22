@@ -35,6 +35,7 @@ interface UnifiedKeyframePanelProps {
   elementOptions: CharacterVariantOption[];
   busyAction: string | null;
   onGenerateUnified: (payload: UnifiedKeyframeGeneratePayload) => Promise<UsedKeyframeInput[]>;
+  onUploadKeyframe?: (file: File) => Promise<void>;
   onSelectActiveKeyframe: (versionIndex: number) => Promise<void>;
   onValidateKeyframe?: (versionId: string, validated: boolean) => Promise<void>;
   onDeleteKeyframeVersion?: (versionId: string) => Promise<void>;
@@ -58,6 +59,7 @@ export function UnifiedKeyframePanel({
   elementOptions,
   busyAction,
   onGenerateUnified,
+  onUploadKeyframe,
   onSelectActiveKeyframe,
   onValidateKeyframe,
   onDeleteKeyframeVersion,
@@ -91,7 +93,10 @@ export function UnifiedKeyframePanel({
   }, [activeIndex, plan.plan_id]);
 
   const isBusy =
-    busyAction === "regen-kf" || busyAction === "regen-kf-batch" || busyAction === "select-kf";
+    busyAction === "regen-kf" ||
+    busyAction === "regen-kf-batch" ||
+    busyAction === "select-kf" ||
+    busyAction === "upload-kf";
 
   const handleGenerate = async (count: 1 | 3) => {
     const inputs = await onGenerateUnified({
@@ -178,6 +183,7 @@ export function UnifiedKeyframePanel({
         busyAction={busyAction}
         isBusy={isBusy}
         onGenerate={(count) => void handleGenerate(count)}
+        onUploadKeyframe={onUploadKeyframe}
       />
       <StateVariantCreator
         disabled={busyAction !== null}

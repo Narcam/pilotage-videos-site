@@ -156,11 +156,7 @@ export function KeyframeVersionNavigator({
                   Essai non validé
                 </span>
               )}
-              {isCurrentPreviewActive ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#38BDF8]/20 px-2 py-0.5 text-[11px] font-bold text-[#38BDF8]">
-                  <span>Prise active</span>
-                </span>
-              ) : (
+              {!isCurrentPreviewActive && (
                 <button
                   type="button"
                   disabled={busyAction !== null}

@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Languages,
@@ -22,12 +23,14 @@ import {
   resolveCompanionMediaUrl,
 } from "../../lib/companionClient";
 import { computeFixtureVoiceFit } from "../../lib/fixtureData";
+import { readImageFileAsBase64 } from "../../lib/imageUploadUtils";
 import { formatReadableRefLabel, sanitizeMontageUiMessage } from "../histoire/refFormatters";
 import { MediaAudioPreview } from "../MediaPreview";
 import { ClipVideoPanel, type VideoCompareMode } from "./ClipVideoPanel";
 import { FabricationModeControl } from "./FabricationModeControl";
 import { MobileClipNotesPanel } from "./MobileClipNotesPanel";
 import { MontagePlanClipControls } from "./MontagePlanClipControls";
+import { EndKeyframePanel } from "./EndKeyframePanel";
 import { ReadOnlyClipDetails } from "./ReadOnlyClipDetails";
 import { fabricationDisplayLabel } from "./TimelinePanel";
 import { UnifiedKeyframePanel } from "./UnifiedKeyframePanel";
@@ -182,7 +185,7 @@ export function buildClipCharacterOptions({
       continue;
     }
     if (ref.ref_type === "PERSO" || /^REF_PERSO_/i.test(ref.ref_id)) {
-      addCandidate(ref.ref_id, formatCharacterDisplayName(ref.ref_id));
+      addCandidate(ref.ref_id, formatReadableRefLabel(ref.ref_id, ref.nom_lisible));
     }
   }
   for (const imgPath of episodeDetail?.reference_images ?? []) {
@@ -243,6 +246,12 @@ export function ClipInspectorPanel({
     selectClipActiveKeyframeAction,
     validateClipKeyframeAction,
     deleteClipKeyframeVersionAction,
+    uploadClipKeyframeAction,
+    uploadClipEndKeyframeAction,
+    generateClipEndKeyframeAction,
+    selectClipEndKeyframeAction,
+    validateClipEndKeyframeAction,
+    deleteClipEndKeyframeVersionAction,
     createEpisodeReferenceVariantAction,
     regenerateVoiceAction,
     selectVoiceVersionAction,
@@ -264,6 +273,7 @@ export function ClipInspectorPanel({
   const [ambientVolumePct, setAmbientVolumePct] = useState<number>(0);
 
   const [activeTab, setActiveTab] = useState<"video" | "media" | "sheet">("video");
+  const [promptEnOpen, setPromptEnOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [warningMsg, setWarningMsg] = useState<string | null>(null);
@@ -286,6 +296,7 @@ export function ClipInspectorPanel({
     setStatusMsg(null);
     setWarningMsg(null);
     setErrorMsg(null);
+    setPromptEnOpen(false);
   }, [plan?.plan_id, plan?.versions?.keyframe.active_index, plan?.versions?.voice.active_index, plan?.niveau_fabrication, plan?.duree_cible_sec, plan?.face_side, plan?.audio_natif_volume]);
 
   const liveVoiceFit = useMemo(() => {
@@ -340,6 +351,45 @@ export function ClipInspectorPanel({
         : filteredOptions[0]?.value ?? "";
     return { options: filteredOptions, selectedValue: selected };
   }, [bible, episodeDetail, episodeReferences, personnage, plan?.personnages_presents]);
+
+  const clipEntities = useMemo(() => {
+    if (!plan) {
+      return [];
+    }
+    const seen = new Set<string>();
+    const items: Array<{ key: string; label: string; kind: "character" | "variant" | "entry" }> = [];
+    const pushItem = (rawKey: string, label: string, kind: "character" | "variant" | "entry") => {
+      const cleanLabel = label.trim();
+      const norm = cleanLabel.toLocaleLowerCase("fr");
+      if (!cleanLabel || seen.has(norm)) {
+        return;
+      }
+      seen.add(norm);
+      items.push({ key: `${kind}-${rawKey}`, label: cleanLabel, kind });
+    };
+    if (plan.personnage) {
+      pushItem(plan.personnage, formatReadableRefLabel(plan.personnage), "character");
+    }
+    for (const dlg of plan.dialogues) {
+      if (dlg.locuteur) {
+        pushItem(dlg.locuteur, formatReadableRefLabel(dlg.locuteur), "character");
+      }
+    }
+    for (const p of plan.personnages_presents) {
+      pushItem(p, formatReadableRefLabel(p), "character");
+    }
+    for (const vid of plan.variantes_personnages ?? []) {
+      const match = episodeReferenceVariants.find((v) => v.ref_id === vid);
+      pushItem(vid, match?.label || formatReadableRefLabel(vid), "variant");
+    }
+    for (const entry of plan.entrees_en_cours_de_plan ?? []) {
+      const id = entry.ref_id || entry.entite_id || entry.label || "";
+      if (id) {
+        pushItem(id, formatReadableRefLabel(id, entry.label), "entry");
+      }
+    }
+    return items;
+  }, [episodeReferenceVariants, plan]);
 
   const locationOptions = useMemo(
     () =>
@@ -467,6 +517,57 @@ export function ClipInspectorPanel({
     }
   };
 
+  const isSpokenPlan = useMemo(() => {
+    if (!plan) {
+      return false;
+    }
+    return Boolean(
+      dialogue.trim() ||
+        plan.dialogue?.trim() ||
+        plan.voix_off?.trim() ||
+        plan.dialogues.some((d) => Boolean(d.replique?.trim())),
+    );
+  }, [dialogue, plan]);
+
+  const hasActiveSfxOnClip = useMemo(() => {
+    if (!plan || !episodeDetail?.sfx_items?.length) {
+      return false;
+    }
+    const sceneOrder = episodeDetail.scenes.map((sc) => sc.scene_id);
+    const planSceneIdx = sceneOrder.indexOf(plan.scene_id);
+    return episodeDetail.sfx_items.some((item) => {
+      if (item.removed) {
+        return false;
+      }
+      if (item.scope === "clip") {
+        return (
+          item.clip_id === plan.plan_id ||
+          item.clip_id === plan.clip_code ||
+          item.target_clip_id === plan.plan_id ||
+          item.target_clip_id === plan.clip_code
+        );
+      }
+      if (item.scene_ids.includes(plan.scene_id)) {
+        return true;
+      }
+      if (item.start_scene_id === plan.scene_id || item.end_scene_id === plan.scene_id) {
+        return true;
+      }
+      if (item.scope === "multi_scenes" && planSceneIdx >= 0) {
+        const startIdx = sceneOrder.indexOf(item.start_scene_id);
+        const endIdx = sceneOrder.indexOf(item.end_scene_id);
+        if (startIdx >= 0 && endIdx >= 0) {
+          const lo = Math.min(startIdx, endIdx);
+          const hi = Math.max(startIdx, endIdx);
+          return planSceneIdx >= lo && planSceneIdx <= hi;
+        }
+      }
+      return false;
+    });
+  }, [episodeDetail, plan]);
+
+  const effectiveAmbientPct = isSpokenPlan ? 0 : ambientVolumePct;
+
   const handleSaveSheet = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     await runAction(
@@ -481,7 +582,9 @@ export function ClipInspectorPanel({
           niveau_fabrication: niveau,
           duree_cible_sec: niveau === "KEN_BURNS_2D" ? "auto" : dureeCible,
           face_side: faceSide,
-          audio_natif_volume: Number((ambientVolumePct / 100).toFixed(2)),
+          audio_natif_volume: isSpokenPlan
+            ? 0
+            : Number((ambientVolumePct / 100).toFixed(2)),
         }),
       "Fiche du clip enregistrée",
     );
@@ -555,6 +658,7 @@ export function ClipInspectorPanel({
           <ReadOnlyClipDetails
             projectId={projectId}
             episodeId={episodeId}
+            aspectRatio={aspectRatio}
             plan={plan}
             resolvedVoiceUrl={resolvedVoiceUrl}
             episodeReferenceVariants={episodeReferenceVariants}
@@ -647,6 +751,31 @@ export function ClipInspectorPanel({
 
             {activeTab === "media" && (
               <div className="flex flex-col gap-3">
+                <div
+                  aria-label="Entités du clip"
+                  className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#2C2C34] bg-[#121212] px-2.5 py-2 text-[11px]"
+                >
+                  <span className="font-bold text-[#A3A3AD]">Entités du clip :</span>
+                  {clipEntities.length > 0 ? (
+                    clipEntities.map((ent) => (
+                      <span
+                        key={ent.key}
+                        className={`rounded-full px-2 py-0.5 font-semibold ${
+                          ent.kind === "variant"
+                            ? "border border-[#38BDF8]/50 bg-[#38BDF8]/15 text-[#38BDF8]"
+                            : ent.kind === "entry"
+                              ? "border border-[#A78BFA]/50 bg-[#A78BFA]/15 text-[#C4B5FD]"
+                              : "border border-[#2C2C34] bg-[#1B1B20] text-[#F2F2F2]"
+                        }`}
+                      >
+                        {ent.label}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-[#949494]">Aucune entité identifiée sur ce clip</span>
+                  )}
+                </div>
+
                 <UnifiedKeyframePanel
                   projectId={projectId}
                   episodeId={episodeId}
@@ -722,6 +851,20 @@ export function ClipInspectorPanel({
                       "Essai d'image clé supprimé",
                     );
                   }}
+                  onUploadKeyframe={async (file) => {
+                    await runAction(
+                      "upload-kf",
+                      async () => {
+                        const payload = await readImageFileAsBase64(file);
+                        await uploadClipKeyframeAction(plan.plan_id, {
+                          filename: payload.filename,
+                          content_base64: payload.content_base64,
+                          data_url: payload.dataUrl,
+                        });
+                      },
+                      "Image clé importée",
+                    );
+                  }}
                   onCreateVariant={async (variantPayload) => {
                     await runAction(
                       "create-variant",
@@ -729,6 +872,71 @@ export function ClipInspectorPanel({
                         await createEpisodeReferenceVariantAction(variantPayload);
                       },
                       "Variante d'état créée pour cet épisode",
+                    );
+                  }}
+                />
+
+                <EndKeyframePanel
+                  projectId={projectId}
+                  episodeId={episodeId}
+                  aspectRatio={aspectRatio}
+                  plan={plan}
+                  busyAction={busyAction}
+                  onGenerateEndKeyframe={async (promptFr) => {
+                    await runAction(
+                      "gen-end-kf",
+                      async () => {
+                        await generateClipEndKeyframeAction(plan.plan_id, {
+                          prompt_fr: promptFr || undefined,
+                        });
+                      },
+                      "Image de fin générée",
+                    );
+                  }}
+                  onUploadEndKeyframe={async (file) => {
+                    await runAction(
+                      "upload-end-kf",
+                      async () => {
+                        const payload = await readImageFileAsBase64(file);
+                        await uploadClipEndKeyframeAction(plan.plan_id, {
+                          filename: payload.filename,
+                          content_base64: payload.content_base64,
+                          data_url: payload.dataUrl,
+                        });
+                      },
+                      "Image de fin importée",
+                    );
+                  }}
+                  onSelectEndKeyframe={async (versionIndex) => {
+                    await runAction(
+                      "select-end-kf",
+                      async () => {
+                        await selectClipEndKeyframeAction(plan.plan_id, versionIndex);
+                      },
+                      "Essai d'image de fin sélectionné",
+                    );
+                  }}
+                  onValidateEndKeyframe={async (versionId, validated) => {
+                    await runAction(
+                      "validate-end-kf",
+                      async () => {
+                        await validateClipEndKeyframeAction(plan.plan_id, {
+                          version_id: versionId,
+                          validated,
+                        });
+                      },
+                      validated
+                        ? "Image de fin validée pour Google Flow"
+                        : "Validation de l'image de fin retirée",
+                    );
+                  }}
+                  onDeleteEndKeyframeVersion={async (versionId) => {
+                    await runAction(
+                      "delete-end-kf",
+                      async () => {
+                        await deleteClipEndKeyframeVersionAction(plan.plan_id, versionId);
+                      },
+                      "Essai d'image de fin supprimé",
                     );
                   }}
                 />
@@ -891,112 +1099,158 @@ export function ClipInspectorPanel({
                     </button>
                   </div>
 
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="clip-prompt-en" className="text-xs font-semibold text-[#A3A3AD]">
-                      Consigne visuelle (anglais)
-                    </label>
-                    <textarea
-                      id="clip-prompt-en"
-                      rows={2}
-                      value={promptImageEn}
-                      onChange={(e) => setPromptImageEn(e.target.value)}
-                      placeholder="Générée automatiquement ou saisie libre..."
-                      className="min-h-[44px] rounded-md border border-[#2C2C34] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2]"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="clip-dialogue" className="text-xs font-semibold text-[#A3A3AD]">
-                      Réplique ou voix-off
-                    </label>
-                    <textarea
-                      ref={dialogueTextareaRef}
-                      id="clip-dialogue"
-                      rows={2}
-                      value={dialogue}
-                      onChange={(e) => setDialogue(e.target.value)}
-                      placeholder="Laisser vide pour un clip sans parole"
-                      className="rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-2 text-xs text-[#F2F2F2]"
-                    />
-                    <div
-                      className="flex flex-wrap items-center gap-1.5"
-                      role="group"
-                      aria-label="Repères scéniques vocaux"
+                  <div className="flex flex-col rounded-md border border-[#2C2C34] bg-[#121212]">
+                    <button
+                      type="button"
+                      aria-expanded={promptEnOpen}
+                      aria-controls="clip-prompt-en-panel"
+                      onClick={() => setPromptEnOpen((prev) => !prev)}
+                      className="flex min-h-[44px] w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left hover:bg-[#1B1B20] md:min-h-[34px]"
                     >
-                      {VOCAL_CUES.map((cue) => (
-                        <button
-                          key={cue}
-                          type="button"
-                          onClick={() => insertVocalCue(cue)}
-                          className="inline-flex min-h-[44px] items-center rounded border border-[#34D399]/60 bg-[#121212] px-2 text-[11px] font-semibold text-[#34D399] hover:bg-[#24242A] md:h-7 md:min-h-0"
-                        >
-                          {cue}
-                        </button>
-                      ))}
-                    </div>
+                      <span className="text-xs font-semibold text-[#A3A3AD]">
+                        Consigne visuelle (anglais)
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="rounded-full bg-[#1B1B20] px-2 py-0.5 text-[10px] font-semibold text-[#949494]">
+                          {promptImageEn.trim() ? "Renseignée" : "Vide"}
+                        </span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 text-[#A3A3AD] transition-transform ${promptEnOpen ? "rotate-180" : ""}`}
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </button>
+                    {promptEnOpen && (
+                      <div id="clip-prompt-en-panel" className="flex flex-col gap-1 border-t border-[#2C2C34] p-2.5">
+                        <label htmlFor="clip-prompt-en" className="sr-only">
+                          Consigne visuelle (anglais)
+                        </label>
+                        <textarea
+                          id="clip-prompt-en"
+                          rows={2}
+                          value={promptImageEn}
+                          onChange={(e) => setPromptImageEn(e.target.value)}
+                          placeholder="Générée automatiquement ou saisie libre..."
+                          className="min-h-[44px] rounded-md border border-[#2C2C34] bg-[#1B1B20] px-2.5 py-1.5 text-xs text-[#F2F2F2]"
+                        />
+                      </div>
+                    )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  {/* Bloc unifié : Voix & interprétation */}
+                  <div
+                    role="group"
+                    aria-label="Voix et interprétation"
+                    className="flex flex-col gap-2.5 rounded-md border border-[#2C2C34] bg-[#121212] p-2.5"
+                  >
+                    <span className="text-xs font-bold text-[#F2F2F2]">Voix &amp; interprétation</span>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="clip-dialogue" className="text-xs font-semibold text-[#A3A3AD]">
+                        Réplique ou voix-off
+                      </label>
+                      <textarea
+                        ref={dialogueTextareaRef}
+                        id="clip-dialogue"
+                        rows={2}
+                        value={dialogue}
+                        onChange={(e) => setDialogue(e.target.value)}
+                        placeholder="Laisser vide pour un clip sans parole"
+                        className="rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 py-2 text-xs text-[#F2F2F2]"
+                      />
+                      <div
+                        className="flex flex-wrap items-center gap-1.5"
+                        role="group"
+                        aria-label="Repères scéniques vocaux"
+                      >
+                        {VOCAL_CUES.map((cue) => (
+                          <button
+                            key={cue}
+                            type="button"
+                            onClick={() => insertVocalCue(cue)}
+                            className="inline-flex min-h-[44px] items-center rounded border border-[#34D399]/60 bg-[#1B1B20] px-2 text-[11px] font-semibold text-[#34D399] hover:bg-[#24242A] md:h-7 md:min-h-0"
+                          >
+                            {cue}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="flex flex-col gap-1">
+                        <label htmlFor="clip-personnage" className="text-xs font-semibold text-[#A3A3AD]">
+                          Personnage
+                        </label>
+                        <select
+                          id="clip-personnage"
+                          aria-label="Personnage"
+                          value={selectedPersonnageValue}
+                          onChange={(e) => setPersonnage(e.target.value)}
+                          className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
+                        >
+                          {characterOptions.map((opt) => (
+                            <option key={opt.value || "__none__"} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label htmlFor="clip-emotion" className="text-xs font-semibold text-[#A3A3AD]">
+                          Émotion vocale
+                        </label>
+                        <input
+                          id="clip-emotion"
+                          type="text"
+                          value={emotionVocale}
+                          onChange={(e) => setEmotionVocale(e.target.value)}
+                          placeholder="Ex. Posée, fatiguée"
+                          className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
+                        />
+                      </div>
+                    </div>
+
                     <div className="flex flex-col gap-1">
-                      <label htmlFor="clip-personnage" className="text-xs font-semibold text-[#A3A3AD]">
-                        Personnage
+                      <label htmlFor="clip-vocal-style" className="text-xs font-semibold text-[#A3A3AD]">
+                        Style vocal naturel
                       </label>
                       <select
-                        id="clip-personnage"
-                        aria-label="Personnage"
-                        value={selectedPersonnageValue}
-                        onChange={(e) => setPersonnage(e.target.value)}
-                        className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
+                        id="clip-vocal-style"
+                        value={
+                          NATURAL_VOCAL_STYLES.includes(
+                            emotionVocale as (typeof NATURAL_VOCAL_STYLES)[number],
+                          )
+                            ? emotionVocale
+                            : ""
+                        }
+                        onChange={(e) => {
+                          if (e.target.value) {
+                            setEmotionVocale(e.target.value);
+                          }
+                        }}
+                        className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
                       >
-                        {characterOptions.map((opt) => (
-                          <option key={opt.value || "__none__"} value={opt.value}>
-                            {opt.label}
+                        <option value="">Choisir un style prédéfini…</option>
+                        {NATURAL_VOCAL_STYLES.map((style) => (
+                          <option key={style} value={style}>
+                            {style}
                           </option>
                         ))}
                       </select>
                     </div>
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor="clip-emotion" className="text-xs font-semibold text-[#A3A3AD]">
-                        Émotion vocale
-                      </label>
-                      <input
-                        id="clip-emotion"
-                        type="text"
-                        value={emotionVocale}
-                        onChange={(e) => setEmotionVocale(e.target.value)}
-                        placeholder="Ex. Posée, fatiguée"
-                        className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
-                      />
-                    </div>
-                  </div>
 
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="clip-vocal-style" className="text-xs font-semibold text-[#A3A3AD]">
-                      Style vocal naturel
-                    </label>
-                    <select
-                      id="clip-vocal-style"
-                      value={
-                        NATURAL_VOCAL_STYLES.includes(
-                          emotionVocale as (typeof NATURAL_VOCAL_STYLES)[number],
-                        )
-                          ? emotionVocale
-                          : ""
-                      }
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          setEmotionVocale(e.target.value);
-                        }
-                      }}
-                      className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
-                    >
-                      <option value="">Choisir un style prédéfini…</option>
-                      {NATURAL_VOCAL_STYLES.map((style) => (
-                        <option key={style} value={style}>
-                          {style}
-                        </option>
-                      ))}
-                    </select>
+                    {fitInfo && fitBadge && (
+                      <div className={`rounded-md border p-2.5 text-xs ${fitBadge.classes}`}>
+                        <div className="flex items-center justify-between gap-2 font-bold">
+                          <span>Équilibre Voix / Durée du clip</span>
+                          {fitInfo.status === "overflow" && (
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                        </div>
+                        <p className="mt-1 font-bold">{fitBadge.label}</p>
+                        <p className="mt-0.5 text-[11px] opacity-90">{fitInfo.message_fr}</p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Mode de fabrication */}
@@ -1004,6 +1258,40 @@ export function ClipInspectorPanel({
                     idPrefix={`inspector-${plan.plan_id}`}
                     value={niveau}
                     disabled={busyAction !== null}
+                    fabricationOverride={plan.fabrication_override ?? null}
+                    inheritedMode={
+                      episodeDetail?.default_fabrication_mode ??
+                      episodeDetail?.project_default_fabrication_mode ??
+                      "ANIMATION_FLOW"
+                    }
+                    effectiveMode={
+                      plan.effective_fabrication_mode ??
+                      plan.fabrication_override ??
+                      episodeDetail?.default_fabrication_mode ??
+                      episodeDetail?.project_default_fabrication_mode ??
+                      "ANIMATION_FLOW"
+                    }
+                    onChangeOverride={(nextOverride) => {
+                      const effectiveNext =
+                        nextOverride ??
+                        episodeDetail?.default_fabrication_mode ??
+                        episodeDetail?.project_default_fabrication_mode ??
+                        "ANIMATION_FLOW";
+                      const nextNiveau =
+                        effectiveNext === "KEN_BURNS_2D"
+                          ? "KEN_BURNS_2D"
+                          : niveau === "LIPSYNC_LOCAL"
+                            ? "LIPSYNC_LOCAL"
+                            : "ANIMATION_FLOW";
+                      setNiveau(nextNiveau);
+                      void runAction("mode", () =>
+                        updateClipAction(plan.plan_id, {
+                          fabrication_override: nextOverride,
+                          niveau_fabrication: nextNiveau,
+                          duree_cible_sec: nextNiveau === "KEN_BURNS_2D" ? "auto" : dureeCible,
+                        }),
+                      );
+                    }}
                     onChange={(modeKey) => {
                       setNiveau(modeKey);
                       void runAction("mode", () =>
@@ -1050,7 +1338,17 @@ export function ClipInspectorPanel({
                   </button>
                 </form>
 
-                {/* Les 3 micro-réglages créatifs */}
+                <MontagePlanClipControls
+                  plan={plan}
+                  scene={currentScene}
+                  sceneIndex={currentSceneIndex}
+                  isFirstActiveClipInScene={isFirstActiveClipInScene}
+                  warnings={episodeDetail?.montage_plan_warnings ?? []}
+                  disabled={readOnly}
+                  onPatchMontagePlan={patchMontagePlanAction}
+                />
+
+                {/* Réglages créatifs du clip */}
                 <div className="flex flex-col gap-3 rounded-lg border border-[#2C2C34] bg-[#1B1B20] p-3">
                   <h3 className="text-xs font-bold text-[#F2F2F2]">Réglages créatifs du clip</h3>
 
@@ -1090,28 +1388,14 @@ export function ClipInspectorPanel({
                     </div>
                   </div>
 
-                  {/* 2. Équilibre Voix / Durée du clip */}
-                  {fitInfo && fitBadge && (
-                    <div className={`rounded-md border p-2.5 text-xs ${fitBadge.classes}`}>
-                      <div className="flex items-center justify-between gap-2 font-bold">
-                        <span>Équilibre Voix / Durée du clip</span>
-                        {fitInfo.status === "overflow" && (
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        )}
-                      </div>
-                      <p className="mt-1 font-bold">{fitBadge.label}</p>
-                      <p className="mt-0.5 text-[11px] opacity-90">{fitInfo.message_fr}</p>
-                    </div>
-                  )}
-
-                  {/* 3. Son ambiant du clip */}
+                  {/* 2. Son natif Google Flow (garde-fou plan parlé + anti-doublon SFX) */}
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor="clip-ambient-volume"
                       className="flex items-center justify-between text-xs font-semibold text-[#A3A3AD]"
                     >
-                      <span>Son ambiant du clip</span>
-                      <span className="tabular-nums text-[#F2F2F2]">{ambientVolumePct} %</span>
+                      <span>Son natif Google Flow</span>
+                      <span className="tabular-nums text-[#F2F2F2]">{effectiveAmbientPct} %</span>
                     </label>
                     <input
                       id="clip-ambient-volume"
@@ -1119,9 +1403,12 @@ export function ClipInspectorPanel({
                       min={0}
                       max={100}
                       step={5}
-                      disabled={!plan.has_audio}
-                      value={ambientVolumePct}
+                      disabled={readOnly || !plan.has_audio || isSpokenPlan}
+                      value={effectiveAmbientPct}
                       onChange={(e) => {
+                        if (isSpokenPlan) {
+                          return;
+                        }
                         const nextPct = Number(e.target.value);
                         setAmbientVolumePct(nextPct);
                         scheduleDebouncedSave(
@@ -1138,23 +1425,25 @@ export function ClipInspectorPanel({
                       }}
                       className="min-h-[44px] w-full accent-[#F59E0B] disabled:opacity-40 md:min-h-0"
                     />
-                    {!plan.has_audio && (
+                    {isSpokenPlan ? (
+                      <span className="text-[11px] text-[#949494]">
+                        Désactivé sur les plans parlés pour préserver la netteté de la voix.
+                      </span>
+                    ) : !plan.has_audio ? (
                       <span className="text-[11px] text-[#949494]">
                         Aucune piste sonore ambiante sur ce clip.
                       </span>
+                    ) : null}
+                    {!isSpokenPlan && effectiveAmbientPct > 0 && hasActiveSfxOnClip && (
+                      <div
+                        role="status"
+                        className="rounded-md border border-[#F59E0B]/60 bg-[#F59E0B]/10 px-2.5 py-1.5 text-[11px] text-[#F59E0B]"
+                      >
+                        Attention : le son d&apos;origine de la vidéo et un bruitage ajouté sont tous deux actifs sur ce plan.
+                      </div>
                     )}
                   </div>
                 </div>
-
-                <MontagePlanClipControls
-                  plan={plan}
-                  scene={currentScene}
-                  sceneIndex={currentSceneIndex}
-                  isFirstActiveClipInScene={isFirstActiveClipInScene}
-                  warnings={episodeDetail?.montage_plan_warnings ?? []}
-                  disabled={readOnly}
-                  onPatchMontagePlan={patchMontagePlanAction}
-                />
 
                 {/* Écarter / Réintégrer ce clip */}
                 <div className="pt-1">

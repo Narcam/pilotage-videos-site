@@ -301,7 +301,7 @@ describe("Micro-lot 6b-fix2-spa — Inspecteur Montage", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Utiliser cette prise/i }));
     await waitFor(() => {
-      expect(screen.getByText("Prise active")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Utiliser cette prise/i })).not.toBeInTheDocument();
     });
 
     const imgBackTo1 = screen.getByAltText(/C001 — Image clé/i) as HTMLImageElement;

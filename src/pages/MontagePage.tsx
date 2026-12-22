@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AsyncStateView } from "../components/AsyncStateView";
 import {
+  formatBoundedTrimLabel,
   MediaImagePreview,
   MediaVideoPreview,
 } from "../components/MediaPreview";
@@ -23,9 +24,11 @@ export function MontagePage() {
     selectedProject,
     episodeDetail,
     setSettingsOpen,
+    patchMontagePlanAction,
     proposeMontagePlanAiAction,
     applyMontagePlanAiAction,
     undoMontagePlanAction,
+    resetMontagePlanAction,
   } = useStudioStore();
 
   const readOnly = connectionState !== "connected_pc";
@@ -350,6 +353,11 @@ export function MontagePage() {
         <MontageAiDirectorPanel
           canUndo={Boolean(episodeDetail.can_undo_montage_plan)}
           readOnly={readOnly}
+          intentionMontageFr={episodeDetail.intention_montage_fr ?? ""}
+          onSaveIntention={(intentionFr) =>
+            patchMontagePlanAction({ intention_montage_fr: intentionFr })
+          }
+          onResetMontagePlan={resetMontagePlanAction}
           onPropose={proposeMontagePlanAiAction}
           onApply={applyMontagePlanAiAction}
           onUndo={undoMontagePlanAction}
@@ -422,13 +430,24 @@ export function MontagePage() {
                   isLandscape ? "max-w-[640px]" : "max-w-[340px]"
                 }`}
               >
-                {activeVideoSrc ? (
+                {monitorView === "split" && currentPlan?.has_before_after ? (
+                  <div className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#F59E0B]/60 bg-[#121212] px-4 py-6 text-center text-xs text-[#A3A3AD]">
+                    <span className="font-bold text-[#F59E0B]">
+                      Comparaison côte à côte active
+                    </span>
+                    <span>
+                      Les deux flux Avant / Après sont affichés dans le panneau Vidéo &amp; Flow.
+                    </span>
+                  </div>
+                ) : activeVideoSrc ? (
                   <MediaVideoPreview
                     key={activeVideoKey}
                     src={activeVideoSrc}
                     poster={keyframeSrc}
                     label={`${currentPlan?.clip_code ?? ""} — Aperçu vidéo`}
                     aspectRatio={aspectRatio}
+                    trimStartSec={currentPlan?.trim_start_sec ?? null}
+                    trimEndSec={currentPlan?.trim_end_sec ?? null}
                   />
                 ) : (
                   <MediaImagePreview
@@ -458,9 +477,22 @@ export function MontagePage() {
                   ? ` · Rush : ${currentPlan.duree_rush_reelle_sec.toFixed(2)} s`
                   : ""}
               </span>
-              <span className="text-[#A3A3AD]">
-                Navigation clavier : ← / → entre les clips
-              </span>
+              {(() => {
+                const boundedLabel = formatBoundedTrimLabel(
+                  currentPlan?.trim_start_sec,
+                  currentPlan?.trim_end_sec,
+                );
+                if (boundedLabel) {
+                  return (
+                    <span className="tabular-nums text-[#38BDF8]">{boundedLabel}</span>
+                  );
+                }
+                return (
+                  <span className="text-[#A3A3AD]">
+                    Navigation clavier : ← / → entre les clips
+                  </span>
+                );
+              })()}
             </div>
           </section>
 

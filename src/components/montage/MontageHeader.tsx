@@ -3,6 +3,7 @@ import { Archive, CheckCircle2, Copy, Mic, Play, RotateCcw, Sparkles, Square, Vo
 import { useState } from "react";
 import {
   LipsyncBatch409ErrorSchema,
+  type DefaultFabricationMode,
   type EpisodeDetailResponse,
   type EpisodePlan,
 } from "../../contracts/companionSchemas";
@@ -11,6 +12,7 @@ import { CompanionHttpError } from "../../lib/companionClient";
 import { VoiceCastingEditor } from "../audio/VoiceCastingEditor";
 import { sanitizeMontageUiMessage } from "../histoire/refFormatters";
 import { JobProgressCard } from "../JobProgressCard";
+import { formatFabricationModeLabelFr } from "./FabricationModeControl";
 
 interface ScenePlaybackStep {
   sceneId: string;
@@ -55,6 +57,8 @@ export function MontageHeader({
     restoreClipAction,
     runEpisodeLipsyncBatchAction,
     generateMissingVoicesAction,
+    updateEpisodeDefaultFabricationModeAction,
+    resetEpisodeFabricationOverridesAction,
     cancelActiveJob,
     jobs,
     lastFailedJobAlert,
@@ -235,6 +239,20 @@ export function MontageHeader({
   };
 
   const sceneCount = episodeDetail.scenes.length;
+  const projectDefaultFabrication: DefaultFabricationMode =
+    episodeDetail.project_default_fabrication_mode ?? "ANIMATION_FLOW";
+  const episodeOverrideCount = episodeDetail.plans.filter(
+    (p) => !p.is_cut && p.fabrication_override != null,
+  ).length;
+  const disabledActionNotes: string[] = [];
+  if (!readOnly && !activeVoicesBatchJob && missingVoicesCount === 0) {
+    disabledActionNotes.push("Toutes les voix parlées sont déjà générées.");
+  }
+  if (!readOnly && !activeBatchJob && pendingLipsyncCount > 0 && eligibleLipsyncCount === 0) {
+    disabledActionNotes.push(
+      "Ajoutez d'abord la vidéo source et la voix des clips à synchroniser.",
+    );
+  }
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2C34] bg-[#121212] px-4 py-3">
@@ -344,8 +362,83 @@ export function MontageHeader({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {onToggleScenePlay && (
+      <div className="flex flex-col items-end gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {!readOnly && (
+            <label
+              htmlFor="episode-default-fabrication-mode"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#2C2C34] bg-[#1B1B20] px-2.5 text-xs text-[#A3A3AD] md:h-9 md:min-h-0"
+            >
+              <span className="shrink-0 font-semibold">Fabrication épisode :</span>
+              <select
+                id="episode-default-fabrication-mode"
+                aria-label="Mode de fabrication par défaut de l'épisode"
+                disabled={busyAction}
+                value={episodeDetail.default_fabrication_mode ?? "__inherit__"}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const nextMode: DefaultFabricationMode | null =
+                    val === "__inherit__" ? null : (val as DefaultFabricationMode);
+                  setBusyAction(true);
+                  setErrorMsg(null);
+                  void updateEpisodeDefaultFabricationModeAction(nextMode)
+                    .then(() => {
+                      setFeedback(
+                        nextMode === null
+                          ? "Fabrication de l'épisode alignée sur le réglage du projet."
+                          : `Fabrication par défaut de l'épisode : ${formatFabricationModeLabelFr(nextMode)}.`,
+                      );
+                    })
+                    .catch((err: unknown) => {
+                      setErrorMsg(
+                        err instanceof Error
+                          ? sanitizeMontageUiMessage(err.message)
+                          : "Impossible de modifier le mode de fabrication de l'épisode.",
+                      );
+                    })
+                    .finally(() => setBusyAction(false));
+                }}
+                className="bg-transparent text-xs font-semibold text-[#F2F2F2] focus:outline-none disabled:opacity-45"
+              >
+                <option value="__inherit__" className="bg-[#1B1B20]">
+                  Hériter du projet ({formatFabricationModeLabelFr(projectDefaultFabrication)})
+                </option>
+                <option value="ANIMATION_FLOW" className="bg-[#1B1B20]">
+                  Animation Google Flow
+                </option>
+                <option value="KEN_BURNS_2D" className="bg-[#1B1B20]">
+                  Image animée (Ken Burns)
+                </option>
+              </select>
+            </label>
+          )}
+          {!readOnly && episodeOverrideCount > 0 && (
+            <button
+              type="button"
+              disabled={busyAction}
+              onClick={() => {
+                setBusyAction(true);
+                setErrorMsg(null);
+                void resetEpisodeFabricationOverridesAction()
+                  .then(() => {
+                    setFeedback("Tous les débrayages de fabrication de l'épisode ont été réinitialisés.");
+                  })
+                  .catch((err: unknown) => {
+                    setErrorMsg(
+                      err instanceof Error
+                        ? sanitizeMontageUiMessage(err.message)
+                        : "Impossible de réinitialiser les débrayages de fabrication.",
+                    );
+                  })
+                  .finally(() => setBusyAction(false));
+              }}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#F59E0B]/70 bg-[#1B1B20] px-3 text-xs font-bold text-[#F59E0B] hover:bg-[#24242A] disabled:opacity-45 md:h-9 md:min-h-0 md:min-w-0"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Réinitialiser les débrayages ({episodeOverrideCount})</span>
+            </button>
+          )}
+          {onToggleScenePlay && (
           <button
             type="button"
             disabled={!isScenePlaying && !canPlayScene}
@@ -403,31 +496,27 @@ export function MontageHeader({
         )}
 
         {!readOnly && !activeVoicesBatchJob && (
-          <div className="flex flex-col items-start gap-0.5">
-            <button
-              type="button"
-              disabled={busyAction || missingVoicesCount === 0}
-              title={
-                missingVoicesCount === 0
-                  ? "Toutes les voix parlées sont déjà générées."
-                  : `Générer ${missingVoicesCount} voix manquante(s)`
-              }
-              onClick={() => void handleGenerateMissingVoices()}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#34D399] bg-[#1B1B20] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-45 md:h-9 md:min-h-0 md:min-w-0"
-            >
-              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {missingVoicesCount > 0
-                  ? `Générer les voix manquantes (${missingVoicesCount})`
-                  : "Générer les voix manquantes"}
-              </span>
-            </button>
-            {missingVoicesCount === 0 && (
-              <span className="text-[11px] text-[#A3A3AD]">
-                Toutes les voix parlées sont déjà générées.
-              </span>
-            )}
-          </div>
+          <button
+            type="button"
+            disabled={busyAction || missingVoicesCount === 0}
+            aria-describedby={
+              missingVoicesCount === 0 ? "montage-header-actions-notes" : undefined
+            }
+            title={
+              missingVoicesCount === 0
+                ? "Toutes les voix parlées sont déjà générées."
+                : `Générer ${missingVoicesCount} voix manquante(s)`
+            }
+            onClick={() => void handleGenerateMissingVoices()}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md border border-[#34D399] bg-[#1B1B20] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-45 md:h-9 md:min-h-0 md:min-w-0"
+          >
+            <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {missingVoicesCount > 0
+                ? `Générer les voix manquantes (${missingVoicesCount})`
+                : "Générer les voix manquantes"}
+            </span>
+          </button>
         )}
 
         <button
@@ -456,26 +545,27 @@ export function MontageHeader({
         )}
 
         {!readOnly && !activeBatchJob && pendingLipsyncCount > 0 && (
-          <div className="flex flex-col items-start gap-1">
-            <button
-              type="button"
-              disabled={busyAction || eligibleLipsyncCount === 0}
-              onClick={() => void handleBatchLipsync()}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {pendingLipsyncCount === 1
-                  ? "Synchroniser 1 visage à faire"
-                  : `Synchroniser les ${pendingLipsyncCount} visages à faire`}
-              </span>
-            </button>
-            {eligibleLipsyncCount === 0 && (
-              <span className="text-[11px] text-[#F59E0B]">
-                Ajoutez d&apos;abord la vidéo source et la voix des clips à synchroniser.
-              </span>
-            )}
-          </div>
+          <button
+            type="button"
+            disabled={busyAction || eligibleLipsyncCount === 0}
+            aria-describedby={
+              eligibleLipsyncCount === 0 ? "montage-header-actions-notes" : undefined
+            }
+            title={
+              eligibleLipsyncCount === 0
+                ? "Ajoutez d'abord la vidéo source et la voix des clips à synchroniser."
+                : "Synchroniser les visages prêts sur l'épisode"
+            }
+            onClick={() => void handleBatchLipsync()}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-50 md:h-9 md:min-h-0 md:min-w-0"
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {pendingLipsyncCount === 1
+                ? "Synchroniser 1 visage à faire"
+                : `Synchroniser les ${pendingLipsyncCount} visages à faire`}
+            </span>
+          </button>
         )}
 
         {discardedPlans.length > 0 && (
@@ -501,6 +591,15 @@ export function MontageHeader({
             <Copy className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
             <span>Dupliquer en nouvel essai</span>
           </button>
+        )}
+        </div>
+        {disabledActionNotes.length > 0 && (
+          <p
+            id="montage-header-actions-notes"
+            className="text-right text-[11px] text-[#A3A3AD]"
+          >
+            {disabledActionNotes.join(" · ")}
+          </p>
         )}
       </div>
 

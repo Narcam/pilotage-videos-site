@@ -110,6 +110,9 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
       target: { value: "Claire regarde la lanterne dans la brume." },
     });
     fireEvent.click(screen.getByRole("button", { name: /Traduire en consigne visuelle/i }));
+    // Consigne visuelle (anglais) is collapsed by default (Lot 1b-2)
+    const enToggle = screen.getByRole("button", { name: /Consigne visuelle \(anglais\)/i });
+    fireEvent.click(enToggle);
     await waitFor(() => {
       const enBox = screen.getByLabelText(/Consigne visuelle \(anglais\)/i) as HTMLTextAreaElement;
       expect(enBox.value).toContain("warm glowing brass lantern");
@@ -124,11 +127,12 @@ describe("Atelier Montage J3b (?fixture=1)", () => {
       );
     });
 
-    // Micro-setting 3: Son ambiant du clip enabled on rush clip
-    const ambientSlider = screen.getByLabelText(/Son ambiant du clip/i) as HTMLInputElement;
-    expect(ambientSlider).not.toBeDisabled();
-    fireEvent.change(ambientSlider, { target: { value: "40" } });
-    fireEvent.blur(ambientSlider);
+    // Micro-setting 3: Son natif Google Flow disabled on speaking clip C004
+    const ambientSlider = screen.getByLabelText(/Son natif Google Flow/i) as HTMLInputElement;
+    expect(ambientSlider).toBeDisabled();
+    expect(
+      screen.getByText(/Désactivé sur les plans parlés pour préserver la netteté de la voix\./i),
+    ).toBeInTheDocument();
 
     // Micro-setting 2: Switch to Image animée 2D -> voice_fit automatic
     fireEvent.change(screen.getByLabelText(/Style d'animation/i), {
@@ -555,7 +559,7 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     expect(screen.getByText("Google Flow · 25/11 13:15")).toBeInTheDocument();
     expect(screen.getAllByText("Synchro labiale · 25/11 14:20").length).toBeGreaterThan(0);
 
-    const deleteBtn = screen.getByRole("button", { name: /Supprimer cette prise/i });
+    const deleteBtn = screen.getByRole("button", { name: /^Supprimer cette prise$/i });
     fireEvent.click(deleteBtn);
 
     expect(screen.getByText(/Envoyer la prise « Google Flow · 25\/11 13:15 » à la Corbeille/i)).toBeInTheDocument();
@@ -568,12 +572,12 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     });
 
     // Only 1 take left -> delete button is hidden
-    expect(screen.queryByRole("button", { name: /Supprimer cette prise/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Supprimer cette prise$/i })).not.toBeInTheDocument();
 
     // Select C008 (also 2 takes) and switch to consultation_drive -> delete button strictly hidden
     fireEvent.click(screen.getAllByRole("button", { name: /C008/i })[0]!);
     expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Supprimer cette prise/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Supprimer cette prise$/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Paramètres" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Mode Consultation$/i }));
@@ -582,7 +586,7 @@ describe("Atelier Montage J5b-fix (?fixture=1)", () => {
     await waitFor(() => {
       expect(screen.getByText(/Consultation en lecture seule/i)).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Supprimer cette prise/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Supprimer cette prise$/i })).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -850,9 +854,10 @@ describe("Atelier Montage J5.5b (?fixture=1)", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Image & Voix/i }));
     expect(screen.getByText("Image 2 / 2")).toBeInTheDocument();
 
-    // Surgical trim on C004 (with Avant/Après comparator)
+    // Surgical trim on C004 (with Avant/Après comparator) — Rognage vidéo is collapsed by default (Lot 1b-2)
     fireEvent.click(screen.getAllByRole("button", { name: /C004/i })[0]!);
     fireEvent.click(screen.getByRole("tab", { name: /Vidéo & Flow/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Rognage vidéo/i }));
 
     // Invalid trim (< 0.5s) shows French validation message
     fireEvent.change(screen.getByLabelText(/Début \(s\)/i), { target: { value: "2.0" } });
@@ -860,25 +865,21 @@ describe("Atelier Montage J5.5b (?fixture=1)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Rogner la vidéo/i }));
     expect(screen.getByRole("alert")).toHaveTextContent(/au moins 0,5 s/i);
 
-    // Valid trim (1.0s - 4.5s) -> Vidéo 3 / 3, switches comparator to Avant, updates duration
-    fireEvent.change(screen.getByLabelText(/Début \(s\)/i), { target: { value: "1.0" } });
-    fireEvent.change(screen.getByLabelText(/Fin \(s\)/i), { target: { value: "4.5" } });
+    // Valid non-destructive trim on speaking clip C004 (voice = 4.96 s -> min end 5.14 s)
+    fireEvent.change(screen.getByLabelText(/Début \(s\)/i), { target: { value: "0.0" } });
+    fireEvent.change(screen.getByLabelText(/Fin \(s\)/i), { target: { value: "5.5" } });
     fireEvent.click(screen.getByRole("button", { name: /Rogner la vidéo/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Vidéo 3 / 3")).toBeInTheDocument();
-      expect(screen.getByText(/Rush : 3\.50 s/i)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /Avant \(vidéo brute\)/i })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      expect(screen.getByText("Vidéo 2 / 2")).toBeInTheDocument();
+      expect(screen.getByText(/Coupe non destructive enregistrée/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/0\.0 s – 5\.5 s/i).length).toBeGreaterThanOrEqual(1);
     });
 
-    // Reset trim -> restores original duration (6.04 s)
-    fireEvent.click(screen.getByRole("button", { name: /Réinitialiser le rognage/i }));
+    // Reset trim -> restores full original rush
+    fireEvent.click(screen.getByRole("button", { name: /Réinitialiser la coupe/i }));
     await waitFor(() => {
-      expect(screen.getByText(/Rush : 6\.04 s/i)).toBeInTheDocument();
-      expect(screen.getByText(/Rognage réinitialisé/i)).toBeInTheDocument();
+      expect(screen.getByText(/Coupe réinitialisée/i)).toBeInTheDocument();
     });
 
     expect(fetchSpy).not.toHaveBeenCalled();

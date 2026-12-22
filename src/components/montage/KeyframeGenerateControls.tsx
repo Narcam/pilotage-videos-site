@@ -1,4 +1,6 @@
-import { Loader2, RefreshCw, Sparkles, Wand2 } from "lucide-react";
+import { Loader2, RefreshCw, Sparkles, Upload, Wand2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { IMAGE_UPLOAD_ACCEPT, validateLocalImageFile } from "../../lib/imageUploadUtils";
 
 export type KeyframeMode = "from_scratch" | "retouch_current";
 
@@ -78,6 +80,7 @@ interface KeyframeActionButtonsProps {
   busyAction: string | null;
   isBusy: boolean;
   onGenerate: (count: 1 | 3) => void;
+  onUploadKeyframe?: (file: File) => Promise<void>;
 }
 
 export function KeyframeActionButtons({
@@ -86,9 +89,38 @@ export function KeyframeActionButtons({
   busyAction,
   isBusy,
   onGenerate,
+  onUploadKeyframe,
 }: KeyframeActionButtonsProps) {
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const handleFilePick = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    setUploadError(null);
+    if (!file || !onUploadKeyframe) {
+      return;
+    }
+    const validationErr = validateLocalImageFile(file);
+    if (validationErr) {
+      setUploadError(validationErr);
+      return;
+    }
+    void onUploadKeyframe(file);
+  };
+
   return (
     <>
+      {onUploadKeyframe && (
+        <input
+          ref={uploadInputRef}
+          type="file"
+          accept={IMAGE_UPLOAD_ACCEPT}
+          aria-label="Choisir une image clé de début à importer"
+          className="hidden"
+          onChange={handleFilePick}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
@@ -122,7 +154,29 @@ export function KeyframeActionButtons({
             <span>Générer 3 propositions</span>
           </button>
         )}
+        {onUploadKeyframe && (
+          <button
+            type="button"
+            aria-busy={busyAction === "upload-kf"}
+            disabled={busyAction !== null}
+            onClick={() => uploadInputRef.current?.click()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-2.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50"
+          >
+            {busyAction === "upload-kf" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>Importer une image</span>
+          </button>
+        )}
       </div>
+
+      {uploadError && (
+        <p role="alert" className="text-xs font-semibold text-[#FB7185]">
+          {uploadError}
+        </p>
+      )}
 
       {isBusy && (
         <p
@@ -131,7 +185,13 @@ export function KeyframeActionButtons({
           className="flex items-center gap-1.5 rounded-md border border-[#F59E0B]/60 bg-[#121212] px-2.5 py-1.5 text-xs font-semibold text-[#F59E0B]"
         >
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
-          <span>{mode === "retouch_current" ? "Retouche en cours…" : "Génération en cours…"}</span>
+          <span>
+            {busyAction === "upload-kf"
+              ? "Import en cours…"
+              : mode === "retouch_current"
+                ? "Retouche en cours…"
+                : "Génération en cours…"}
+          </span>
         </p>
       )}
     </>

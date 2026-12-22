@@ -3,12 +3,13 @@ import {
   Archive,
   BookOpenCheck,
   CheckCircle2,
+  ChevronDown,
   ClipboardCopy,
   RotateCcw,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   CleanupTempResponse,
   CloseWithBibleResponse,
@@ -28,13 +29,19 @@ import {
   TEMP_CATEGORY_ORDER,
   formatBytesFr,
   formatLockStatusFr,
+  resolveCanReopen,
+  resolveEffectiveLockStatus,
   type TempCategoryKey,
 } from "./filmFormatters";
 import { formatReadableRefLabel } from "../histoire/refFormatters";
 
 interface FilmClosureSectionProps {
   episodeId: string;
+  episodeStatus?: string | null;
   closureState: ClosureStateResponse | null;
+  filmLockStatus?: string | null;
+  filmLock?: { status?: string | null; episode_id?: string | null } | null;
+  projectLock?: { status?: string | null; episode_id?: string | null } | null;
   lastBibleClosureResult: CloseWithBibleResponse | null;
   onCloseWithBible: (
     payload?: CloseWithBiblePayload,
@@ -60,7 +67,11 @@ interface CandidateItem {
 
 export function FilmClosureSection({
   episodeId,
+  episodeStatus,
   closureState,
+  filmLockStatus,
+  filmLock,
+  projectLock,
   lastBibleClosureResult,
   onCloseWithBible,
   onCloseWithoutBible,
@@ -73,14 +84,14 @@ export function FilmClosureSection({
     }
     const chars = closureState.candidates.characters.map((c) => ({
       id: c.ref_id,
-      label: formatReadableRefLabel(c.ref_id),
+      label: formatReadableRefLabel(c.ref_id, c.nom_lisible),
       groupLabel: "Personnage",
       validated: c.validated,
       defaultSelected: c.default_selected,
     }));
     const locs = closureState.candidates.locations.map((l) => ({
       id: l.ref_id,
-      label: formatReadableRefLabel(l.ref_id),
+      label: formatReadableRefLabel(l.ref_id, l.nom_lisible),
       groupLabel: "Décor",
       validated: l.validated,
       defaultSelected: l.default_selected,
@@ -104,9 +115,23 @@ export function FilmClosureSection({
   const [confirmWithoutBible, setConfirmWithoutBible] = useState(false);
   const [archiveTrial, setArchiveTrial] = useState(false);
 
+const DEFAULT_TEMP_CATEGORIES: readonly TempCategoryKey[] = [
+  "scenes_cache",
+  "temp_backups",
+];
+
+function getDefaultNonEmptyTempCategories(
+  inv: ClosureStateResponse["temp_inventory"] | null | undefined,
+): TempCategoryKey[] {
+  return DEFAULT_TEMP_CATEGORIES.filter(
+    (cat) => (inv?.categories[cat]?.file_count ?? 0) > 0,
+  );
+}
+
   const [selectedTempCategories, setSelectedTempCategories] = useState<
     TempCategoryKey[]
-  >(["scenes_cache", "temp_backups"]);
+  >(() => getDefaultNonEmptyTempCategories(closureState?.temp_inventory));
+  const hasUserToggledTempRef = useRef(false);
   const [confirmTrash, setConfirmTrash] = useState(false);
   const [cleanupNotice, setCleanupNotice] = useState<string | null>(null);
 
@@ -115,6 +140,13 @@ export function FilmClosureSection({
   const [busyTask, setBusyTask] = useState<string | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const initialEffectiveStatus =
+    closureState?.episode_status ?? episodeStatus ?? "En cours";
+  const initialIsInProgress =
+    initialEffectiveStatus === "En cours" ||
+    initialEffectiveStatus.toUpperCase() === "IN_PROGRESS";
+  const [closureExpanded, setClosureExpanded] = useState(!initialIsInProgress);
 
   useEffect(() => {
     setSelectedCandidateIds(
@@ -129,6 +161,34 @@ export function FilmClosureSection({
     setCopiedRelay(false);
   }, [episodeId, candidates]);
 
+  useEffect(() => {
+    hasUserToggledTempRef.current = false;
+    setSelectedTempCategories(
+      getDefaultNonEmptyTempCategories(closureState?.temp_inventory),
+    );
+    const status = closureState?.episode_status ?? episodeStatus ?? "En cours";
+    const inProgress =
+      status === "En cours" || status.toUpperCase() === "IN_PROGRESS";
+    setClosureExpanded(!inProgress);
+    // Reset only when switching episode
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [episodeId]);
+
+  useEffect(() => {
+    const inv = closureState?.temp_inventory;
+    if (!inv) {
+      setSelectedTempCategories([]);
+      return;
+    }
+    if (!hasUserToggledTempRef.current) {
+      setSelectedTempCategories(getDefaultNonEmptyTempCategories(inv));
+      return;
+    }
+    setSelectedTempCategories((prev) =>
+      prev.filter((cat) => (inv.categories[cat]?.file_count ?? 0) > 0),
+    );
+  }, [closureState?.temp_inventory]);
+
   const toggleCandidate = (id: string) => {
     setSelectedCandidateIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
@@ -136,6 +196,10 @@ export function FilmClosureSection({
   };
 
   const toggleTempCategory = (cat: TempCategoryKey) => {
+    if ((closureState?.temp_inventory?.categories[cat]?.file_count ?? 0) === 0) {
+      return;
+    }
+    hasUserToggledTempRef.current = true;
     setSelectedTempCategories((prev) =>
       prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat],
     );
@@ -254,7 +318,31 @@ export function FilmClosureSection({
   );
 
   const isLockedByOther = Boolean(closureState?.other_episode_locked);
-  const canReopen = Boolean(closureState?.can_reopen);
+  const effectiveEpisodeStatus = closureState?.episode_status ?? episodeStatus ?? "En cours";
+  const isEpisodeInProgress =
+    effectiveEpisodeStatus === "En cours" ||
+    effectiveEpisodeStatus.toUpperCase() === "IN_PROGRESS";
+
+  useEffect(() => {
+    if (!isEpisodeInProgress) {
+      setClosureExpanded(true);
+    }
+  }, [isEpisodeInProgress]);
+
+  const effectiveLockStatus = resolveEffectiveLockStatus({
+    closureLockStatus: closureState?.lock_status,
+    closureLock: closureState?.lock,
+    filmLockStatus,
+    filmLock,
+    projectLock,
+    episodeId,
+    episodeStatus: effectiveEpisodeStatus,
+  });
+  const canReopen = resolveCanReopen(
+    closureState?.can_reopen,
+    effectiveLockStatus,
+    effectiveEpisodeStatus,
+  );
   const isPostMergeReopen =
     closureState?.reopen_mode_candidate === "post_merge_technical";
 
@@ -262,9 +350,15 @@ export function FilmClosureSection({
     <div className="flex min-w-0 flex-col gap-4">
       <article
         aria-label="Clôture de l'épisode"
-        className="flex min-w-0 flex-col gap-4 rounded-xl border border-[#2C2C34] bg-[#1B1B20] p-5"
+        className="flex min-w-0 flex-col rounded-xl border border-[#2C2C34] bg-[#1B1B20]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          aria-expanded={closureExpanded}
+          aria-controls="film-closure-body"
+          onClick={() => setClosureExpanded((prev) => !prev)}
+          className="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-2 rounded-xl px-5 py-4 text-left hover:bg-[#24242A]/60"
+        >
           <div>
             <h2 className="text-base font-bold text-[#F2F2F2]">
               Clôture de l&apos;épisode
@@ -272,12 +366,24 @@ export function FilmClosureSection({
             <p className="mt-0.5 text-xs text-[#A3A3AD]">
               Statut :{" "}
               <span className="font-semibold text-[#F2F2F2]">
-                {closureState?.episode_status ?? "En cours"}
+                {effectiveEpisodeStatus}
               </span>{" "}
-              · {formatLockStatusFr(closureState?.lock_status)}
+              · {formatLockStatusFr(effectiveLockStatus)}
             </p>
           </div>
-        </div>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-[#A3A3AD] transition-transform ${
+              closureExpanded ? "rotate-180" : ""
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {closureExpanded && (
+          <div
+            id="film-closure-body"
+            className="flex min-w-0 flex-col gap-4 border-t border-[#2C2C34] p-5"
+          >
 
         {isLockedByOther && (
           <p
@@ -531,22 +637,28 @@ export function FilmClosureSection({
                 total_bytes: 0,
               };
               const checkboxId = `temp-cat-${catKey}`;
-              const checked = selectedTempCategories.includes(catKey);
+              const isEmpty = stats.file_count === 0;
+              const checked = !isEmpty && selectedTempCategories.includes(catKey);
               return (
                 <li
                   key={catKey}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-xs"
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-xs ${
+                    isEmpty ? "opacity-60" : ""
+                  }`}
                 >
                   <label
                     htmlFor={checkboxId}
-                    className="flex min-h-[44px] flex-1 cursor-pointer items-start gap-2.5 md:min-h-0"
+                    className={`flex min-h-[44px] flex-1 items-start gap-2.5 md:min-h-0 ${
+                      isEmpty ? "cursor-not-allowed" : "cursor-pointer"
+                    }`}
                   >
                     <input
                       id={checkboxId}
                       type="checkbox"
                       checked={checked}
+                      disabled={isEmpty}
                       onChange={() => toggleTempCategory(catKey)}
-                      className="mt-0.5 h-4 w-4 accent-[#FB7185]"
+                      className="mt-0.5 h-4 w-4 accent-[#FB7185] disabled:cursor-not-allowed"
                     />
                     <span className="flex flex-col">
                       <span className="font-semibold text-[#F2F2F2]">
@@ -613,6 +725,8 @@ export function FilmClosureSection({
             </div>
           )}
         </section>
+          </div>
+        )}
       </article>
 
       {/* Réouverture Option A */}
