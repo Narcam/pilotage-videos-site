@@ -35,6 +35,7 @@ interface FilmAssemblySectionProps {
   lastRenderBlockedError: RenderFinal409Error | null;
   lastFailedJobAlert?: FailedJobAlert | null;
   onStartPreview: () => Promise<Job | null>;
+  onStartScenePreview?: (sceneId: string) => Promise<Job | null>;
   onStartFinal: () => Promise<Job | null>;
   onCancelJob: (jobId: string) => Promise<void>;
   onResolveFixtureBlocking: () => void;
@@ -53,15 +54,33 @@ export function FilmAssemblySection({
   lastRenderBlockedError,
   lastFailedJobAlert = null,
   onStartPreview,
+  onStartScenePreview,
   onStartFinal,
   onCancelJob,
   onResolveFixtureBlocking,
   onClearBlockedError,
 }: FilmAssemblySectionProps) {
   const navigate = useNavigate();
-  const [busyAction, setBusyAction] = useState<"preview" | "final" | null>(null);
+  const [busyAction, setBusyAction] = useState<"preview" | "scene_preview" | "final" | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const chapters = filmState?.chapters ?? [];
+  const [selectedSceneId, setSelectedSceneId] = useState<string>(chapters[0]?.scene_id ?? "");
+
+  useEffect(() => {
+    if (chapters.length === 0) {
+      setSelectedSceneId("");
+      return;
+    }
+    setSelectedSceneId((prev) =>
+      chapters.some((ch) => ch.scene_id === prev) ? prev : (chapters[0]?.scene_id ?? ""),
+    );
+  }, [chapters]);
+
+  const animaticSummary = filmState?.animatic_preview_summary;
+  const animaticCount = animaticSummary?.animatic_clips_count ?? 0;
+  const animaticCodes = animaticSummary?.animatic_clip_codes ?? [];
+  const missingBothCount = animaticSummary?.missing_both_clip_codes?.length ?? 0;
 
   const activePreviewJob = jobs.find(
     (j) =>
@@ -111,6 +130,27 @@ export function FilmAssemblySection({
         err instanceof Error
           ? err.message
           : "Impossible de lancer l'aperçu rapide.",
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleLaunchScenePreview = async () => {
+    if (!onStartScenePreview || !selectedSceneId) {
+      return;
+    }
+    setBusyAction("scene_preview");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      await onStartScenePreview(selectedSceneId);
+      setStatusMessage(`Aperçu de la scène ${selectedSceneId} lancé.`);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Impossible de lancer l'aperçu de cette scène.",
       );
     } finally {
       setBusyAction(null);
@@ -231,7 +271,9 @@ export function FilmAssemblySection({
             localMediaMissing ||
             busyAction !== null ||
             isJobRunning ||
-            assemblyBlockers.length > 0
+            assemblyBlockers.length > 0 ||
+            animaticCount > 0 ||
+            missingBothCount > 0
           }
           onClick={() => void handleLaunchFinal()}
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg bg-[#F59E0B] px-4 py-2 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-45 md:min-h-[38px] md:min-w-0"
@@ -240,6 +282,61 @@ export function FilmAssemblySection({
           <span>Assembler le film final</span>
         </button>
       </div>
+
+      {animaticCount > 0 && (
+        <p
+          role="note"
+          aria-label="Repli animatique pour l'aperçu rapide"
+          className="rounded-lg border border-[#38BDF8]/50 bg-[#121212] px-3 py-2 text-xs text-[#F2F2F2]"
+        >
+          {animaticCount} plan(s) sans vidéo seront assemblés en animatique à partir de leur
+          image clé, avec les vraies voix, la musique et les bruitages.
+          {animaticCodes.length > 0 ? ` (${animaticCodes.join(", ")})` : ""}
+        </p>
+      )}
+
+      {onStartScenePreview && chapters.length > 0 && (
+        <div
+          aria-label="Aperçu d'une scène"
+          className="flex flex-wrap items-end gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] p-3 text-xs"
+        >
+          <div className="flex min-w-[180px] flex-1 flex-col gap-1">
+            <label
+              htmlFor="film-scene-preview-select"
+              className="text-[11px] font-semibold text-[#A3A3AD]"
+            >
+              Aperçu d&apos;une scène
+            </label>
+            <select
+              id="film-scene-preview-select"
+              aria-label="Scène à prévisualiser"
+              value={selectedSceneId}
+              onChange={(e) => setSelectedSceneId(e.target.value)}
+              className="min-h-[44px] w-full rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs font-medium text-[#F2F2F2] md:h-9 md:min-h-0"
+            >
+              {chapters.map((ch) => (
+                <option key={ch.scene_id} value={ch.scene_id}>
+                  {ch.scene_id} · {ch.titre}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            disabled={
+              localMediaMissing ||
+              busyAction !== null ||
+              isJobRunning ||
+              !selectedSceneId
+            }
+            onClick={() => void handleLaunchScenePreview()}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 py-2 text-xs font-semibold text-[#F2F2F2] hover:border-[#38BDF8] hover:bg-[#24242A] disabled:opacity-45 md:h-9 md:min-h-0 md:min-w-0"
+          >
+            <Play className="h-3 w-3 text-[#38BDF8]" aria-hidden="true" />
+            <span>Aperçu de la scène</span>
+          </button>
+        </div>
+      )}
 
       {activePreviewJob && (
         <JobProgressCard

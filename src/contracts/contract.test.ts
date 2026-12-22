@@ -10,6 +10,7 @@ import {
   EpisodeImportsListResponseSchema,
   EpisodePlanSchema,
   EpisodeSfxItemSchema,
+  FilmQcDiagnosticSchema,
   FlowModeSchema,
   FlowPromptLintCodeSchema,
   FlowPromptLintWarningSchema,
@@ -19,6 +20,7 @@ import {
   Lot3aV12ContractSchema,
   Lot3aV13ContractSchema,
   Lot4aV12ContractSchema,
+  Lot4aV13ContractSchema,
   MontagePlanConflict422Schema,
   SceneKeyframesBatch409ErrorSchema,
   SceneKeyframesBatchContractSchema,
@@ -69,10 +71,11 @@ const EXPECTED_CONTRACT_KEYS = [
   "lot1a_v13",
   "lot2a_v13",
   "lot3a_v13",
+  "lot4a_v13",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 40 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1 + 1 lot1a_v13 + 1 lot2a_v13 + 1 lot3a_v13) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 41 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1 + 1 lot1a_v13 + 1 lot2a_v13 + 1 lot3a_v13 + 1 lot4a_v13) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -683,6 +686,56 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
       Lot3aV13ContractSchema.safeParse({
         ...lot3a,
         default_turnaround_views: 8,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates lot4a_v13 contract block (41st key) and rejects visual_ai_review_enabled=true or animatic_allowed_on_final=true", () => {
+    ensureZodJitless();
+    const parsed = ContractDumpSchema.parse(fixtureDump);
+    const lot4a = parsed.lot4a_v13;
+    expect(lot4a).toBeDefined();
+    expect(lot4a?.schema_version).toBe("v1.3-lot4a");
+    expect(lot4a?.qc_local_only).toBe(true);
+    expect(lot4a?.visual_ai_review_enabled).toBe(false);
+    expect(lot4a?.qc_triplet_frames).toEqual(["start", "middle", "end"]);
+    expect(lot4a?.scene_preview_supported).toBe(true);
+    expect(lot4a?.scene_preview_route).toBe(
+      "POST /api/projects/{project_id}/episodes/{episode_id}/scenes/{scene_id}/render/preview",
+    );
+    expect(lot4a?.animatic_preview_fallback).toBe(true);
+    expect(lot4a?.animatic_allowed_on_final).toBe(false);
+    expect(lot4a?.inter_scene_warnings_non_blocking).toBe(true);
+
+    expect(parsed.film_state.qc_diagnostic.qc_local_only).toBe(true);
+    expect(parsed.film_state.qc_diagnostic.visual_ai_review_enabled).toBe(false);
+    expect(parsed.film_state.inter_scene_warnings_non_blocking).toBe(true);
+    expect(Array.isArray(parsed.film_state.scene_previews)).toBe(true);
+    expect(parsed.film_state.animatic_preview_summary).toBeDefined();
+
+    // Negative Zod rejections
+    expect(
+      Lot4aV13ContractSchema.safeParse({
+        ...lot4a,
+        visual_ai_review_enabled: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      Lot4aV13ContractSchema.safeParse({
+        ...lot4a,
+        animatic_allowed_on_final: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      Lot4aV13ContractSchema.safeParse({
+        ...lot4a,
+        qc_local_only: false,
+      }).success,
+    ).toBe(false);
+    expect(
+      FilmQcDiagnosticSchema.safeParse({
+        ...parsed.film_state.qc_diagnostic,
+        visual_ai_review_enabled: true,
       }).success,
     ).toBe(false);
   });

@@ -2059,6 +2059,7 @@ export interface RenderOptionsPayload {
   no_scene_cache?: boolean;
   cpu_only?: boolean;
   mock_render?: boolean;
+  scene_id?: string;
 }
 
 export function fetchEpisodeFilmState(
@@ -2081,6 +2082,24 @@ export function startRenderPreview(
 ): Promise<Job> {
   return requestCompanionJson(
     `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/render/preview`,
+    JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function startScenePreviewRender(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: Omit<RenderOptionsPayload, "scene_id"> = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/render/preview`,
     JobSchema,
     {
       method: "POST",

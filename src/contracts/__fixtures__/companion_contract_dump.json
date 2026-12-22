@@ -1561,7 +1561,7 @@
     "generated_at": "2026-12-08T10:00:00+00:00",
     "project_count": 2,
     "episode_count": 2,
-    "sha256": "a1d69b786daedc662be768c3d79b88c878ba6217671fe91635d030c27b07ebc2",
+    "sha256": "c8eaa5b49ca1b63e82269a134e22d19310b11823f28f67f57dd02759f063382d",
     "snapshot": {
       "schema_version": "1.0",
       "generated_at": "2026-12-08T10:00:00+00:00",
@@ -2087,17 +2087,38 @@
                 "latest_final_media_url": null,
                 "renders": [],
                 "preview": null,
+                "scene_previews": [],
                 "blocking_lipsync_clips": [],
                 "can_render_final": true,
                 "can_render_preview": true,
                 "qc_diagnostic": {
                   "is_blocking": false,
+                  "qc_local_only": true,
+                  "visual_ai_review_enabled": false,
                   "present": false,
                   "rel_path": null,
                   "item_count": 0,
                   "warning_count": 0,
                   "items": [],
-                  "note_fr": "Diagnostic informatif uniquement : ne bloque jamais la création du film final."
+                  "mouth_alerts": [],
+                  "mouth_alert_count": 0,
+                  "luminance_warnings": [],
+                  "luminance_warning_count": 0,
+                  "contact_sheet": {
+                    "present": false,
+                    "rel_path": null,
+                    "media_url": null
+                  },
+                  "note_fr": "Diagnostic informatif uniquement (100 % local) : ne bloque jamais la création du film final."
+                },
+                "inter_scene_warnings": [],
+                "inter_scene_warnings_non_blocking": true,
+                "animatic_preview_summary": {
+                  "animatic_clips_count": 1,
+                  "animatic_clip_codes": [
+                    "C001"
+                  ],
+                  "missing_both_clip_codes": []
                 },
                 "scenes_cache": {
                   "cache_dir_rel": "04_RUSHS_PRETS_FLOW/scenes_cache",
@@ -2795,11 +2816,14 @@
                   }
                 ],
                 "preview": null,
+                "scene_previews": [],
                 "blocking_lipsync_clips": [],
                 "can_render_final": true,
                 "can_render_preview": true,
                 "qc_diagnostic": {
                   "is_blocking": false,
+                  "qc_local_only": true,
+                  "visual_ai_review_enabled": false,
                   "present": true,
                   "rel_path": "05b_LIPSYNC_PRETS/qc_lipsync_report.json",
                   "item_count": 1,
@@ -2810,7 +2834,31 @@
                       "verdict": "FAIL_VOICE_NO_LIP_MOTION"
                     }
                   ],
-                  "note_fr": "Diagnostic informatif uniquement : ne bloque jamais la création du film final."
+                  "mouth_alerts": [
+                    {
+                      "plan_id": "SC01_PL01",
+                      "clip_code": "",
+                      "verdict": "FAIL_VOICE_NO_LIP_MOTION",
+                      "blocking": false,
+                      "message_fr": "Alerte bouche (FAIL_VOICE_NO_LIP_MOTION)"
+                    }
+                  ],
+                  "mouth_alert_count": 1,
+                  "luminance_warnings": [],
+                  "luminance_warning_count": 0,
+                  "contact_sheet": {
+                    "present": false,
+                    "rel_path": null,
+                    "media_url": null
+                  },
+                  "note_fr": "Diagnostic informatif uniquement (100 % local) : ne bloque jamais la création du film final."
+                },
+                "inter_scene_warnings": [],
+                "inter_scene_warnings_non_blocking": true,
+                "animatic_preview_summary": {
+                  "animatic_clips_count": 0,
+                  "animatic_clip_codes": [],
+                  "missing_both_clip_codes": []
                 },
                 "scenes_cache": {
                   "cache_dir_rel": "04_RUSHS_PRETS_FLOW/scenes_cache",
@@ -4509,11 +4557,14 @@
       }
     ],
     "preview": null,
+    "scene_previews": [],
     "blocking_lipsync_clips": [],
     "can_render_final": true,
     "can_render_preview": true,
     "qc_diagnostic": {
       "is_blocking": false,
+      "qc_local_only": true,
+      "visual_ai_review_enabled": false,
       "present": true,
       "rel_path": "05b_LIPSYNC_PRETS/qc_lipsync_report.json",
       "item_count": 1,
@@ -4524,7 +4575,31 @@
           "verdict": "FAIL_VOICE_NO_LIP_MOTION"
         }
       ],
-      "note_fr": "Diagnostic informatif uniquement : ne bloque jamais la création du film final."
+      "mouth_alerts": [
+        {
+          "plan_id": "SC01_PL01",
+          "clip_code": "",
+          "verdict": "FAIL_VOICE_NO_LIP_MOTION",
+          "blocking": false,
+          "message_fr": "Alerte bouche (FAIL_VOICE_NO_LIP_MOTION)"
+        }
+      ],
+      "mouth_alert_count": 1,
+      "luminance_warnings": [],
+      "luminance_warning_count": 0,
+      "contact_sheet": {
+        "present": false,
+        "rel_path": null,
+        "media_url": null
+      },
+      "note_fr": "Diagnostic informatif uniquement (100 % local) : ne bloque jamais la création du film final."
+    },
+    "inter_scene_warnings": [],
+    "inter_scene_warnings_non_blocking": true,
+    "animatic_preview_summary": {
+      "animatic_clips_count": 0,
+      "animatic_clip_codes": [],
+      "missing_both_clip_codes": []
     },
     "scenes_cache": {
       "cache_dir_rel": "04_RUSHS_PRETS_FLOW/scenes_cache",
@@ -7760,5 +7835,33 @@
       "CAMERA_ACTION_CONFLICT",
       "ACTION_DENSITY_HIGH"
     ]
+  },
+  "lot4a_v13": {
+    "schema_version": "v1.3-lot4a",
+    "qc_local_only": true,
+    "visual_ai_review_enabled": false,
+    "qc_triplet_frames": [
+      "start",
+      "middle",
+      "end"
+    ],
+    "scene_preview_supported": true,
+    "scene_preview_route": "POST /api/projects/{project_id}/episodes/{episode_id}/scenes/{scene_id}/render/preview",
+    "scene_preview_payload_route": "POST /api/projects/{project_id}/episodes/{episode_id}/render/preview",
+    "animatic_preview_fallback": true,
+    "animatic_allowed_on_final": false,
+    "inter_scene_warnings_non_blocking": true,
+    "luminance_jump_threshold": 35.0,
+    "histogram_jump_threshold": 0.45,
+    "sample_luminance_jump_codes": [
+      "WARN_DECOR_LUMINANCE_JUMP"
+    ],
+    "sample_inter_scene_warning_codes": [
+      "WARN_INTER_SCENE_AUDIO_TAIL",
+      "WARN_INTER_SCENE_TRANSITION_DURATION",
+      "WARN_INTER_SCENE_MUSIC_MODULATION",
+      "WARN_INTER_SCENE_SHORT_SCENE"
+    ],
+    "sample_timecode_label": "01:05"
   }
 }

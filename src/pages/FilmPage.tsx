@@ -20,6 +20,7 @@ export function FilmPage() {
     jobs,
     setSettingsOpen,
     startRenderPreviewAction,
+    startScenePreviewRenderAction,
     startRenderFinalAction,
     cancelActiveJob,
     resolveFixtureBlockingClipsAction,
@@ -114,6 +115,7 @@ export function FilmPage() {
                 lastRenderBlockedError={lastRenderBlockedError}
                 lastFailedJobAlert={lastFailedJobAlert}
                 onStartPreview={() => startRenderPreviewAction()}
+                onStartScenePreview={(sceneId) => startScenePreviewRenderAction(sceneId)}
                 onStartFinal={() => startRenderFinalAction()}
                 onCancelJob={cancelActiveJob}
                 onResolveFixtureBlocking={resolveFixtureBlockingClipsAction}

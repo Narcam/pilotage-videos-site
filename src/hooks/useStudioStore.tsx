@@ -149,6 +149,7 @@ import {
   startPreflightJob,
   startRenderFinal as apiStartRenderFinal,
   startRenderPreview as apiStartRenderPreview,
+  startScenePreviewRender as apiStartScenePreviewRender,
   syncBibleMirror as apiSyncBibleMirror,
   trimClipVideo as apiTrimClipVideo,
   undoMontagePlan as apiUndoMontagePlan,
@@ -610,6 +611,10 @@ export interface StudioStoreValue {
   lastRenderBlockedError: RenderFinal409Error | null;
   refreshFilmAndClosureAction: () => Promise<void>;
   startRenderPreviewAction: (payload?: RenderOptionsPayload) => Promise<Job | null>;
+  startScenePreviewRenderAction: (
+    sceneId: string,
+    payload?: Omit<RenderOptionsPayload, "scene_id">,
+  ) => Promise<Job | null>;
   startRenderFinalAction: (payload?: RenderOptionsPayload) => Promise<Job | null>;
   resolveFixtureBlockingClipsAction: () => void;
   clearRenderBlockedError: () => void;
@@ -7042,7 +7047,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
       if (isFixture) {
         const currentFilm = fixtureFilmStatesMap[selectedEpisodeId] ?? filmState;
-        const jobId = `job_fixture_preview_${Date.now()}`;
+        const normalizedSceneId = payload.scene_id?.trim().toUpperCase() || null;
+        const jobId = `job_fixture_preview_${normalizedSceneId ? `${normalizedSceneId}_` : ""}${Date.now()}`;
         trackedSessionJobIdsRef.current.add(jobId);
         const now = new Date().toISOString();
         const runningJob: Job = {
@@ -7056,7 +7062,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           created_at: now,
           started_at: now,
           finished_at: null,
-          lines: ["Assemblage de l'aperçu rapide en cours..."],
+          lines: [
+            normalizedSceneId
+              ? `Assemblage de l'aperçu de la scène ${normalizedSceneId} en cours...`
+              : "Assemblage de l'aperçu rapide en cours...",
+          ],
           next_line: 1,
           result: null,
           error: null,
@@ -7064,8 +7074,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             project_id: selectedProjectId,
             episode_id: selectedEpisodeId,
             apercu: true,
+            ...(normalizedSceneId ? { scene_id: normalizedSceneId } : {}),
             progress_pct: 55,
-            stage_label: "Assemblage des scènes",
+            stage_label: normalizedSceneId
+              ? `Aperçu scène ${normalizedSceneId}`
+              : "Assemblage des scènes",
           },
         };
         setJobsData((prev) => ({ jobs: [runningJob, ...prev.jobs] }));
@@ -7073,20 +7086,40 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         const targetEpId = selectedEpisodeId;
         const timer = setTimeout(() => {
           fixtureJobTimersRef.current.delete(jobId);
+          const animaticCount = currentFilm?.animatic_preview_summary?.animatic_clips_count ?? 0;
+          const animaticCodes = currentFilm?.animatic_preview_summary?.animatic_clip_codes ?? [];
           setFixtureFilmStatesMap((prevMap) => {
             const fs = prevMap[targetEpId] ?? currentFilm;
             if (!fs) {
               return prevMap;
             }
-            const nextPreview = {
-              filename: `${targetEpId}_APERCU.mp4`,
-              rel_path: `04_RUSHS_PRETS_FLOW/${targetEpId}_APERCU.mp4`,
-              media_url: "",
-              size_bytes: 5120000,
-            };
+            const nextPreview = normalizedSceneId
+              ? fs.preview
+              : {
+                  filename: `${targetEpId}_APERCU.mp4`,
+                  rel_path: `04_RUSHS_PRETS_FLOW/${targetEpId}_APERCU.mp4`,
+                  media_url: "",
+                  size_bytes: 5120000,
+                };
+            const existingScenePreviews = fs.scene_previews ?? [];
+            const nextScenePreviews = normalizedSceneId
+              ? [
+                  ...existingScenePreviews.filter(
+                    (sp) => sp.scene_id.toUpperCase() !== normalizedSceneId,
+                  ),
+                  {
+                    scene_id: normalizedSceneId,
+                    filename: `${targetEpId}_APERCU_${normalizedSceneId}.mp4`,
+                    rel_path: `04_RUSHS_PRETS_FLOW/scenes_previews/${targetEpId}_APERCU_${normalizedSceneId}.mp4`,
+                    media_url: "",
+                    size_bytes: 1850000,
+                  },
+                ].sort((a, b) => a.scene_id.localeCompare(b.scene_id))
+              : existingScenePreviews;
             const nextFs: FilmStateResponse = {
               ...fs,
               preview: nextPreview,
+              scene_previews: nextScenePreviews,
               scenes_cache: {
                 ...fs.scenes_cache,
                 exists: true,
@@ -7107,7 +7140,17 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                     cancellable: false,
                     exit_code: 0,
                     finished_at: new Date().toISOString(),
-                    lines: [...j.lines, "Aperçu rapide terminé."],
+                    result: {
+                      ...(normalizedSceneId ? { scene_id: normalizedSceneId } : {}),
+                      animatic_clips_count: animaticCount,
+                      animatic_clip_codes: animaticCodes,
+                    },
+                    lines: [
+                      ...j.lines,
+                      normalizedSceneId
+                        ? `Aperçu de la scène ${normalizedSceneId} terminé.`
+                        : "Aperçu rapide terminé.",
+                    ],
                   }
                 : j,
             ),
@@ -7123,6 +7166,31 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       return job;
     },
     [filmState, fixtureFilmStatesMap, isFixture, selectedEpisodeId, selectedProjectId],
+  );
+
+  const startScenePreviewRenderAction = useCallback(
+    async (
+      sceneId: string,
+      payload: Omit<RenderOptionsPayload, "scene_id"> = {},
+    ): Promise<Job | null> => {
+      const normalizedScene = sceneId.trim().toUpperCase();
+      if (!selectedProjectId || !selectedEpisodeId || !normalizedScene) {
+        return null;
+      }
+      if (isFixture) {
+        return startRenderPreviewAction({ ...payload, scene_id: normalizedScene });
+      }
+      const job = await apiStartScenePreviewRender(
+        selectedProjectId,
+        selectedEpisodeId,
+        normalizedScene,
+        payload,
+      );
+      trackedSessionJobIdsRef.current.add(job.job_id);
+      setJobsData((prev) => ({ jobs: [job, ...prev.jobs.filter((j) => j.job_id !== job.job_id)] }));
+      return job;
+    },
+    [isFixture, selectedEpisodeId, selectedProjectId, startRenderPreviewAction],
   );
 
   const startRenderFinalAction = useCallback(
@@ -8824,6 +8892,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     lastRenderBlockedError,
     refreshFilmAndClosureAction,
     startRenderPreviewAction,
+    startScenePreviewRenderAction,
     startRenderFinalAction,
     resolveFixtureBlockingClipsAction,
     clearRenderBlockedError,

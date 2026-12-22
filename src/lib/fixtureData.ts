@@ -3055,6 +3055,15 @@ export const FIXTURE_FILM_STATES: Record<string, FilmStateResponse> = {
       media_url: "",
       size_bytes: 4820000,
     },
+    scene_previews: [
+      {
+        scene_id: "SC02",
+        filename: `${EP01_ID}_APERCU_SC02.mp4`,
+        rel_path: `04_RUSHS_PRETS_FLOW/scenes_previews/${EP01_ID}_APERCU_SC02.mp4`,
+        media_url: "",
+        size_bytes: 2140000,
+      },
+    ],
     blocking_lipsync_clips: [
       {
         clip_code: "C012",
@@ -3070,6 +3079,8 @@ export const FIXTURE_FILM_STATES: Record<string, FilmStateResponse> = {
     can_render_preview: true,
     qc_diagnostic: {
       is_blocking: false,
+      qc_local_only: true,
+      visual_ai_review_enabled: false,
       present: true,
       rel_path: "05b_LIPSYNC_PRETS/qc_lipsync_report.json",
       item_count: 1,
@@ -3080,7 +3091,59 @@ export const FIXTURE_FILM_STATES: Record<string, FilmStateResponse> = {
           verdict: "FAIL_VOICE_NO_LIP_MOTION",
         },
       ],
-      note_fr: "Diagnostic informatif uniquement : ne bloque jamais la création du film final.",
+      mouth_alerts: [
+        {
+          plan_id: "SC02_PL05b",
+          clip_code: "C012",
+          verdict: "FAIL_VOICE_NO_LIP_MOTION",
+          blocking: false,
+          message_fr: "Mouvement labial discret à vérifier à l'œil sur le clip C012.",
+        },
+      ],
+      mouth_alert_count: 1,
+      luminance_warnings: [
+        {
+          code: "WARN_DECOR_LUMINANCE_JUMP",
+          severity: "warning",
+          blocking: false,
+          decor_id: "Plage Galets Noirs",
+          prev_clip_code: "C009",
+          clip_code: "C010",
+          scene_id: "SC02",
+          timecode_sec: 42,
+          timecode_label: "00:42",
+          delta_luma: 41.2,
+          hist_distance: 0.51,
+          message_fr: "Écart de luminosité remarqué entre les plans C009 et C010 sur le décor Plage Galets Noirs.",
+        },
+      ],
+      luminance_warning_count: 1,
+      contact_sheet: {
+        present: true,
+        rel_path: "04_RUSHS_PRETS_FLOW/QC_TIMELINE_CHECK.png",
+        media_url: "",
+      },
+      note_fr: "Diagnostic informatif uniquement (100 % local) : ne bloque jamais la création du film final.",
+    },
+    inter_scene_warnings: [
+      {
+        code: "WARN_INTER_SCENE_AUDIO_TAIL",
+        severity: "warning",
+        blocking: false,
+        scene_id: "SC02",
+        from_scene_id: "SC01",
+        to_scene_id: "SC02",
+        clip_code: "C007",
+        timecode_sec: 27.5,
+        timecode_label: "00:27",
+        message_fr: "Léger chevauchement audio entre la scène 1 et la scène 2.",
+      },
+    ],
+    inter_scene_warnings_non_blocking: true,
+    animatic_preview_summary: {
+      animatic_clips_count: 0,
+      animatic_clip_codes: [],
+      missing_both_clip_codes: [],
     },
     scenes_cache: {
       cache_dir_rel: "04_RUSHS_PRETS_FLOW/scenes_cache",

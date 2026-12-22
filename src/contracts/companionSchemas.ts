@@ -784,6 +784,7 @@ export const ContractDumpSchema = z.object({
   lot1a_v13: z.lazy(() => Lot1aV13ContractSchema).optional(),
   lot2a_v13: z.lazy(() => Lot2aV13ContractSchema).optional(),
   lot3a_v13: z.lazy(() => Lot3aV13ContractSchema).optional(),
+  lot4a_v13: z.lazy(() => Lot4aV13ContractSchema).optional(),
 });
 
 export const CallCountersSchema = z.object({
@@ -1925,13 +1926,79 @@ export const BlockingLipsyncClipSchema = z.object({
   message_fr: z.string(),
 });
 
+export const FilmQcMouthAlertSchema = z.object({
+  plan_id: z.string(),
+  clip_code: z.string().optional(),
+  verdict: z.string().optional(),
+  blocking: z.literal(false).optional(),
+  message_fr: z.string().optional(),
+});
+
+export const FilmQcLuminanceWarningSchema = z.object({
+  code: z.string().optional(),
+  severity: z.string().optional(),
+  blocking: z.literal(false).optional(),
+  decor_id: z.string().optional(),
+  prev_plan_id: z.string().optional(),
+  prev_clip_code: z.string().optional(),
+  plan_id: z.string().optional(),
+  clip_code: z.string().optional(),
+  scene_id: z.string().optional(),
+  timecode_sec: z.number().nonnegative().optional(),
+  timecode_label: z.string().optional(),
+  delta_luma: z.number().optional(),
+  hist_distance: z.number().optional(),
+  message_fr: z.string().optional(),
+});
+
+export const FilmQcContactSheetSchema = z.object({
+  present: z.boolean(),
+  rel_path: z.string().nullable(),
+  media_url: z.string().nullable(),
+});
+
+export const FilmScenePreviewItemSchema = z.object({
+  scene_id: z.string().min(1),
+  filename: z.string().min(1),
+  rel_path: z.string().min(1),
+  media_url: z.string(),
+  size_bytes: z.number().int().nonnegative(),
+});
+
+export const InterSceneWarningSchema = z.object({
+  code: z.string().optional(),
+  severity: z.string().optional(),
+  blocking: z.literal(false).optional(),
+  scene_id: z.string().optional(),
+  from_scene_id: z.string().optional(),
+  to_scene_id: z.string().optional(),
+  plan_id: z.string().optional(),
+  clip_code: z.string().optional(),
+  timecode_sec: z.number().nonnegative().optional(),
+  timecode_label: z.string().optional(),
+  message_fr: z.string(),
+});
+
+export const AnimaticPreviewSummarySchema = z.object({
+  animatic_clips_count: z.number().int().nonnegative(),
+  animatic_clip_codes: z.array(z.string().min(1)),
+  missing_both_clip_codes: z.array(z.string().min(1)).optional(),
+});
+
 export const FilmQcDiagnosticSchema = z.object({
   is_blocking: z.literal(false),
+  qc_local_only: z.literal(true).optional(),
+  visual_ai_review_enabled: z.literal(false).optional(),
   present: z.boolean(),
   rel_path: z.string().nullable(),
   item_count: z.number().int().nonnegative(),
   warning_count: z.number().int().nonnegative(),
   items: z.array(QcLipsyncDiagnosticSchema),
+  mouth_alerts: z.array(FilmQcMouthAlertSchema).optional(),
+  mouth_alert_count: z.number().int().nonnegative().optional(),
+  luminance_warnings: z.array(FilmQcLuminanceWarningSchema).optional(),
+  luminance_warning_count: z.number().int().nonnegative().optional(),
+  contact_sheet: FilmQcContactSheetSchema.optional(),
   note_fr: z.string(),
 });
 
@@ -1970,10 +2037,14 @@ export const FilmStateResponseSchema = z.object({
   latest_final_media_url: z.string().nullable(),
   renders: z.array(FilmRenderItemSchema),
   preview: FilmPreviewItemSchema.nullable(),
+  scene_previews: z.array(FilmScenePreviewItemSchema).optional(),
   blocking_lipsync_clips: z.array(BlockingLipsyncClipSchema),
   can_render_final: z.boolean(),
   can_render_preview: z.boolean(),
   qc_diagnostic: FilmQcDiagnosticSchema,
+  inter_scene_warnings: z.array(InterSceneWarningSchema).optional(),
+  inter_scene_warnings_non_blocking: z.literal(true).optional(),
+  animatic_preview_summary: AnimaticPreviewSummarySchema.optional(),
   scenes_cache: FilmScenesCacheSchema,
   chapters: z.array(FilmChapterSchema),
   lock_status: z.string().min(1),
@@ -2633,10 +2704,39 @@ export const Lot3aV13ContractSchema = z.object({
   sample_dirty_lint_codes: z.array(FlowPromptLintCodeSchema).min(1),
 });
 
+export const Lot4aV13ContractSchema = z.object({
+  schema_version: z.literal("v1.3-lot4a"),
+  qc_local_only: z.literal(true),
+  visual_ai_review_enabled: z.literal(false),
+  qc_triplet_frames: z.tuple([
+    z.literal("start"),
+    z.literal("middle"),
+    z.literal("end"),
+  ]),
+  scene_preview_supported: z.literal(true),
+  scene_preview_route: z.literal(
+    "POST /api/projects/{project_id}/episodes/{episode_id}/scenes/{scene_id}/render/preview",
+  ),
+  scene_preview_payload_route: z
+    .literal(
+      "POST /api/projects/{project_id}/episodes/{episode_id}/render/preview",
+    )
+    .optional(),
+  animatic_preview_fallback: z.literal(true),
+  animatic_allowed_on_final: z.literal(false),
+  inter_scene_warnings_non_blocking: z.literal(true),
+  luminance_jump_threshold: z.number().positive().optional(),
+  histogram_jump_threshold: z.number().positive().optional(),
+  sample_luminance_jump_codes: z.array(z.string().min(1)).min(1).optional(),
+  sample_inter_scene_warning_codes: z.array(z.string().min(1)).min(1).optional(),
+  sample_timecode_label: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+});
+
 export type FlowMode = z.infer<typeof FlowModeSchema>;
 export type FlowPromptLintCode = z.infer<typeof FlowPromptLintCodeSchema>;
 export type FlowPromptLintWarning = z.infer<typeof FlowPromptLintWarningSchema>;
 export type Lot3aV13Contract = z.infer<typeof Lot3aV13ContractSchema>;
+export type Lot4aV13Contract = z.infer<typeof Lot4aV13ContractSchema>;
 
 export type SfxCategory = z.infer<typeof SfxCategorySchema>;
 export type DefaultFabricationMode = z.infer<typeof DefaultFabricationModeSchema>;
@@ -2741,6 +2841,12 @@ export type VideoJob = z.infer<typeof VideoJobSchema>;
 export type FilmRenderItem = z.infer<typeof FilmRenderItemSchema>;
 export type FilmPreviewItem = z.infer<typeof FilmPreviewItemSchema>;
 export type BlockingLipsyncClip = z.infer<typeof BlockingLipsyncClipSchema>;
+export type FilmQcMouthAlert = z.infer<typeof FilmQcMouthAlertSchema>;
+export type FilmQcLuminanceWarning = z.infer<typeof FilmQcLuminanceWarningSchema>;
+export type FilmQcContactSheet = z.infer<typeof FilmQcContactSheetSchema>;
+export type FilmScenePreviewItem = z.infer<typeof FilmScenePreviewItemSchema>;
+export type InterSceneWarning = z.infer<typeof InterSceneWarningSchema>;
+export type AnimaticPreviewSummary = z.infer<typeof AnimaticPreviewSummarySchema>;
 export type FilmQcDiagnostic = z.infer<typeof FilmQcDiagnosticSchema>;
 export type FilmCachedScene = z.infer<typeof FilmCachedSceneSchema>;
 export type FilmScenesCache = z.infer<typeof FilmScenesCacheSchema>;

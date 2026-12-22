@@ -166,3 +166,40 @@ export function formatDiagnosticPlanLabel(
   }
   return trimmed;
 }
+
+export function formatTimecodeMmSs(
+  seconds?: number | null,
+  label?: string | null,
+): string {
+  const trimmedLabel = label?.trim() ?? "";
+  if (/^\d{2}:\d{2}$/.test(trimmedLabel)) {
+    return trimmedLabel;
+  }
+  const safeSec =
+    typeof seconds === "number" && Number.isFinite(seconds) && seconds >= 0
+      ? Math.floor(seconds)
+      : 0;
+  const mins = Math.floor(safeSec / 60);
+  const secs = safeSec % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+export function sanitizeFilmDiagnosticText(raw: string | null | undefined): string {
+  const base = raw?.trim() ?? "";
+  if (!base) {
+    return "Point visuel à vérifier à l'œil.";
+  }
+  return base
+    .replace(/\bWARN_DECOR_LUMINANCE_JUMP\b/g, "écart de luminosité")
+    .replace(/\bWARN_INTER_SCENE_[A-Z0-9_]+\b/g, "transition inter-scènes")
+    .replace(/\bFAIL_VOICE_NO_LIP_MOTION\b/g, "mouvement labial discret")
+    .replace(/\bANIMATIQUE_KEYFRAME\b/g, "animatique image clé")
+    .replace(/\bqc_lipsync_report\.json\b/gi, "rapport local")
+    .replace(/\bSC\d+_PL\w+\b/gi, "plan")
+    .replace(/\bREF_(?:PERSO|DECOR|AUTRE)_([A-Za-z0-9_]+)\b/g, (_m, name: string) =>
+      name.replace(/_/g, " "),
+    )
+    .replace(/\s*\(\s*\)/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
