@@ -4,14 +4,29 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ContractDumpSchema,
+  DefaultFabricationModeSchema,
+  DeleteClipLipsyncVersionResponseSchema,
   EpisodeImportPreviewResponseSchema,
   EpisodeImportsListResponseSchema,
+  EpisodePlanSchema,
+  EpisodeSfxItemSchema,
+  FilmQcDiagnosticSchema,
+  FlowModeSchema,
+  FlowPromptLintCodeSchema,
+  FlowPromptLintWarningSchema,
+  Lot1aV13ContractSchema,
   Lot2aV12ContractSchema,
+  Lot2aV13ContractSchema,
   Lot3aV12ContractSchema,
+  Lot3aV13ContractSchema,
   Lot4aV12ContractSchema,
+  Lot4aV13ContractSchema,
+  MontagePlanConflict422Schema,
   SceneKeyframesBatch409ErrorSchema,
   SceneKeyframesBatchContractSchema,
   SceneKeyframesBatchJobSchema,
+  SfxCategorySchema,
+  V131ImportEndframeContractSchema,
   ensureZodJitless,
 } from "./companionSchemas";
 import fixtureDump from "./__fixtures__/companion_contract_dump.json";
@@ -54,10 +69,15 @@ const EXPECTED_CONTRACT_KEYS = [
   "lot3a_v12",
   "lot4a_v12",
   "lot5a_v121",
+  "lot1a_v13",
+  "lot2a_v13",
+  "lot3a_v13",
+  "lot4a_v13",
+  "v131_import_endframe",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 37 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 42 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1 + 1 lot1a_v13 + 1 lot2a_v13 + 1 lot3a_v13 + 1 lot4a_v13 + 1 v131_import_endframe) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -177,7 +197,8 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(parsed.clip_video_trim.duration_sec).toBe(3.5);
     expect(parsed.clip_video_trim.clip?.trim_start_sec).toBe(1);
     expect(parsed.clip_video_trim.clip?.trim_end_sec).toBe(4.5);
-    expect(parsed.clip_video_trim.versions.total_versions).toBe(2);
+    expect(parsed.clip_video_trim.non_destructive).toBe(true);
+    expect(parsed.clip_video_trim.versions.total_versions).toBe(1);
 
     expect(parsed.image_retouch.retouched).toBe(true);
     expect(parsed.image_retouch.preserve_composition).toBe(true);
@@ -488,5 +509,296 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(Lot2aV12ContractSchema.safeParse({ state_variants: {} }).success).toBe(false);
     expect(Lot3aV12ContractSchema.safeParse({ routes: {} }).success).toBe(false);
     expect(Lot4aV12ContractSchema.safeParse({ constants_dec17: {} }).success).toBe(false);
+  });
+
+  it("validates lot1a_v13 contract block and rejects invalid default_fabrication_mode or malformed conflict payloads", () => {
+    ensureZodJitless();
+    const parsed = ContractDumpSchema.parse(fixtureDump);
+    const v13 = parsed.lot1a_v13;
+    expect(v13).toBeDefined();
+    expect(v13?.cd_17_fabrication.allowed_values).toEqual([
+      "ANIMATION_FLOW",
+      "KEN_BURNS_2D",
+    ]);
+    expect(v13?.cd_18_lipsync.delete_response_fields).toContain("remaining_count");
+    expect(v13?.cd_18_lipsync.delete_response_fields).toContain("needs_lipsync");
+    expect(v13?.cd_19_montage_h.http_status).toBe(422);
+    expect(v13?.cd_19_montage_h.error_code).toBe(
+      "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION",
+    );
+
+    // Validations positives des nouveaux schémas lot1a_v13
+    expect(DefaultFabricationModeSchema.safeParse("ANIMATION_FLOW").success).toBe(true);
+    expect(DefaultFabricationModeSchema.safeParse("KEN_BURNS_2D").success).toBe(true);
+    expect(
+      DeleteClipLipsyncVersionResponseSchema.safeParse({
+        deleted: true,
+        deleted_version: 0,
+        remaining_count: 0,
+        was_active: true,
+        needs_lipsync: true,
+        versions: null,
+        clip: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      MontagePlanConflict422Schema.safeParse({
+        error: "validation_error",
+        code: "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION",
+        message: "Combinaison contradictoire.",
+      }).success,
+    ).toBe(true);
+
+    // Tests négatifs Zod (rejets obligatoires)
+    expect(DefaultFabricationModeSchema.safeParse("INVALID_MODE").success).toBe(false);
+    expect(DefaultFabricationModeSchema.safeParse("LIPSYNC_LOCAL").success).toBe(false);
+    expect(
+      Lot1aV13ContractSchema.safeParse({
+        cd_17_fabrication: { allowed_values: ["UNKNOWN"] },
+      }).success,
+    ).toBe(false);
+    expect(
+      DeleteClipLipsyncVersionResponseSchema.safeParse({
+        deleted: true,
+        remaining_count: -1,
+        was_active: true,
+        needs_lipsync: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      MontagePlanConflict422Schema.safeParse({
+        error: "validation_error",
+        code: "OTHER_CODE",
+        message: "err",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates lot2a_v13 contract block and rejects invalid sfx_category, offset_sec or trim bounds", () => {
+    ensureZodJitless();
+    const parsed = ContractDumpSchema.parse(fixtureDump);
+    const lot2a = parsed.lot2a_v13;
+    expect(lot2a).toBeDefined();
+    expect(lot2a?.two_bus_audio.buses).toEqual(["amb_bus", "sfx_spot_bus"]);
+    expect(lot2a?.two_bus_audio.sfx_categories).toEqual(["ambiance", "ponctuel"]);
+    expect(lot2a?.two_bus_audio.sfx_spot_bus_sidechain).toBe(false);
+    expect(lot2a?.native_audio_guard.default_volume).toBe(0);
+    expect(lot2a?.native_audio_guard.allowed_on_spoken_plan).toBe(false);
+    expect(lot2a?.non_destructive_trim.non_destructive).toBe(true);
+    expect(lot2a?.non_destructive_trim.voice_margin_sec).toBe(0.18);
+    expect(lot2a?.non_destructive_trim.invalidates_lipsync).toBe(false);
+    expect(lot2a?.tts_prosody.silent_translation).toBe(true);
+    expect(lot2a?.tts_prosody.new_ui_level1_controls).toBe(0);
+    expect(lot2a?.effective_fabrication_mode_wiring.backward_compatible).toBe(true);
+
+    const baseSfx = parsed.sfx_items.created.sfx_item;
+    expect(
+      EpisodeSfxItemSchema.safeParse({
+        ...baseSfx,
+        sfx_category: "ponctuel",
+        offset_sec: 0.75,
+      }).success,
+    ).toBe(true);
+
+    // Negative Zod rejections
+    expect(SfxCategorySchema.safeParse("inconnu").success).toBe(false);
+    expect(
+      EpisodeSfxItemSchema.safeParse({
+        ...baseSfx,
+        sfx_category: "invalide",
+      }).success,
+    ).toBe(false);
+    expect(
+      EpisodeSfxItemSchema.safeParse({
+        ...baseSfx,
+        offset_sec: -0.5,
+      }).success,
+    ).toBe(false);
+
+    const basePlan = parsed.episode_detail.plans[0]!;
+    expect(
+      EpisodePlanSchema.safeParse({
+        ...basePlan,
+        trim_start_sec: -1,
+      }).success,
+    ).toBe(false);
+    expect(
+      EpisodePlanSchema.safeParse({
+        ...basePlan,
+        trim_end_sec: -0.2,
+      }).success,
+    ).toBe(false);
+    expect(
+      Lot2aV13ContractSchema.safeParse({
+        schema_version: "v1.3-lot2a",
+        tts_prosody: { silent_translation: true, new_ui_level1_controls: 1, samples: {} },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates lot3a_v13 contract block (40th key) and rejects invalid lint codes, flow_modes or turnaround views", () => {
+    ensureZodJitless();
+    const parsed = ContractDumpSchema.parse(fixtureDump);
+    const lot3a = parsed.lot3a_v13;
+    expect(lot3a).toBeDefined();
+    expect(lot3a?.lint_non_blocking).toBe(true);
+    expect(lot3a?.lint_codes).toEqual([
+      "UNCHECKED_ENTITY",
+      "PREFER_LAST_FRAME_LINK",
+      "SINGLE_KEYFRAME_RECOMMENDED",
+      "HOLLOW_ADJECTIVES",
+      "CAMERA_ACTION_CONFLICT",
+      "ACTION_DENSITY_HIGH",
+    ]);
+    expect(lot3a?.continuity_scope).toEqual([
+      "projet",
+      "episode",
+      "scene",
+      "triplet_n_minus_1_n_n_plus_1",
+    ]);
+    expect(lot3a?.flow_modes).toEqual(["frames_to_video", "ingredients_to_video"]);
+    expect(lot3a?.end_frame_supported).toBe(true);
+    expect(lot3a?.end_frame_field).toBe("use_next_clip_end_frame");
+    expect(lot3a?.eight_view_sheet_requires_real_test).toBe(true);
+    expect(lot3a?.default_turnaround_views).toBe(4);
+    expect(lot3a?.default_sound_dialogue_block).toBe(false);
+
+    expect(parsed.flow_card.flow_mode).toBe("frames_to_video");
+    expect(parsed.flow_card.use_next_clip_end_frame).toBe(false);
+    expect(parsed.flow_card.lint_warnings.length).toBeGreaterThanOrEqual(1);
+    expect(parsed.flow_card.lint_warnings[0]?.code).toBe("HOLLOW_ADJECTIVES");
+
+    // Negative Zod rejections
+    expect(FlowPromptLintCodeSchema.safeParse("CODE_LINTER_INCONNU").success).toBe(false);
+    expect(
+      FlowPromptLintWarningSchema.safeParse({
+        code: "CODE_INVALIDE",
+        severity: "warning",
+        message_fr: "Test",
+      }).success,
+    ).toBe(false);
+    expect(FlowModeSchema.safeParse("text_to_video").success).toBe(false);
+    expect(
+      Lot3aV13ContractSchema.safeParse({
+        ...lot3a,
+        flow_modes: ["frames_to_video", "invalid_mode"],
+      }).success,
+    ).toBe(false);
+    expect(
+      Lot3aV13ContractSchema.safeParse({
+        ...lot3a,
+        default_turnaround_views: 8,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates lot4a_v13 contract block (41st key) and rejects visual_ai_review_enabled=true or animatic_allowed_on_final=true", () => {
+    ensureZodJitless();
+    const parsed = ContractDumpSchema.parse(fixtureDump);
+    const lot4a = parsed.lot4a_v13;
+    expect(lot4a).toBeDefined();
+    expect(lot4a?.schema_version).toBe("v1.3-lot4a");
+    expect(lot4a?.qc_local_only).toBe(true);
+    expect(lot4a?.visual_ai_review_enabled).toBe(false);
+    expect(lot4a?.qc_triplet_frames).toEqual(["start", "middle", "end"]);
+    expect(lot4a?.scene_preview_supported).toBe(true);
+    expect(lot4a?.scene_preview_route).toBe(
+      "POST /api/projects/{project_id}/episodes/{episode_id}/scenes/{scene_id}/render/preview",
+    );
+    expect(lot4a?.animatic_preview_fallback).toBe(true);
+    expect(lot4a?.animatic_allowed_on_final).toBe(false);
+    expect(lot4a?.inter_scene_warnings_non_blocking).toBe(true);
+
+    expect(parsed.film_state.qc_diagnostic.qc_local_only).toBe(true);
+    expect(parsed.film_state.qc_diagnostic.visual_ai_review_enabled).toBe(false);
+    expect(parsed.film_state.inter_scene_warnings_non_blocking).toBe(true);
+    expect(Array.isArray(parsed.film_state.scene_previews)).toBe(true);
+    expect(parsed.film_state.animatic_preview_summary).toBeDefined();
+
+    // Negative Zod rejections
+    expect(
+      Lot4aV13ContractSchema.safeParse({
+        ...lot4a,
+        visual_ai_review_enabled: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      Lot4aV13ContractSchema.safeParse({
+        ...lot4a,
+        animatic_allowed_on_final: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      Lot4aV13ContractSchema.safeParse({
+        ...lot4a,
+        qc_local_only: false,
+      }).success,
+    ).toBe(false);
+    expect(
+      FilmQcDiagnosticSchema.safeParse({
+        ...parsed.film_state.qc_diagnostic,
+        visual_ai_review_enabled: true,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates v131_import_endframe contract block (42nd key) and rejects invalid max_upload_bytes or format", () => {
+    ensureZodJitless();
+    const parsed = ContractDumpSchema.parse(fixtureDump);
+    const v131 = parsed.v131_import_endframe;
+    expect(Object.keys(fixtureDump)).toHaveLength(42);
+    expect(v131).toBeDefined();
+    expect(v131?.schema_version).toBe("v1.3.1");
+    expect(v131?.accepted_image_formats).toEqual(["png", "jpg", "jpeg", "webp"]);
+    expect(v131?.max_upload_bytes).toBe(15728640);
+    expect(v131?.upload_content_types).toEqual(["multipart/form-data", "application/json"]);
+    expect(v131?.end_frame_priority).toEqual(["clip_end_keyframe", "next_clip_keyframe"]);
+    expect(Object.keys(v131?.routes ?? {})).toEqual([
+      "upload_reference",
+      "upload_keyframe",
+      "upload_end_keyframe",
+      "generate_end_keyframe",
+      "select_end_keyframe",
+      "validate_end_keyframe",
+      "delete_end_keyframe_version",
+    ]);
+    expect(
+      EpisodePlanSchema.safeParse({
+        ...parsed.episode_detail.plans[0],
+        end_keyframe_versions: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      V131ImportEndframeContractSchema.safeParse({
+        ...v131,
+        routes: [],
+      }).success,
+    ).toBe(false);
+
+    // Negative Zod rejections
+    expect(
+      V131ImportEndframeContractSchema.safeParse({
+        ...v131,
+        max_upload_bytes: 0,
+      }).success,
+    ).toBe(false);
+    expect(
+      V131ImportEndframeContractSchema.safeParse({
+        ...v131,
+        max_upload_bytes: -1,
+      }).success,
+    ).toBe(false);
+    expect(
+      V131ImportEndframeContractSchema.safeParse({
+        ...v131,
+        accepted_image_formats: ["png", "gif"],
+      }).success,
+    ).toBe(false);
+    expect(
+      V131ImportEndframeContractSchema.safeParse({
+        ...v131,
+        end_frame_priority: ["next_clip_keyframe", "clip_end_keyframe"],
+      }).success,
+    ).toBe(false);
   });
 });

@@ -3,8 +3,6 @@ name: Build and Deploy Studio Video
 on:
   push:
     branches:
-      - dev
-      - validation
       - master
   pull_request:
     branches:
@@ -40,7 +38,7 @@ jobs:
         run: npm run typecheck
 
       - name: Run unit and contract tests
-        run: npm run test
+        run: npm test -- --run --maxWorkers=2
 
       - name: Build SPA bundle
         env:

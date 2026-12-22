@@ -163,3 +163,43 @@ export function sanitizeMontagePlanText(raw: string): string {
   }
   return out;
 }
+
+const FACE_CAMERA_WARNING_RE = /face\s*cam[ée]ra|face_camera/i;
+const CLIP_CODE_RE = /\b(C\d+[A-Z]?|Plan\s+\d+)\b/i;
+
+export function compactMontagePlanWarnings(warnings: readonly string[]): string[] {
+  const faceWarnings: string[] = [];
+  const otherWarnings: string[] = [];
+
+  for (const warning of warnings) {
+    if (FACE_CAMERA_WARNING_RE.test(warning)) {
+      faceWarnings.push(warning);
+    } else {
+      otherWarnings.push(warning);
+    }
+  }
+
+  if (faceWarnings.length === 0) {
+    return otherWarnings;
+  }
+
+  const clipCodes: string[] = [];
+  const seen = new Set<string>();
+  for (const warning of faceWarnings) {
+    const clean = sanitizeMontagePlanText(warning).trim();
+    const match = clean.match(CLIP_CODE_RE);
+    const candidate = match?.[1] ?? clean.split(/[:(]/)[0]?.trim() ?? "";
+    if (candidate && !seen.has(candidate)) {
+      seen.add(candidate);
+      clipCodes.push(candidate);
+    }
+  }
+
+  const count = faceWarnings.length;
+  const summaryLine =
+    clipCodes.length > 0
+      ? `${count} ${count > 1 ? "clips" : "clip"} face caméra (${clipCodes.join(", ")}) : la synchro labiale reste préservée, le chevauchement s'applique aux ambiances et bruitages.`
+      : `${count} ${count > 1 ? "alertes" : "alerte"} face caméra : la synchro labiale reste préservée, le chevauchement s'applique aux ambiances et bruitages.`;
+
+  return [summaryLine, ...otherWarnings];
+}

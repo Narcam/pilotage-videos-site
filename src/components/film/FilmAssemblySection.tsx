@@ -5,8 +5,9 @@ import {
   Clapperboard,
   Play,
   Sparkles,
+  X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type {
   EpisodeDetailResponse,
@@ -16,9 +17,17 @@ import type {
 } from "../../contracts/companionSchemas";
 import { sanitizeJobErrorForDisplay, type FailedJobAlert } from "../../hooks/useStudioStore";
 import { isRenderFinalBlockedError } from "../../lib/companionClient";
-import { sanitizeMontagePlanText } from "../../lib/montagePlanLabels";
+import {
+  compactMontagePlanWarnings,
+  sanitizeMontagePlanText,
+} from "../../lib/montagePlanLabels";
 import { JobProgressCard } from "../JobProgressCard";
-import { formatBlockingReasonFr } from "./filmFormatters";
+import {
+  formatBlockingReasonFr,
+  getLatestRenderSuccessMs,
+  isRenderJobAction,
+  resolveActiveFailedRenderJob,
+} from "./filmFormatters";
 
 interface FilmAssemblySectionProps {
   filmState: FilmStateResponse | null;
@@ -32,6 +41,7 @@ interface FilmAssemblySectionProps {
   lastRenderBlockedError: RenderFinal409Error | null;
   lastFailedJobAlert?: FailedJobAlert | null;
   onStartPreview: () => Promise<Job | null>;
+  onStartScenePreview?: (sceneId: string) => Promise<Job | null>;
   onStartFinal: () => Promise<Job | null>;
   onCancelJob: (jobId: string) => Promise<void>;
   onResolveFixtureBlocking: () => void;
@@ -50,19 +60,41 @@ export function FilmAssemblySection({
   lastRenderBlockedError,
   lastFailedJobAlert = null,
   onStartPreview,
+  onStartScenePreview,
   onStartFinal,
   onCancelJob,
   onResolveFixtureBlocking,
   onClearBlockedError,
 }: FilmAssemblySectionProps) {
   const navigate = useNavigate();
-  const [busyAction, setBusyAction] = useState<"preview" | "final" | null>(null);
+  const [busyAction, setBusyAction] = useState<"preview" | "scene_preview" | "final" | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [dismissedFailedJobIds, setDismissedFailedJobIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const prevSuccessMsRef = useRef<number | null>(null);
+  const chapters = filmState?.chapters ?? [];
+  const [selectedSceneId, setSelectedSceneId] = useState<string>(chapters[0]?.scene_id ?? "");
+
+  useEffect(() => {
+    if (chapters.length === 0) {
+      setSelectedSceneId("");
+      return;
+    }
+    setSelectedSceneId((prev) =>
+      chapters.some((ch) => ch.scene_id === prev) ? prev : (chapters[0]?.scene_id ?? ""),
+    );
+  }, [chapters]);
+
+  const animaticSummary = filmState?.animatic_preview_summary;
+  const animaticCount = animaticSummary?.animatic_clips_count ?? 0;
+  const animaticCodes = animaticSummary?.animatic_clip_codes ?? [];
+  const missingBothCount = animaticSummary?.missing_both_clip_codes?.length ?? 0;
 
   const activePreviewJob = jobs.find(
     (j) =>
-      j.action === "render_preview" &&
+      (j.action === "render_preview" || j.action === "render_scene_preview") &&
       (j.status === "QUEUED" || j.status === "RUNNING"),
   );
   const activeFinalJob = jobs.find(
@@ -71,16 +103,26 @@ export function FilmAssemblySection({
       (j.status === "QUEUED" || j.status === "RUNNING"),
   );
   const isJobRunning = Boolean(activePreviewJob || activeFinalJob);
-  const latestFailedRenderJob = jobs.find(
-    (j) =>
-      (j.action === "render_preview" || j.action === "render_final") &&
-      j.status === "FAILED",
+  const latestSuccessMs = getLatestRenderSuccessMs(jobs, filmState);
+  const latestFailedRenderJob = resolveActiveFailedRenderJob(
+    jobs,
+    filmState,
+    dismissedFailedJobIds,
   );
   const hasFailedRenderAlert = Boolean(
-    lastFailedJobAlert &&
-      (lastFailedJobAlert.action === "render_preview" ||
-        lastFailedJobAlert.action === "render_final"),
+    lastFailedJobAlert && isRenderJobAction(lastFailedJobAlert.action),
   );
+
+  useEffect(() => {
+    if (
+      latestSuccessMs !== null &&
+      prevSuccessMsRef.current !== null &&
+      latestSuccessMs > prevSuccessMsRef.current
+    ) {
+      setErrorMessage(null);
+    }
+    prevSuccessMsRef.current = latestSuccessMs;
+  }, [latestSuccessMs]);
 
   useEffect(() => {
     if (latestFailedRenderJob || hasFailedRenderAlert || lastRenderBlockedError) {
@@ -108,6 +150,27 @@ export function FilmAssemblySection({
         err instanceof Error
           ? err.message
           : "Impossible de lancer l'aperçu rapide.",
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleLaunchScenePreview = async () => {
+    if (!onStartScenePreview || !selectedSceneId) {
+      return;
+    }
+    setBusyAction("scene_preview");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      await onStartScenePreview(selectedSceneId);
+      setStatusMessage(`Aperçu de la scène ${selectedSceneId} lancé.`);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Impossible de lancer l'aperçu de cette scène.",
       );
     } finally {
       setBusyAction(null);
@@ -185,7 +248,7 @@ export function FilmAssemblySection({
           {intentionMontageFr?.trim() && (
             <p className="text-[#A3A3AD]">{sanitizeMontagePlanText(intentionMontageFr)}</p>
           )}
-          {montagePlanWarnings.map((w) => (
+          {compactMontagePlanWarnings(montagePlanWarnings).map((w) => (
             <p key={w} className="text-[11px] text-[#F59E0B]">
               {sanitizeMontagePlanText(w)}
             </p>
@@ -228,7 +291,9 @@ export function FilmAssemblySection({
             localMediaMissing ||
             busyAction !== null ||
             isJobRunning ||
-            assemblyBlockers.length > 0
+            assemblyBlockers.length > 0 ||
+            animaticCount > 0 ||
+            missingBothCount > 0
           }
           onClick={() => void handleLaunchFinal()}
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg bg-[#F59E0B] px-4 py-2 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-45 md:min-h-[38px] md:min-w-0"
@@ -237,6 +302,61 @@ export function FilmAssemblySection({
           <span>Assembler le film final</span>
         </button>
       </div>
+
+      {animaticCount > 0 && (
+        <p
+          role="note"
+          aria-label="Repli animatique pour l'aperçu rapide"
+          className="rounded-lg border border-[#38BDF8]/50 bg-[#121212] px-3 py-2 text-xs text-[#F2F2F2]"
+        >
+          {animaticCount} plan(s) sans vidéo seront assemblés en animatique à partir de leur
+          image clé, avec les vraies voix, la musique et les bruitages.
+          {animaticCodes.length > 0 ? ` (${animaticCodes.join(", ")})` : ""}
+        </p>
+      )}
+
+      {onStartScenePreview && chapters.length > 0 && (
+        <div
+          aria-label="Aperçu d'une scène"
+          className="flex flex-wrap items-end gap-2 rounded-lg border border-[#2C2C34] bg-[#121212] p-3 text-xs"
+        >
+          <div className="flex min-w-[180px] flex-1 flex-col gap-1">
+            <label
+              htmlFor="film-scene-preview-select"
+              className="text-[11px] font-semibold text-[#A3A3AD]"
+            >
+              Aperçu d&apos;une scène
+            </label>
+            <select
+              id="film-scene-preview-select"
+              aria-label="Scène à prévisualiser"
+              value={selectedSceneId}
+              onChange={(e) => setSelectedSceneId(e.target.value)}
+              className="min-h-[44px] w-full rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs font-medium text-[#F2F2F2] md:h-9 md:min-h-0"
+            >
+              {chapters.map((ch) => (
+                <option key={ch.scene_id} value={ch.scene_id}>
+                  {ch.scene_id} · {ch.titre}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            disabled={
+              localMediaMissing ||
+              busyAction !== null ||
+              isJobRunning ||
+              !selectedSceneId
+            }
+            onClick={() => void handleLaunchScenePreview()}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 py-2 text-xs font-semibold text-[#F2F2F2] hover:border-[#38BDF8] hover:bg-[#24242A] disabled:opacity-45 md:h-9 md:min-h-0 md:min-w-0"
+          >
+            <Play className="h-3 w-3 text-[#38BDF8]" aria-hidden="true" />
+            <span>Aperçu de la scène</span>
+          </button>
+        </div>
+      )}
 
       {activePreviewJob && (
         <JobProgressCard
@@ -273,22 +393,48 @@ export function FilmAssemblySection({
       {latestFailedRenderJob && !hasFailedRenderAlert && (
         <div
           role="alert"
-          className="rounded-lg border border-[#FB7185] bg-[#261318] px-3 py-2.5 text-xs font-semibold text-[#FB7185]"
+          className="flex items-center justify-between gap-2 rounded-lg border border-[#FB7185] bg-[#261318] px-3 py-2.5 text-xs font-semibold text-[#FB7185]"
         >
-          {sanitizeJobErrorForDisplay(
-            latestFailedRenderJob.error,
-            latestFailedRenderJob.action,
-          )}
+          <span>
+            {sanitizeJobErrorForDisplay(
+              latestFailedRenderJob.error,
+              latestFailedRenderJob.action,
+            )}
+          </span>
+          <button
+            type="button"
+            aria-label="Fermer l'alerte d'erreur"
+            onClick={() =>
+              setDismissedFailedJobIds((prev) => {
+                const next = new Set(prev);
+                next.add(latestFailedRenderJob.job_id);
+                return next;
+              })
+            }
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded border border-[#FB7185]/60 px-2.5 font-bold text-[#FB7185] hover:bg-[#3A1B22] md:h-7 md:min-h-0 md:min-w-0"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Fermer</span>
+          </button>
         </div>
       )}
 
       {errorMessage && (
-        <p
+        <div
           role="alert"
-          className="rounded-lg border border-[#FB7185] bg-[#121212] px-3 py-2 text-xs text-[#FB7185]"
+          className="flex items-center justify-between gap-2 rounded-lg border border-[#FB7185] bg-[#121212] px-3 py-2 text-xs text-[#FB7185]"
         >
-          {errorMessage}
-        </p>
+          <span>{errorMessage}</span>
+          <button
+            type="button"
+            aria-label="Fermer l'erreur"
+            onClick={() => setErrorMessage(null)}
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded border border-[#FB7185]/60 px-2.5 font-bold text-[#FB7185] hover:bg-[#3A1B22] md:h-7 md:min-h-0 md:min-w-0"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Fermer</span>
+          </button>
+        </div>
       )}
 
       {(lastRenderBlockedError || blockingClips.length > 0) && (

@@ -13,6 +13,7 @@ import {
   CreateEpisodeResponseSchema,
   CreateSceneResponseSchema,
   DeleteClipKeyframeVersionResponseSchema,
+  DeleteClipLipsyncVersionResponseSchema,
   DeleteClipRushVersionResponseSchema,
   DeleteDraftUniverseResponseSchema,
   DeleteEpisodeInspirationResponseSchema,
@@ -59,6 +60,8 @@ import {
   RegenerateVoiceResponseSchema,
   RenderFinal409ErrorSchema,
   ReopenEpisodeResponseSchema,
+  ResetFabricationOverridesResponseSchema,
+  ResetMontagePlanResponseSchema,
   RestoreClipResponseSchema,
   SaveEpisodeStoryResponseSchema,
   SceneKeyframesBatchJobSchema,
@@ -71,9 +74,17 @@ import {
   UndoMontagePlanResponseSchema,
   UnifiedKeyframeGenerateResponseSchema,
   UpdateClipResponseSchema,
+  UpdateEpisodeDefaultFabricationModeResponseSchema,
   UpdateEpisodeVoiceCastingResponseSchema,
   UpdateMontagePlanResponseSchema,
+  UpdateProjectDefaultFabricationModeResponseSchema,
   UpdateSceneResponseSchema,
+  DeleteClipEndKeyframeVersionResponseSchema,
+  EndKeyframeMutationResponseSchema,
+  SelectEndKeyframeVersionResponseSchema,
+  UploadClipKeyframeResponseSchema,
+  UploadEpisodeReferenceResponseSchema,
+  ValidateClipEndKeyframeResponseSchema,
   ValidateClipKeyframeResponseSchema,
   ValidateDraftUniverseResponseSchema,
   ValidateEpisodeReferenceResponseSchema,
@@ -92,7 +103,9 @@ import {
   type CreateEpisodeReferenceVariantResponse,
   type CreateEpisodeResponse,
   type CreateSceneResponse,
+  type DefaultFabricationMode,
   type DeleteClipKeyframeVersionResponse,
+  type DeleteClipLipsyncVersionResponse,
   type DeleteClipRushVersionResponse,
   type DeleteDraftUniverseResponse,
   type DeleteEpisodeInspirationResponse,
@@ -141,6 +154,8 @@ import {
   type RegenerateVoiceResponse,
   type RenderFinal409Error,
   type ReopenEpisodeResponse,
+  type ResetFabricationOverridesResponse,
+  type ResetMontagePlanResponse,
   type RestoreClipResponse,
   type SaveEpisodeStoryResponse,
   type SceneKeyframesBatchJob,
@@ -148,21 +163,31 @@ import {
   type SelectClipRushVersionResponse,
   type SelectKeyframeVersionResponse,
   type SelectVoiceVersionResponse,
+  type SfxCategory,
   type SfxLibraryResponse,
   type SfxScope,
   type SnapshotExportResponse,
   type UndoMontagePlanResponse,
   type UnifiedKeyframeGenerateResponse,
   type UpdateClipResponse,
+  type UpdateEpisodeDefaultFabricationModeResponse,
   type UpdateEpisodeVoiceCastingResponse,
   type UpdateMontagePlanResponse,
+  type UpdateProjectDefaultFabricationModeResponse,
   type UpdateSceneResponse,
+  type DeleteClipEndKeyframeVersionResponse,
+  type EndKeyframeMutationResponse,
+  type SelectEndKeyframeVersionResponse,
+  type UploadClipKeyframeResponse,
+  type UploadEpisodeReferenceResponse,
+  type ValidateClipEndKeyframeResponse,
   type ValidateClipKeyframeResponse,
   type ValidateDraftUniverseResponse,
   type ValidateEpisodeReferenceResponse,
   type VoiceTestResponse,
   type WaveformResponse,
 } from "../contracts/companionSchemas";
+import { validateImageUploadPayload } from "./imageUploadUtils";
 import { bindFetch, type LoopbackRequestInit } from "./safeFetch";
 
 export const COMPANION_BASE_URL = "http://127.0.0.1:5185";
@@ -1240,15 +1265,77 @@ export interface UpdateClipPayload {
   decor_id?: string | null;
   flow_extra_reference_ids?: string[];
   flow_extra_inspiration_ids?: string[];
+  use_next_clip_end_frame?: boolean;
   dialogue?: string;
   emotion_vocale?: string | null;
   voix_off?: string | null;
   niveau_fabrication?: "ANIMATION_FLOW" | "LIPSYNC_LOCAL" | "KEN_BURNS_2D";
+  fabrication_override?: DefaultFabricationMode | null;
   cadrage_lip_sync?: string | null;
   duree_cible_sec?: number | "auto" | null;
   palier_flow_sec?: number | null;
   face_side?: "left" | "center" | "right" | "auto" | null;
   audio_natif_volume?: number;
+  trim_start_sec?: number | null;
+  trim_end_sec?: number | null;
+}
+
+export function normalizeClipUpdateHttpError(err: unknown): Error {
+  if (!(err instanceof CompanionHttpError) || err.status !== 400) {
+    return err instanceof Error ? err : new Error("Impossible de mettre à jour ce clip.");
+  }
+  const cleanMsg = err.message.trim();
+  if (/audio_natif|son natif|plan parl|spoken|native_audio/i.test(cleanMsg)) {
+    return new CompanionHttpError(
+      400,
+      "Le son d'origine de la vidéo est désactivé sur les plans parlés pour préserver la netteté de la voix.",
+      err.code,
+      err.details,
+    );
+  }
+  if (/trim|voix|0[.,]18|marge|tronqu/i.test(cleanMsg)) {
+    return new CompanionHttpError(
+      400,
+      "La coupe demandée tronquerait la voix : la fin doit rester au moins 0,18 s après la fin de la voix.",
+      err.code,
+      err.details,
+    );
+  }
+  const sanitized = cleanMsg
+    .replace(/\b(audio_natif_volume|trim_start_sec|trim_end_sec|use_next_clip_end_frame)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return new CompanionHttpError(
+    400,
+    sanitized || "Les réglages demandés pour ce clip sont invalides.",
+    err.code,
+    err.details,
+  );
+}
+
+export function normalizeClipTrimHttpError(err: unknown): Error {
+  if (!(err instanceof CompanionHttpError) || err.status !== 400) {
+    return err instanceof Error ? err : new Error("Impossible d'enregistrer la coupe vidéo.");
+  }
+  const cleanMsg = err.message.trim();
+  if (/trim|voix|0[.,]18|marge|tronqu/i.test(cleanMsg)) {
+    return new CompanionHttpError(
+      400,
+      "La coupe demandée tronquerait la voix : la fin doit rester au moins 0,18 s après la fin de la voix.",
+      err.code,
+      err.details,
+    );
+  }
+  const sanitized = cleanMsg
+    .replace(/\b(trim_start_sec|trim_end_sec)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return new CompanionHttpError(
+    400,
+    sanitized || "Les bornes de coupe vidéo sont invalides.",
+    err.code,
+    err.details,
+  );
 }
 
 export function updateClip(
@@ -1266,7 +1353,9 @@ export function updateClip(
       body: payload as unknown as Record<string, unknown>,
       customFetch,
     },
-  );
+  ).catch((err: unknown) => {
+    throw normalizeClipUpdateHttpError(err);
+  });
 }
 
 export function discardClip(
@@ -1540,6 +1629,8 @@ export interface CreateEpisodeSfxPayload {
   filename?: string;
   label?: string;
   scope: SfxScope;
+  sfx_category?: SfxCategory;
+  offset_sec?: number;
   clip_id?: string | null;
   target_clip_id?: string | null;
   scene_ids?: string[];
@@ -1568,6 +1659,8 @@ export function createEpisodeSfx(
 
 export interface UpdateEpisodeSfxPayload {
   scope?: SfxScope;
+  sfx_category?: SfxCategory;
+  offset_sec?: number;
   scene_id?: string | null;
   scene_start?: string | null;
   scene_end?: string | null;
@@ -1797,6 +1890,84 @@ export function deleteClipRushVersion(
   );
 }
 
+/**
+ * Supprime une prise lipsync par index 0-based (CD-18 / REX-PV-59).
+ */
+export function deleteClipLipsyncVersion(
+  projectId: string,
+  episodeId: string,
+  planId: string,
+  versionIndex: number,
+  customFetch?: typeof fetch,
+): Promise<DeleteClipLipsyncVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/plans/${encodeURIComponent(planId)}/lipsync-versions/${encodeURIComponent(String(versionIndex))}`,
+    DeleteClipLipsyncVersionResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
+}
+
+/**
+ * Définit le mode de fabrication par défaut d'un projet (CD-17 / REX-PV-58).
+ */
+export function updateProjectDefaultFabricationMode(
+  projectId: string,
+  defaultFabricationMode: DefaultFabricationMode | null,
+  customFetch?: typeof fetch,
+): Promise<UpdateProjectDefaultFabricationModeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/default-fabrication-mode`,
+    UpdateProjectDefaultFabricationModeResponseSchema,
+    {
+      method: "PATCH",
+      body: { default_fabrication_mode: defaultFabricationMode },
+      customFetch,
+    },
+  );
+}
+
+/**
+ * Définit le mode de fabrication par défaut d'un épisode (CD-17 / REX-PV-58).
+ */
+export function updateEpisodeDefaultFabricationMode(
+  projectId: string,
+  episodeId: string,
+  defaultFabricationMode: DefaultFabricationMode | null,
+  customFetch?: typeof fetch,
+): Promise<UpdateEpisodeDefaultFabricationModeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/default-fabrication-mode`,
+    UpdateEpisodeDefaultFabricationModeResponseSchema,
+    {
+      method: "PATCH",
+      body: { default_fabrication_mode: defaultFabricationMode },
+      customFetch,
+    },
+  );
+}
+
+/**
+ * Réinitialise tous les débrayages de mode de fabrication d'un épisode (CD-17 / REX-PV-58).
+ */
+export function resetEpisodeFabricationOverrides(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<ResetFabricationOverridesResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/fabrication-overrides/reset`,
+    ResetFabricationOverridesResponseSchema,
+    {
+      method: "POST",
+      body: {},
+      customFetch,
+    },
+  );
+}
+
 export type KenBurnsMotion = "zoom_in" | "zoom_out" | "pan_left" | "pan_right";
 
 export interface RenderClipKenBurnsPayload {
@@ -1901,6 +2072,7 @@ export interface RenderOptionsPayload {
   no_scene_cache?: boolean;
   cpu_only?: boolean;
   mock_render?: boolean;
+  scene_id?: string;
 }
 
 export function fetchEpisodeFilmState(
@@ -1923,6 +2095,24 @@ export function startRenderPreview(
 ): Promise<Job> {
   return requestCompanionJson(
     `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/render/preview`,
+    JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function startScenePreviewRender(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: Omit<RenderOptionsPayload, "scene_id"> = {},
+  customFetch?: typeof fetch,
+): Promise<Job> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/render/preview`,
     JobSchema,
     {
       method: "POST",
@@ -2110,7 +2300,9 @@ export function trimClipVideo(
       body: payload as unknown as Record<string, unknown>,
       customFetch,
     },
-  );
+  ).catch((err: unknown) => {
+    throw normalizeClipTrimHttpError(err);
+  });
 }
 
 export interface RetouchClipKeyframePayload {
@@ -2275,15 +2467,52 @@ export function generateMissingVoices(
 
 // --- Lot 4a/4b (v1.2): Plan de Montage déclaratif H & Consigne au monteur IA ---
 
+export function formatMontagePlanConflict422Fr(rawMessage?: string | null): string {
+  const base =
+    "Combinaison impossible : un son qui déborde sur le plan suivant est incompatible avec un silence appuyé (respiration longue) en fin de plan.";
+  if (!rawMessage) {
+    return base;
+  }
+  const stripped = rawMessage
+    .replace(/\[ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION\]/gi, "")
+    .replace(/\[BLOQU[EÉ]\]\s*/gi, "")
+    .replace(/\bchevauchement_sonore\s*=\s*son_qui_deborde\b/gi, "son qui déborde")
+    .replace(/\brespiration\s*=\s*(silence_appuye|longue)\b/gi, "silence appuyé")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!stripped || /ERR_H_CONFLICT/i.test(stripped)) {
+    return base;
+  }
+  return base;
+}
+
 function normalizeMontagePlanHttpError(
   err: unknown,
-  action: "patch" | "propose" | "apply" | "undo",
+  action: "patch" | "propose" | "apply" | "undo" | "reset",
 ): Error {
   if (!(err instanceof CompanionHttpError)) {
     return err instanceof Error ? err : new Error("Impossible de mettre à jour le plan de montage.");
   }
   const cleanMsg = err.message.trim();
   const isRawFallback = /^Requête locale refusée \(\d+\)/.test(cleanMsg);
+  const detailsObj =
+    err.details && typeof err.details === "object"
+      ? (err.details as Record<string, unknown>)
+      : null;
+  const bodyCode = typeof detailsObj?.code === "string" ? detailsObj.code : undefined;
+  const isConflict422 =
+    err.status === 422 ||
+    err.code === "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION" ||
+    bodyCode === "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION" ||
+    /ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION/i.test(cleanMsg);
+  if (isConflict422) {
+    return new CompanionHttpError(
+      422,
+      formatMontagePlanConflict422Fr(cleanMsg),
+      "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION",
+      err.details,
+    );
+  }
   if (err.status === 503) {
     return new CompanionHttpError(
       503,
@@ -2400,4 +2629,188 @@ export async function undoMontagePlan(
   } catch (err) {
     throw normalizeMontagePlanHttpError(err, "undo");
   }
+}
+
+/**
+ * Réinitialise les réglages du plan de montage déclaratif H aux valeurs neutres (CD-19 / REX-PV-60).
+ */
+export async function resetMontagePlan(
+  projectId: string,
+  episodeId: string,
+  customFetch?: typeof fetch,
+): Promise<ResetMontagePlanResponse> {
+  try {
+    return await requestCompanionJson(
+      `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/montage-plan/reset`,
+      ResetMontagePlanResponseSchema,
+      {
+        method: "POST",
+        body: {},
+        customFetch,
+      },
+    );
+  } catch (err) {
+    throw normalizeMontagePlanHttpError(err, "reset");
+  }
+}
+
+// --- Lot v1.3.1-b : Import d'images (Histoire/Montage) & Image clé de fin par clip ---
+
+export interface UploadImagePayload {
+  filename: string;
+  content_base64: string;
+  data_url?: string;
+}
+
+export interface GenerateClipEndKeyframePayload {
+  prompt_fr?: string;
+  reference_ids?: string[];
+  variant_ids?: string[];
+  inspiration_ids?: string[];
+  compile_fr_en?: boolean;
+  mock_ai?: boolean;
+}
+
+function assertValidImageUploadPayload(payload: { filename: string; content_base64: string }): void {
+  const errMsg = validateImageUploadPayload(payload);
+  if (errMsg) {
+    throw new Error(errMsg);
+  }
+}
+
+export function uploadEpisodeReferenceImage(
+  projectId: string,
+  episodeId: string,
+  refId: string,
+  payload: { filename: string; content_base64: string },
+  customFetch?: typeof fetch,
+): Promise<UploadEpisodeReferenceResponse> {
+  assertValidImageUploadPayload(payload);
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/references/${encodeURIComponent(refId)}/upload`,
+    UploadEpisodeReferenceResponseSchema,
+    {
+      method: "POST",
+      body: {
+        filename: payload.filename,
+        content_base64: payload.content_base64,
+      },
+      customFetch,
+    },
+  );
+}
+
+export function uploadClipKeyframeImage(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { filename: string; content_base64: string },
+  customFetch?: typeof fetch,
+): Promise<UploadClipKeyframeResponse> {
+  assertValidImageUploadPayload(payload);
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/keyframe/upload`,
+    UploadClipKeyframeResponseSchema,
+    {
+      method: "POST",
+      body: {
+        filename: payload.filename,
+        content_base64: payload.content_base64,
+      },
+      customFetch,
+    },
+  );
+}
+
+export function uploadClipEndKeyframeImage(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { filename: string; content_base64: string },
+  customFetch?: typeof fetch,
+): Promise<EndKeyframeMutationResponse> {
+  assertValidImageUploadPayload(payload);
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/end-keyframe/upload`,
+    EndKeyframeMutationResponseSchema,
+    {
+      method: "POST",
+      body: {
+        filename: payload.filename,
+        content_base64: payload.content_base64,
+      },
+      customFetch,
+    },
+  );
+}
+
+export function generateClipEndKeyframe(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: GenerateClipEndKeyframePayload = {},
+  customFetch?: typeof fetch,
+): Promise<EndKeyframeMutationResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/end-keyframe/generate`,
+    EndKeyframeMutationResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function selectClipEndKeyframeVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { version_index: number },
+  customFetch?: typeof fetch,
+): Promise<SelectEndKeyframeVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/end-keyframe/select`,
+    SelectEndKeyframeVersionResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function validateClipEndKeyframe(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: { version_id?: string | number; version_index?: number; validated: boolean },
+  customFetch?: typeof fetch,
+): Promise<ValidateClipEndKeyframeResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/end-keyframe/validate`,
+    ValidateClipEndKeyframeResponseSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteClipEndKeyframeVersion(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  versionId: string | number,
+  customFetch?: typeof fetch,
+): Promise<DeleteClipEndKeyframeVersionResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/end-keyframe/versions/${encodeURIComponent(String(versionId))}`,
+    DeleteClipEndKeyframeVersionResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
 }

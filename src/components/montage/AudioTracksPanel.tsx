@@ -16,6 +16,9 @@ import { useEffect, useMemo, useState } from "react";
 import type {
   EpisodeDetailResponse,
   EpisodePlan,
+  EpisodeSfxItem,
+  MusicSegment,
+  SfxCategory,
   SfxScope,
 } from "../../contracts/companionSchemas";
 import { useKeyedDebounce } from "../../hooks/useDebouncedCallback";
@@ -27,6 +30,43 @@ import {
 } from "../../lib/companionClient";
 import { MediaAudioPreview } from "../MediaPreview";
 import { WaveformTrack } from "./WaveformTrack";
+
+export const MUSIC_DURATION_ALERT_THRESHOLD_SEC = 5;
+
+export function resolveSfxCategory(
+  sfx: Pick<EpisodeSfxItem, "sfx_category" | "scope">,
+): SfxCategory {
+  return sfx.sfx_category ?? (sfx.scope === "clip" ? "ponctuel" : "ambiance");
+}
+
+function formatSfxCategoryLabel(category: SfxCategory): string {
+  return category === "ambiance" ? "Ambiance continue" : "Bruitage ponctuel";
+}
+
+export function resolveMusicDurationWarningFr(
+  seg: Pick<
+    MusicSegment,
+    | "target_duration_sec"
+    | "actual_duration_sec"
+    | "duration_sec"
+    | "duration_mismatch_warning_fr"
+  >,
+  activeTakeDurationSec?: number | null,
+): string | null {
+  const targetSec = seg.target_duration_sec ?? seg.duration_sec ?? null;
+  const actualSec = activeTakeDurationSec ?? seg.actual_duration_sec ?? null;
+  if (targetSec != null && actualSec != null) {
+    const delta = Math.abs(actualSec - targetSec);
+    if (delta <= MUSIC_DURATION_ALERT_THRESHOLD_SEC) {
+      return null;
+    }
+    return (
+      seg.duration_mismatch_warning_fr ||
+      `Écart de durée musicale : ${Math.round(actualSec)} s générés pour ${Math.round(targetSec)} s cibles (écart ${Math.round(delta)} s).`
+    );
+  }
+  return seg.duration_mismatch_warning_fr ?? null;
+}
 
 interface AudioTracksPanelProps {
   episodeDetail: EpisodeDetailResponse;
@@ -102,11 +142,14 @@ export function AudioTracksPanel({
   const [musicPromptsDraft, setMusicPromptsDraft] = useState<Record<string, string>>({});
   const [musicVolumesDraft, setMusicVolumesDraft] = useState<Record<string, number>>({});
   const [sfxVolumesDraft, setSfxVolumesDraft] = useState<Record<string, number>>({});
+  const [sfxOffsetsDraft, setSfxOffsetsDraft] = useState<Record<string, string>>({});
   const { schedule: scheduleAudioPatch } = useKeyedDebounce(350);
 
   // New episode SFX form
   const families = sfxLibrary?.families ?? [];
   const [newSfxScope, setNewSfxScope] = useState<SfxScope>("multi_scenes");
+  const [newSfxCategory, setNewSfxCategory] = useState<SfxCategory>("ambiance");
+  const [newSfxOffsetSec, setNewSfxOffsetSec] = useState<string>("0");
   const [newSfxFamily, setNewSfxFamily] = useState(families[0]?.id ?? "Eau_et_Mer");
   const [newSfxStartScene, setNewSfxStartScene] = useState(firstSceneId);
   const [newSfxEndScene, setNewSfxEndScene] = useState(lastSceneId);
@@ -175,9 +218,16 @@ export function AudioTracksPanel({
     event.preventDefault();
     await runBusy("create-sfx", async () => {
       const targetClip = newSfxScope === "clip" ? newSfxClipId || activePlans[0]?.plan_id : null;
+      const parsedOffset = Number(newSfxOffsetSec);
+      const safeOffset =
+        newSfxScope === "clip" && Number.isFinite(parsedOffset) && parsedOffset >= 0
+          ? Number(parsedOffset.toFixed(2))
+          : 0;
       await createEpisodeSfxAction({
         family: newSfxFamily,
         scope: newSfxScope,
+        sfx_category: newSfxCategory,
+        offset_sec: safeOffset,
         clip_id: targetClip,
         target_clip_id: targetClip,
         start_scene_id: newSfxStartScene,
@@ -291,6 +341,10 @@ export function AudioTracksPanel({
                 const takesCount = seg.takes.length;
                 const activeTake = seg.takes[seg.active_take_index] ?? seg.takes[0] ?? null;
                 const promptDraft = musicPromptsDraft[seg.id] ?? seg.prompt_fr;
+                const durationWarningFr = resolveMusicDurationWarningFr(
+                  seg,
+                  activeTake?.duration_sec ?? null,
+                );
                 const musicSrc = activeTake
                   ? isFixture
                     ? activeTake.media_url
@@ -399,12 +453,12 @@ export function AudioTracksPanel({
                       />
                     )}
 
-                    {seg.duration_mismatch_warning_fr && (
+                    {durationWarningFr && (
                       <p
                         role="note"
                         className="rounded-md border border-[#F59E0B]/50 bg-[#241E12] px-3 py-2 text-[11px] text-[#FCD34D]"
                       >
-                        {seg.duration_mismatch_warning_fr}
+                        {durationWarningFr}
                       </p>
                     )}
 
@@ -463,9 +517,9 @@ export function AudioTracksPanel({
                           <label htmlFor={`mus-prompt-${seg.id}`} className="text-[11px] font-semibold text-[#A3A3AD]">
                             Consigne musicale envoyée à l&apos;IA
                           </label>
-                          <input
+                          <textarea
                             id={`mus-prompt-${seg.id}`}
-                            type="text"
+                            rows={2}
                             value={promptDraft}
                             onChange={(e) =>
                               setMusicPromptsDraft((prev) => ({
@@ -612,9 +666,9 @@ export function AudioTracksPanel({
                 <label htmlFor="new-mus-prompt" className="text-[11px] font-semibold text-[#A3A3AD]">
                   Consigne musicale envoyée à l&apos;IA
                 </label>
-                <input
+                <textarea
                   id="new-mus-prompt"
-                  type="text"
+                  rows={2}
                   value={newMusPrompt}
                   onChange={(e) => setNewMusPrompt(e.target.value)}
                   placeholder="Ex. Cordes graves et vent"
@@ -756,6 +810,15 @@ export function AudioTracksPanel({
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-sm font-bold text-[#F2F2F2]">{sfx.label}</h3>
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                              resolveSfxCategory(sfx) === "ambiance"
+                                ? "border-[#34D399]/50 bg-[#34D399]/15 text-[#34D399]"
+                                : "border-[#F59E0B]/50 bg-[#F59E0B]/15 text-[#F59E0B]"
+                            }`}
+                          >
+                            {formatSfxCategoryLabel(resolveSfxCategory(sfx))}
+                          </span>
                           {sfx.source === "auto_suggested" && (
                             <span className="rounded-full border border-[#38BDF8]/50 bg-[#38BDF8]/15 px-2 py-0.5 text-[10px] font-bold text-[#38BDF8]">
                               Suggéré
@@ -769,6 +832,10 @@ export function AudioTracksPanel({
                                 activePlans.find(
                                   (p) => p.plan_id === sfx.clip_id || p.clip_code === sfx.clip_id,
                                 )?.clip_code ?? ""
+                              }${
+                                (sfx.offset_sec ?? 0) > 0
+                                  ? ` · Décalage ${(sfx.offset_sec ?? 0).toFixed(1)} s`
+                                  : ""
                               }`
                             : sfx.scope === "scene"
                               ? `Scène ${sfx.start_scene_id}`
@@ -922,6 +989,87 @@ export function AudioTracksPanel({
                         </div>
 
                         <div className="flex flex-col gap-1">
+                          <div
+                            className="grid grid-cols-2 gap-1.5"
+                            role="group"
+                            aria-label={`Type sonore de ${sfx.label}`}
+                          >
+                            {(
+                              [
+                                ["ambiance", "Ambiance continue"],
+                                ["ponctuel", "Bruitage ponctuel"],
+                              ] as const
+                            ).map(([catKey, catLabel]) => {
+                              const isActive = resolveSfxCategory(sfx) === catKey;
+                              return (
+                                <button
+                                  key={catKey}
+                                  type="button"
+                                  aria-pressed={isActive}
+                                  disabled={busyKey !== null}
+                                  onClick={() =>
+                                    void runBusy(`sfx-cat-${sfx.id}`, () =>
+                                      updateEpisodeSfxAction(sfx.id, {
+                                        sfx_category: catKey,
+                                      }),
+                                    )
+                                  }
+                                  className={`min-h-[44px] rounded-md border px-2 text-[11px] font-semibold disabled:opacity-50 md:h-8 md:min-h-0 ${
+                                    isActive
+                                      ? catKey === "ambiance"
+                                        ? "border-[#34D399] bg-[#34D399] font-bold text-[#121212]"
+                                        : "border-[#F59E0B] bg-[#F59E0B] font-bold text-[#121212]"
+                                      : "border-[#7A7A7A] bg-[#121212] text-[#F2F2F2]"
+                                  }`}
+                                >
+                                  {catLabel}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="text-[11px] text-[#949494]">
+                            L&apos;ambiance s&apos;adoucit sous les voix ; le bruitage ponctuel reste net.
+                          </p>
+                        </div>
+
+                        {sfx.scope === "clip" && (
+                          <div className="flex flex-col gap-1">
+                            <label
+                              htmlFor={`sfx-offset-${sfx.id}`}
+                              className="text-[11px] font-semibold text-[#A3A3AD]"
+                            >
+                              Décalage (s)
+                            </label>
+                            <input
+                              id={`sfx-offset-${sfx.id}`}
+                              type="number"
+                              min={0}
+                              step={0.1}
+                              value={
+                                sfxOffsetsDraft[sfx.id] ?? String(sfx.offset_sec ?? 0)
+                              }
+                              onChange={(e) => {
+                                const rawVal = e.target.value;
+                                setSfxOffsetsDraft((prev) => ({
+                                  ...prev,
+                                  [sfx.id]: rawVal,
+                                }));
+                                const parsed = Number(rawVal);
+                                if (rawVal !== "" && Number.isFinite(parsed) && parsed >= 0) {
+                                  const nextOffset = Number(parsed.toFixed(2));
+                                  void runBusy(`sfx-offset-${sfx.id}`, () =>
+                                    updateEpisodeSfxAction(sfx.id, {
+                                      offset_sec: nextOffset,
+                                    }),
+                                  );
+                                }
+                              }}
+                              className="min-h-[44px] w-32 rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 py-1 text-xs tabular-nums text-[#F2F2F2] md:min-h-0"
+                            />
+                          </div>
+                        )}
+
+                        <div className="flex flex-col gap-1">
                           <label htmlFor={`sfx-vol-${sfx.id}`} className="flex justify-between text-[11px] font-semibold text-[#A3A3AD]">
                             <span>Volume bruitage</span>
                             <span className="tabular-nums text-[#F2F2F2]">
@@ -1007,7 +1155,11 @@ export function AudioTracksPanel({
                 <select
                   id="new-sfx-scope"
                   value={newSfxScope}
-                  onChange={(e) => setNewSfxScope(e.target.value as SfxScope)}
+                  onChange={(e) => {
+                    const nextScope = e.target.value as SfxScope;
+                    setNewSfxScope(nextScope);
+                    setNewSfxCategory(nextScope === "clip" ? "ponctuel" : "ambiance");
+                  }}
                   className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
                 >
                   <option value="clip">Ce clip</option>
@@ -1016,24 +1168,55 @@ export function AudioTracksPanel({
                 </select>
               </div>
 
+              <div className="flex flex-col gap-1">
+                <label htmlFor="new-sfx-category" className="text-[11px] font-semibold text-[#A3A3AD]">
+                  Type sonore
+                </label>
+                <select
+                  id="new-sfx-category"
+                  value={newSfxCategory}
+                  onChange={(e) => setNewSfxCategory(e.target.value as SfxCategory)}
+                  className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
+                >
+                  <option value="ambiance">Ambiance continue</option>
+                  <option value="ponctuel">Bruitage ponctuel</option>
+                </select>
+              </div>
+
               {newSfxScope === "clip" ? (
-                <div className="flex flex-col gap-1 md:col-span-2">
-                  <label htmlFor="new-sfx-clip" className="text-[11px] font-semibold text-[#A3A3AD]">
-                    Clip ciblé
-                  </label>
-                  <select
-                    id="new-sfx-clip"
-                    value={newSfxClipId}
-                    onChange={(e) => setNewSfxClipId(e.target.value)}
-                    className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
-                  >
-                    {activePlans.map((p) => (
-                      <option key={p.plan_id} value={p.plan_id}>
-                        {p.clip_code} · {p.scene_id}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="new-sfx-clip" className="text-[11px] font-semibold text-[#A3A3AD]">
+                      Clip ciblé
+                    </label>
+                    <select
+                      id="new-sfx-clip"
+                      value={newSfxClipId}
+                      onChange={(e) => setNewSfxClipId(e.target.value)}
+                      className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2 py-1.5 text-xs text-[#F2F2F2] md:min-h-0"
+                    >
+                      {activePlans.map((p) => (
+                        <option key={p.plan_id} value={p.plan_id}>
+                          {p.clip_code} · {p.scene_id}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="new-sfx-offset" className="text-[11px] font-semibold text-[#A3A3AD]">
+                      Décalage (s)
+                    </label>
+                    <input
+                      id="new-sfx-offset"
+                      type="number"
+                      min={0}
+                      step={0.1}
+                      value={newSfxOffsetSec}
+                      onChange={(e) => setNewSfxOffsetSec(e.target.value)}
+                      className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2 py-1.5 text-xs tabular-nums text-[#F2F2F2] md:min-h-0"
+                    />
+                  </div>
+                </>
               ) : (
                 <>
                   <div className="flex flex-col gap-1">

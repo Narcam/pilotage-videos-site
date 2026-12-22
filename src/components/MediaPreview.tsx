@@ -76,12 +76,46 @@ export function MediaImagePreview({
   );
 }
 
+export function getActiveTrimRange(
+  trimStartSec: number | null | undefined,
+  trimEndSec: number | null | undefined,
+): { start: number; end: number; duration: number } | null {
+  if (
+    typeof trimStartSec !== "number" ||
+    typeof trimEndSec !== "number" ||
+    !Number.isFinite(trimStartSec) ||
+    !Number.isFinite(trimEndSec) ||
+    trimEndSec <= trimStartSec
+  ) {
+    return null;
+  }
+  return {
+    start: trimStartSec,
+    end: trimEndSec,
+    duration: trimEndSec - trimStartSec,
+  };
+}
+
+export function formatBoundedTrimLabel(
+  trimStartSec: number | null | undefined,
+  trimEndSec: number | null | undefined,
+): string | null {
+  const range = getActiveTrimRange(trimStartSec, trimEndSec);
+  if (!range) {
+    return null;
+  }
+  const fmt = (n: number) => n.toFixed(1).replace(".", ",");
+  return `Lecture bornée : ${fmt(range.start)} s – ${fmt(range.end)} s (${fmt(range.duration)} s)`;
+}
+
 interface MediaVideoPreviewProps {
   src: string | null;
   poster?: string | null;
   label: string;
   aspectRatio?: string;
   driveWebViewLink?: string | null;
+  trimStartSec?: number | null;
+  trimEndSec?: number | null;
 }
 
 export function MediaVideoPreview({
@@ -90,25 +124,64 @@ export function MediaVideoPreview({
   label,
   aspectRatio = "9 / 16",
   driveWebViewLink,
+  trimStartSec = null,
+  trimEndSec = null,
 }: MediaVideoPreviewProps) {
   const fixtureMode = isFixtureModeEnabled();
   const [hasError, setHasError] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const safeSrc = sanitizeMediaSrc(src, fixtureMode);
   const safePoster = sanitizeMediaSrc(poster, fixtureMode);
+  const trimRange = getActiveTrimRange(trimStartSec, trimEndSec);
+  const hasActiveTrim = trimRange !== null;
+  const activeTrimStart = trimRange?.start ?? null;
+  const activeTrimEnd = trimRange?.end ?? null;
+
+  const clampTrimToStart = () => {
+    const el = videoRef.current;
+    if (!el || activeTrimStart === null || activeTrimEnd === null) {
+      return;
+    }
+    if (el.currentTime < activeTrimStart || el.currentTime >= activeTrimEnd) {
+      try {
+        el.currentTime = activeTrimStart;
+      } catch {
+        // Ignore in environments where HTMLMediaElement seeking is unsupported
+      }
+    }
+  };
+
+  const enforceTrimEnd = () => {
+    const el = videoRef.current;
+    if (!el || activeTrimEnd === null) {
+      return;
+    }
+    if (el.currentTime >= activeTrimEnd) {
+      try {
+        el.pause();
+        el.currentTime = activeTrimEnd;
+      } catch {
+        // Ignore in environments where HTMLMediaElement playback APIs are unsupported
+      }
+    }
+  };
 
   useEffect(() => {
     setHasError(false);
     const el = videoRef.current;
     if (el) {
       try {
-        el.currentTime = 0;
+        el.currentTime = activeTrimStart ?? 0;
         el.load();
       } catch {
         // Ignore in environments where HTMLMediaElement.load is not implemented
       }
     }
   }, [safeSrc]);
+
+  useEffect(() => {
+    clampTrimToStart();
+  }, [hasActiveTrim, activeTrimStart, activeTrimEnd]);
 
   if (!safeSrc || hasError) {
     return (
@@ -147,6 +220,9 @@ export function MediaVideoPreview({
       controls
       preload="metadata"
       aria-label={label}
+      onLoadedMetadata={clampTrimToStart}
+      onPlay={clampTrimToStart}
+      onTimeUpdate={enforceTrimEnd}
       onError={() => setHasError(true)}
       className="h-full max-h-full w-full max-w-full rounded-lg border border-[#2C2C34] bg-[#0B0B0D] object-contain"
       style={{ aspectRatio }}

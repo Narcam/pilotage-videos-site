@@ -1,6 +1,9 @@
 import { AlertTriangle, Check, Loader2, X } from "lucide-react";
 import type { ProposeMontagePlanAiResponse } from "../../contracts/companionSchemas";
-import { sanitizeMontagePlanText } from "../../lib/montagePlanLabels";
+import {
+  compactMontagePlanWarnings,
+  sanitizeMontagePlanText,
+} from "../../lib/montagePlanLabels";
 
 interface MontageAiDiffPreviewProps {
   proposal: ProposeMontagePlanAiResponse;
@@ -55,7 +58,7 @@ export function MontageAiDiffPreview({
 
       {proposal.warnings.length > 0 && (
         <div className="flex flex-col gap-1 rounded border border-[#F59E0B]/50 bg-[#241E12] p-2 text-[11px] text-[#F59E0B]">
-          {proposal.warnings.map((w) => (
+          {compactMontagePlanWarnings(proposal.warnings).map((w) => (
             <p key={w} className="flex items-start gap-1.5">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{sanitizeMontagePlanText(w)}</span>

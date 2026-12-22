@@ -49,6 +49,8 @@ export function formatRefCategoryBadge(rawIdOrType: string): string {
 
 export function sanitizeMontageUiMessage(rawMessage: string): string {
   return rawMessage
+    .replace(/\[BLOQU[EÉ]\]\s*/gi, "")
+    .replace(/\[ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION\]/gi, "")
     .replace(/05_VIDEOS_GENEREES\/[^\s"')]+/gi, "la vidéo source")
     .replace(/\bSC\d{2,3}_PL\d{2,3}[A-Z]?\b/gi, "ce clip")
     .replace(/\bREF_(?:PERSO|DECOR|AUTRE)_/gi, "")

@@ -139,7 +139,7 @@ describe("Vue Mobile drive.readonly (consultation_drive) — Parcours complet J6
       /Synchroniser les/i,
       /Synchroniser le visage/i,
       /Rogner la vidéo/i,
-      /Réinitialiser le rognage/i,
+      /Réinitialiser la coupe/i,
       /Reprendre la dernière image/i,
       /Retoucher/i,
       /Variante d'état/i,

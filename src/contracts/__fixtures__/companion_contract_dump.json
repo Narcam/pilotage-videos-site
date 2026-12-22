@@ -61,6 +61,7 @@
         "mode_univers": "detaille",
         "universe_mode": "approfondi",
         "default_ratio": "9:16",
+        "default_fabrication_mode": null,
         "archived": false,
         "is_draft": false,
         "work_media_root": "<FIXTURE_ROOT>/work/Videos/Le Chasse-Brume",
@@ -185,6 +186,8 @@
     "ratio_image": "9:16",
     "mode_generation_video": "MODE_ECONOMIE_PRO",
     "intention_montage_fr": "",
+    "default_fabrication_mode": null,
+    "project_default_fabrication_mode": null,
     "can_undo_montage_plan": false,
     "montage_plan_warnings": [],
     "finition_cinema": null,
@@ -364,6 +367,8 @@
         "statut_sync": "COUPE",
         "is_cut": true,
         "niveau_fabrication": "ANIMATION_FLOW",
+        "fabrication_override": null,
+        "effective_fabrication_mode": "ANIMATION_FLOW",
         "cadrage_lip_sync": null,
         "face_side": null,
         "audio_natif_volume": 0.0,
@@ -422,8 +427,24 @@
         "validated_keyframe_version_id": null,
         "active_keyframe_version_id": null,
         "active_keyframe_index": 0,
+        "has_end_keyframe": false,
+        "end_keyframe_rel_path": null,
+        "end_keyframe_media_url": null,
+        "end_keyframe_validated": false,
+        "validated_end_keyframe_version_id": null,
+        "active_end_keyframe_version_id": null,
+        "active_end_keyframe_index": 0,
+        "end_keyframe_versions": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
+        },
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
+        "use_next_clip_end_frame": false,
         "has_flow_rush": false,
         "flow_rush_rel_path": null,
         "flow_rush_media_url": null,
@@ -453,6 +474,14 @@
         "sfx_rel_path": null,
         "versions": {
           "keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
+          "end_keyframe": {
             "active_version": 0,
             "active_index": 0,
             "total_versions": 0,
@@ -501,6 +530,8 @@
         "statut_sync": "OK",
         "is_cut": false,
         "niveau_fabrication": "ANIMATION_FLOW",
+        "fabrication_override": null,
+        "effective_fabrication_mode": "ANIMATION_FLOW",
         "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
         "face_side": "center",
         "audio_natif_volume": 0.0,
@@ -567,8 +598,24 @@
         "validated_keyframe_version_id": null,
         "active_keyframe_version_id": null,
         "active_keyframe_index": 0,
+        "has_end_keyframe": false,
+        "end_keyframe_rel_path": null,
+        "end_keyframe_media_url": null,
+        "end_keyframe_validated": false,
+        "validated_end_keyframe_version_id": null,
+        "active_end_keyframe_version_id": null,
+        "active_end_keyframe_index": 0,
+        "end_keyframe_versions": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
+        },
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
+        "use_next_clip_end_frame": false,
         "has_flow_rush": true,
         "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001_Claire_observing_…_a1cab115.mp4",
         "flow_rush_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05_VIDEOS_GENEREES/C001_Claire_observing_%E2%80%A6_a1cab115.mp4?v=1796724000",
@@ -598,6 +645,14 @@
         "sfx_rel_path": null,
         "versions": {
           "keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
+          "end_keyframe": {
             "active_version": 0,
             "active_index": 0,
             "total_versions": 0,
@@ -643,6 +698,8 @@
         "statut_sync": "COUPE",
         "is_cut": true,
         "niveau_fabrication": "ANIMATION_FLOW",
+        "fabrication_override": null,
+        "effective_fabrication_mode": "ANIMATION_FLOW",
         "cadrage_lip_sync": null,
         "face_side": null,
         "audio_natif_volume": 0.0,
@@ -701,8 +758,24 @@
         "validated_keyframe_version_id": null,
         "active_keyframe_version_id": null,
         "active_keyframe_index": 0,
+        "has_end_keyframe": false,
+        "end_keyframe_rel_path": null,
+        "end_keyframe_media_url": null,
+        "end_keyframe_validated": false,
+        "validated_end_keyframe_version_id": null,
+        "active_end_keyframe_version_id": null,
+        "active_end_keyframe_index": 0,
+        "end_keyframe_versions": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
+        },
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
+        "use_next_clip_end_frame": false,
         "has_flow_rush": false,
         "flow_rush_rel_path": null,
         "flow_rush_media_url": null,
@@ -732,6 +805,14 @@
         "sfx_rel_path": null,
         "versions": {
           "keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
+          "end_keyframe": {
             "active_version": 0,
             "active_index": 0,
             "total_versions": 0,
@@ -1549,7 +1630,7 @@
     "generated_at": "2026-12-08T10:00:00+00:00",
     "project_count": 2,
     "episode_count": 2,
-    "sha256": "edfb7760dff388c8b1862bcd080ed3c01bcf75a565e6db84568ce0afcd150801",
+    "sha256": "94113f51b5ce2d33abd8777da4376c4aec876a2694b769c51f3304fbd5651d19",
     "snapshot": {
       "schema_version": "1.0",
       "generated_at": "2026-12-08T10:00:00+00:00",
@@ -1798,6 +1879,8 @@
                   "statut_sync": "CALIBRE_MOTS",
                   "is_cut": false,
                   "niveau_fabrication": "ANIMATION_FLOW",
+                  "fabrication_override": null,
+                  "effective_fabrication_mode": "ANIMATION_FLOW",
                   "cadrage_lip_sync": "MUET",
                   "face_side": "center",
                   "audio_natif_volume": 0.0,
@@ -1856,8 +1939,24 @@
                   "validated_keyframe_version_id": null,
                   "active_keyframe_version_id": null,
                   "active_keyframe_index": 0,
+                  "has_end_keyframe": false,
+                  "end_keyframe_rel_path": null,
+                  "end_keyframe_media_url": null,
+                  "end_keyframe_validated": false,
+                  "validated_end_keyframe_version_id": null,
+                  "active_end_keyframe_version_id": null,
+                  "active_end_keyframe_index": 0,
+                  "end_keyframe_versions": {
+                    "active_version": 0,
+                    "active_index": 0,
+                    "total_versions": 0,
+                    "validated": false,
+                    "validated_version_id": null,
+                    "versions": []
+                  },
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
+                  "use_next_clip_end_frame": false,
                   "has_flow_rush": false,
                   "flow_rush_rel_path": null,
                   "flow_rush_media_url": null,
@@ -1887,6 +1986,14 @@
                   "sfx_rel_path": null,
                   "versions": {
                     "keyframe": {
+                      "active_version": 0,
+                      "active_index": 0,
+                      "total_versions": 0,
+                      "validated": false,
+                      "validated_version_id": null,
+                      "versions": []
+                    },
+                    "end_keyframe": {
                       "active_version": 0,
                       "active_index": 0,
                       "total_versions": 0,
@@ -2072,17 +2179,38 @@
                 "latest_final_media_url": null,
                 "renders": [],
                 "preview": null,
+                "scene_previews": [],
                 "blocking_lipsync_clips": [],
                 "can_render_final": true,
                 "can_render_preview": true,
                 "qc_diagnostic": {
                   "is_blocking": false,
+                  "qc_local_only": true,
+                  "visual_ai_review_enabled": false,
                   "present": false,
                   "rel_path": null,
                   "item_count": 0,
                   "warning_count": 0,
                   "items": [],
-                  "note_fr": "Diagnostic informatif uniquement : ne bloque jamais la création du film final."
+                  "mouth_alerts": [],
+                  "mouth_alert_count": 0,
+                  "luminance_warnings": [],
+                  "luminance_warning_count": 0,
+                  "contact_sheet": {
+                    "present": false,
+                    "rel_path": null,
+                    "media_url": null
+                  },
+                  "note_fr": "Diagnostic informatif uniquement (100 % local) : ne bloque jamais la création du film final."
+                },
+                "inter_scene_warnings": [],
+                "inter_scene_warnings_non_blocking": true,
+                "animatic_preview_summary": {
+                  "animatic_clips_count": 1,
+                  "animatic_clip_codes": [
+                    "C001"
+                  ],
+                  "missing_both_clip_codes": []
                 },
                 "scenes_cache": {
                   "cache_dir_rel": "04_RUSHS_PRETS_FLOW/scenes_cache",
@@ -2242,6 +2370,8 @@
                   "statut_sync": "OK",
                   "is_cut": false,
                   "niveau_fabrication": "ANIMATION_FLOW",
+                  "fabrication_override": null,
+                  "effective_fabrication_mode": "ANIMATION_FLOW",
                   "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
                   "face_side": "center",
                   "audio_natif_volume": 0.0,
@@ -2308,8 +2438,24 @@
                   "validated_keyframe_version_id": null,
                   "active_keyframe_version_id": null,
                   "active_keyframe_index": 0,
+                  "has_end_keyframe": false,
+                  "end_keyframe_rel_path": null,
+                  "end_keyframe_media_url": null,
+                  "end_keyframe_validated": false,
+                  "validated_end_keyframe_version_id": null,
+                  "active_end_keyframe_version_id": null,
+                  "active_end_keyframe_index": 0,
+                  "end_keyframe_versions": {
+                    "active_version": 0,
+                    "active_index": 0,
+                    "total_versions": 0,
+                    "validated": false,
+                    "validated_version_id": null,
+                    "versions": []
+                  },
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
+                  "use_next_clip_end_frame": false,
                   "has_flow_rush": true,
                   "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001_Claire_observing_…_a1cab115.mp4",
                   "flow_rush_media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/05_VIDEOS_GENEREES/C001_Claire_observing_%E2%80%A6_a1cab115.mp4?v=1796724000",
@@ -2339,6 +2485,14 @@
                   "sfx_rel_path": null,
                   "versions": {
                     "keyframe": {
+                      "active_version": 0,
+                      "active_index": 0,
+                      "total_versions": 0,
+                      "validated": false,
+                      "validated_version_id": null,
+                      "versions": []
+                    },
+                    "end_keyframe": {
                       "active_version": 0,
                       "active_index": 0,
                       "total_versions": 0,
@@ -2384,6 +2538,8 @@
                   "statut_sync": "COUPE",
                   "is_cut": true,
                   "niveau_fabrication": "ANIMATION_FLOW",
+                  "fabrication_override": null,
+                  "effective_fabrication_mode": "ANIMATION_FLOW",
                   "cadrage_lip_sync": null,
                   "face_side": null,
                   "audio_natif_volume": 0.0,
@@ -2442,8 +2598,24 @@
                   "validated_keyframe_version_id": null,
                   "active_keyframe_version_id": null,
                   "active_keyframe_index": 0,
+                  "has_end_keyframe": false,
+                  "end_keyframe_rel_path": null,
+                  "end_keyframe_media_url": null,
+                  "end_keyframe_validated": false,
+                  "validated_end_keyframe_version_id": null,
+                  "active_end_keyframe_version_id": null,
+                  "active_end_keyframe_index": 0,
+                  "end_keyframe_versions": {
+                    "active_version": 0,
+                    "active_index": 0,
+                    "total_versions": 0,
+                    "validated": false,
+                    "validated_version_id": null,
+                    "versions": []
+                  },
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
+                  "use_next_clip_end_frame": false,
                   "has_flow_rush": false,
                   "flow_rush_rel_path": null,
                   "flow_rush_media_url": null,
@@ -2473,6 +2645,14 @@
                   "sfx_rel_path": null,
                   "versions": {
                     "keyframe": {
+                      "active_version": 0,
+                      "active_index": 0,
+                      "total_versions": 0,
+                      "validated": false,
+                      "validated_version_id": null,
+                      "versions": []
+                    },
+                    "end_keyframe": {
                       "active_version": 0,
                       "active_index": 0,
                       "total_versions": 0,
@@ -2520,6 +2700,8 @@
                   "statut_sync": "COUPE",
                   "is_cut": true,
                   "niveau_fabrication": "ANIMATION_FLOW",
+                  "fabrication_override": null,
+                  "effective_fabrication_mode": "ANIMATION_FLOW",
                   "cadrage_lip_sync": null,
                   "face_side": null,
                   "audio_natif_volume": 0.0,
@@ -2578,8 +2760,24 @@
                   "validated_keyframe_version_id": null,
                   "active_keyframe_version_id": null,
                   "active_keyframe_index": 0,
+                  "has_end_keyframe": false,
+                  "end_keyframe_rel_path": null,
+                  "end_keyframe_media_url": null,
+                  "end_keyframe_validated": false,
+                  "validated_end_keyframe_version_id": null,
+                  "active_end_keyframe_version_id": null,
+                  "active_end_keyframe_index": 0,
+                  "end_keyframe_versions": {
+                    "active_version": 0,
+                    "active_index": 0,
+                    "total_versions": 0,
+                    "validated": false,
+                    "validated_version_id": null,
+                    "versions": []
+                  },
                   "flow_extra_reference_ids": [],
                   "flow_extra_inspiration_ids": [],
+                  "use_next_clip_end_frame": false,
                   "has_flow_rush": false,
                   "flow_rush_rel_path": null,
                   "flow_rush_media_url": null,
@@ -2609,6 +2807,14 @@
                   "sfx_rel_path": null,
                   "versions": {
                     "keyframe": {
+                      "active_version": 0,
+                      "active_index": 0,
+                      "total_versions": 0,
+                      "validated": false,
+                      "validated_version_id": null,
+                      "versions": []
+                    },
+                    "end_keyframe": {
                       "active_version": 0,
                       "active_index": 0,
                       "total_versions": 0,
@@ -2767,15 +2973,19 @@
                     "rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
                     "media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
                     "size_bytes": 12,
+                    "updated_at": "2026-12-08T10:00:00+00:00",
                     "is_latest": true
                   }
                 ],
                 "preview": null,
+                "scene_previews": [],
                 "blocking_lipsync_clips": [],
                 "can_render_final": true,
                 "can_render_preview": true,
                 "qc_diagnostic": {
                   "is_blocking": false,
+                  "qc_local_only": true,
+                  "visual_ai_review_enabled": false,
                   "present": true,
                   "rel_path": "05b_LIPSYNC_PRETS/qc_lipsync_report.json",
                   "item_count": 1,
@@ -2786,7 +2996,31 @@
                       "verdict": "FAIL_VOICE_NO_LIP_MOTION"
                     }
                   ],
-                  "note_fr": "Diagnostic informatif uniquement : ne bloque jamais la création du film final."
+                  "mouth_alerts": [
+                    {
+                      "plan_id": "SC01_PL01",
+                      "clip_code": "",
+                      "verdict": "FAIL_VOICE_NO_LIP_MOTION",
+                      "blocking": false,
+                      "message_fr": "Alerte bouche (FAIL_VOICE_NO_LIP_MOTION)"
+                    }
+                  ],
+                  "mouth_alert_count": 1,
+                  "luminance_warnings": [],
+                  "luminance_warning_count": 0,
+                  "contact_sheet": {
+                    "present": false,
+                    "rel_path": null,
+                    "media_url": null
+                  },
+                  "note_fr": "Diagnostic informatif uniquement (100 % local) : ne bloque jamais la création du film final."
+                },
+                "inter_scene_warnings": [],
+                "inter_scene_warnings_non_blocking": true,
+                "animatic_preview_summary": {
+                  "animatic_clips_count": 0,
+                  "animatic_clip_codes": [],
+                  "missing_both_clip_codes": []
                 },
                 "scenes_cache": {
                   "cache_dir_rel": "04_RUSHS_PRETS_FLOW/scenes_cache",
@@ -3295,7 +3529,7 @@
         "type_transition": "cut",
         "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
         "face_side": "left",
-        "audio_natif_volume": 0.25,
+        "audio_natif_volume": 0.0,
         "personnages_presents": [],
         "decor_id": null,
         "description_visuelle": "Gros plan sur la lanterne de cuivre.",
@@ -3309,8 +3543,15 @@
         "statut_sync": "CALIBRE_MOTS",
         "emotion_voix": "murmuré et tendu"
       },
-      "audio_natif_volume": 0.25,
-      "has_audio": true,
+      "audio_natif_volume": 0.0,
+      "has_audio": false,
+      "audio_natif_duplicate_sfx": false,
+      "audio_natif_warning_fr": null,
+      "trim_start_sec": null,
+      "trim_end_sec": null,
+      "non_destructive": true,
+      "effective_fabrication_mode": "ANIMATION_FLOW",
+      "use_next_clip_end_frame": false,
       "face_side": "left",
       "voice_fit": {
         "voice_duration_sec": 3.2,
@@ -3429,7 +3670,8 @@
               "provider": "mock",
               "model": "gemini-3.8-flash-tts",
               "voice": "Charon",
-              "style_en": "murmuré et tendu, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+              "style_en": "murmuré et tendu, soft hushed whisper close to the mic, gentle breathy pacing, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+              "prosody_en": "",
               "langue": "fr-fr",
               "stage_cues": [],
               "sample_rate_hz": 48000,
@@ -3587,6 +3829,8 @@
         "filename": "vague_galets.wav",
         "label": "vague_galets",
         "scope": "multi_scenes",
+        "sfx_category": "ambiance",
+        "offset_sec": 0.0,
         "clip_id": null,
         "target_clip_id": null,
         "scene_ids": [
@@ -3616,6 +3860,8 @@
         "filename": "vague_galets.wav",
         "label": "vague_galets",
         "scope": "multi_scenes",
+        "sfx_category": "ambiance",
+        "offset_sec": 0.0,
         "clip_id": null,
         "target_clip_id": null,
         "scene_ids": [
@@ -3648,6 +3894,8 @@
         "filename": "vague_galets.wav",
         "label": "vague_galets",
         "scope": "multi_scenes",
+        "sfx_category": "ambiance",
+        "offset_sec": 0.0,
         "clip_id": null,
         "target_clip_id": null,
         "scene_ids": [
@@ -3718,8 +3966,100 @@
     "suggested_filename": "C001A_SC01_PL01A_flow.mp4",
     "target_duration_sec": 6,
     "aspect_ratio": "9:16",
-    "prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Image clé de départ (C001 A)). Format: 9:16 aspect ratio. Gros plan sur la warm glowing brass lantern de cuivre. Cadrage : face camera (locuteur visible, lip-sync) Scene : Scene 1, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw. clear unobstructed chin and neck. Duration: 6s (6 seconds), aspect ratio 9:16. No music, no dialogue, no speech.",
-    "flow_prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Image clé de départ (C001 A)). Format: 9:16 aspect ratio. Gros plan sur la warm glowing brass lantern de cuivre. Cadrage : face camera (locuteur visible, lip-sync) Scene : Scene 1, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw. clear unobstructed chin and neck. Duration: 6s (6 seconds), aspect ratio 9:16. No music, no dialogue, no speech.",
+    "prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Start frame) (Image clé de départ (C001 A)). Static elements (keep unchanged): Consistent scene key light and soft natural shadows, calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw, clear unobstructed chin and neck. Allowed motion: Format: 9:16 aspect ratio. Gros plan sur la warm glowing brass lantern de cuivre. Cadrage : face camera (locuteur visible, lip-sync) Scene : Scene 1, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Stays true until the last frame: mouth stays calmly closed and unobstructed. Reminder: maintain N-1 -> N -> N+1 continuity, keep face steady with sealed lips. Technical lock: Duration 6s (6 seconds), aspect ratio 9:16, single continuous shot, zero internal cuts.",
+    "flow_prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Start frame) (Image clé de départ (C001 A)). Static elements (keep unchanged): Consistent scene key light and soft natural shadows, calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw, clear unobstructed chin and neck. Allowed motion: Format: 9:16 aspect ratio. Gros plan sur la warm glowing brass lantern de cuivre. Cadrage : face camera (locuteur visible, lip-sync) Scene : Scene 1, clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Stays true until the last frame: mouth stays calmly closed and unobstructed. Reminder: maintain N-1 -> N -> N+1 continuity, keep face steady with sealed lips. Technical lock: Duration 6s (6 seconds), aspect ratio 9:16, single continuous shot, zero internal cuts.",
+    "flow_mode": "frames_to_video",
+    "use_next_clip_end_frame": false,
+    "has_end_keyframe": false,
+    "end_keyframe_url": null,
+    "end_frame_available": false,
+    "end_frame_active": false,
+    "end_frame_source": null,
+    "end_frame_plan_id": "SC02_PL01",
+    "end_frame_clip_code": "C002",
+    "end_frame_url": null,
+    "end_frame_guard_reason_fr": "Le clip suivant n'a pas encore d'image clé : option End frame désactivée.",
+    "continuity_context": {
+      "scope": [
+        "projet",
+        "episode",
+        "scene",
+        "triplet_n_minus_1_n_n_plus_1"
+      ],
+      "projet": {
+        "project_id": "chasse-brume",
+        "display_name": "Le Chasse-Brume",
+        "default_ratio": "9:16",
+        "style_anchor": ""
+      },
+      "episode": {
+        "episode_id": "",
+        "titre": "",
+        "ratio_image": "9:16"
+      },
+      "scene": {
+        "scene_id": "SC01",
+        "decor_id": null,
+        "lighting_contract": "Consistent scene key light and soft natural shadows"
+      },
+      "triplet": {
+        "prev": {
+          "plan_id": "SC01_PL01",
+          "clip_code": "C001",
+          "scene_id": "",
+          "decor_id": null,
+          "raccord_plan_precedent": "coupe_franche",
+          "cadrage_lip_sync": "MUET"
+        },
+        "current": {
+          "plan_id": "SC01_PL01A",
+          "clip_code": "C001A",
+          "scene_id": "SC01",
+          "decor_id": null,
+          "raccord_plan_precedent": "coupe_franche",
+          "cadrage_lip_sync": "FACE_CAM_LIPSYNC"
+        },
+        "next": {
+          "plan_id": "SC02_PL01",
+          "clip_code": "C002",
+          "scene_id": "SC02",
+          "decor_id": null,
+          "raccord_plan_precedent": "coupe_franche",
+          "cadrage_lip_sync": "MUET"
+        }
+      },
+      "present_entity_ids": [],
+      "present_entity_labels": [],
+      "absent_entity_ids": [],
+      "absent_entity_labels": [],
+      "relative_scale_notes": [],
+      "camera_grammar": {
+        "bounded": true,
+        "zero_internal_cuts": true,
+        "allowed_moves": [
+          "locked_off",
+          "slow_push_in",
+          "slow_pull_back",
+          "gentle_pan",
+          "subtle_tilt",
+          "steady_tracking"
+        ],
+        "recommended_move": "slow_push_in"
+      },
+      "emotion_translation": {
+        "emotion_source": "murmuré et tendu",
+        "observable_gestures_en": null
+      },
+      "raccord_priority": "N-1 -> N -> N+1",
+      "requires_persistence": false
+    },
+    "lint_warnings": [
+      {
+        "code": "HOLLOW_ADJECTIVES",
+        "severity": "warning",
+        "message_fr": "Adjectifs creux détectés (cinematic) : remplacez-les par des détails visuels ou gestuels concrets."
+      }
+    ],
     "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01A_keyframe.png",
     "keyframe_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/02_KEYFRAMES/SC01_PL01A_keyframe.png?v=1-250a3635",
     "keyframe_exists": true,
@@ -3805,10 +4145,12 @@
       "statut_sync": "CALIBRE_MOTS",
       "is_cut": false,
       "niveau_fabrication": "LIPSYNC_LOCAL",
+      "fabrication_override": null,
+      "effective_fabrication_mode": "ANIMATION_FLOW",
       "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
       "face_side": "left",
-      "audio_natif_volume": 0.25,
-      "has_audio": true,
+      "audio_natif_volume": 0.0,
+      "has_audio": false,
       "duree_estimee_sec": 6.0,
       "duree_cible_sec": 6.0,
       "duree_rush_reelle_sec": 6.0,
@@ -3863,8 +4205,24 @@
       "validated_keyframe_version_id": null,
       "active_keyframe_version_id": "v1",
       "active_keyframe_index": 0,
+      "has_end_keyframe": false,
+      "end_keyframe_rel_path": null,
+      "end_keyframe_media_url": null,
+      "end_keyframe_validated": false,
+      "validated_end_keyframe_version_id": null,
+      "active_end_keyframe_version_id": null,
+      "active_end_keyframe_index": 0,
+      "end_keyframe_versions": {
+        "active_version": 0,
+        "active_index": 0,
+        "total_versions": 0,
+        "validated": false,
+        "validated_version_id": null,
+        "versions": []
+      },
       "flow_extra_reference_ids": [],
       "flow_extra_inspiration_ids": [],
+      "use_next_clip_end_frame": false,
       "has_flow_rush": true,
       "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
       "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
@@ -3927,6 +4285,14 @@
             }
           ]
         },
+        "end_keyframe": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
+        },
         "voice": {
           "active_version": 1,
           "active_index": 0,
@@ -3952,7 +4318,8 @@
                 "provider": "mock",
                 "model": "gemini-3.8-flash-tts",
                 "voice": "Charon",
-                "style_en": "murmuré et tendu, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                "style_en": "murmuré et tendu, soft hushed whisper close to the mic, gentle breathy pacing, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                "prosody_en": "",
                 "langue": "fr-fr",
                 "stage_cues": [],
                 "sample_rate_hz": 48000,
@@ -4104,10 +4471,12 @@
         "statut_sync": "CALIBRE_MOTS",
         "is_cut": false,
         "niveau_fabrication": "LIPSYNC_LOCAL",
+        "fabrication_override": null,
+        "effective_fabrication_mode": "ANIMATION_FLOW",
         "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
         "face_side": "left",
-        "audio_natif_volume": 0.25,
-        "has_audio": true,
+        "audio_natif_volume": 0.0,
+        "has_audio": false,
         "duree_estimee_sec": 6.0,
         "duree_cible_sec": 6.0,
         "duree_rush_reelle_sec": 6.0,
@@ -4162,8 +4531,24 @@
         "validated_keyframe_version_id": null,
         "active_keyframe_version_id": "v1",
         "active_keyframe_index": 0,
+        "has_end_keyframe": false,
+        "end_keyframe_rel_path": null,
+        "end_keyframe_media_url": null,
+        "end_keyframe_validated": false,
+        "validated_end_keyframe_version_id": null,
+        "active_end_keyframe_version_id": null,
+        "active_end_keyframe_index": 0,
+        "end_keyframe_versions": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
+        },
         "flow_extra_reference_ids": [],
         "flow_extra_inspiration_ids": [],
+        "use_next_clip_end_frame": false,
         "has_flow_rush": true,
         "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
         "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
@@ -4226,6 +4611,14 @@
               }
             ]
           },
+          "end_keyframe": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
           "voice": {
             "active_version": 1,
             "active_index": 0,
@@ -4251,7 +4644,8 @@
                   "provider": "mock",
                   "model": "gemini-3.8-flash-tts",
                   "voice": "Charon",
-                  "style_en": "murmuré et tendu, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                  "style_en": "murmuré et tendu, soft hushed whisper close to the mic, gentle breathy pacing, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                  "prosody_en": "",
                   "langue": "fr-fr",
                   "stage_cues": [],
                   "sample_rate_hz": 48000,
@@ -4342,6 +4736,7 @@
       "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie"
     },
     "error": null,
+    "summary_fr": "Synchronisation labiale terminée pour le clip C001A",
     "metadata": {
       "kind": "lipsync_local",
       "mode": "single",
@@ -4369,15 +4764,19 @@
         "rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
         "media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
         "size_bytes": 12,
+        "updated_at": "2026-12-08T10:00:00+00:00",
         "is_latest": true
       }
     ],
     "preview": null,
+    "scene_previews": [],
     "blocking_lipsync_clips": [],
     "can_render_final": true,
     "can_render_preview": true,
     "qc_diagnostic": {
       "is_blocking": false,
+      "qc_local_only": true,
+      "visual_ai_review_enabled": false,
       "present": true,
       "rel_path": "05b_LIPSYNC_PRETS/qc_lipsync_report.json",
       "item_count": 1,
@@ -4388,7 +4787,31 @@
           "verdict": "FAIL_VOICE_NO_LIP_MOTION"
         }
       ],
-      "note_fr": "Diagnostic informatif uniquement : ne bloque jamais la création du film final."
+      "mouth_alerts": [
+        {
+          "plan_id": "SC01_PL01",
+          "clip_code": "",
+          "verdict": "FAIL_VOICE_NO_LIP_MOTION",
+          "blocking": false,
+          "message_fr": "Alerte bouche (FAIL_VOICE_NO_LIP_MOTION)"
+        }
+      ],
+      "mouth_alert_count": 1,
+      "luminance_warnings": [],
+      "luminance_warning_count": 0,
+      "contact_sheet": {
+        "present": false,
+        "rel_path": null,
+        "media_url": null
+      },
+      "note_fr": "Diagnostic informatif uniquement (100 % local) : ne bloque jamais la création du film final."
+    },
+    "inter_scene_warnings": [],
+    "inter_scene_warnings_non_blocking": true,
+    "animatic_preview_summary": {
+      "animatic_clips_count": 0,
+      "animatic_clip_codes": [],
+      "missing_both_clip_codes": []
     },
     "scenes_cache": {
       "cache_dir_rel": "04_RUSHS_PRETS_FLOW/scenes_cache",
@@ -4492,7 +4915,7 @@
     "reopen_mode_candidate": null,
     "temp_inventory": {
       "file_count": 16,
-      "total_bytes": 56341,
+      "total_bytes": 56507,
       "categories": {
         "scenes_cache": {
           "file_count": 1,
@@ -4500,7 +4923,7 @@
         },
         "inactive_versions": {
           "file_count": 15,
-          "total_bytes": 56258
+          "total_bytes": 56424
         }
       },
       "files": [
@@ -4530,59 +4953,59 @@
           "size_bytes": 2893
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v005_b2b3f647.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v005_55fbbc6b.json",
           "category": "inactive_versions",
-          "size_bytes": 2950
+          "size_bytes": 2949
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v006_517e02da.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v006_7492a359.json",
           "category": "inactive_versions",
-          "size_bytes": 3491
+          "size_bytes": 3490
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v007_cfaf80e5.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v007_273e401a.json",
           "category": "inactive_versions",
-          "size_bytes": 3558
+          "size_bytes": 3557
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v008_2b155760.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v008_64bebcdd.json",
           "category": "inactive_versions",
-          "size_bytes": 3630
+          "size_bytes": 3629
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v009_cfaf80e5.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v009_273e401a.json",
           "category": "inactive_versions",
-          "size_bytes": 3558
+          "size_bytes": 3557
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v010_f8ca91c0.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v010_23cf420b.json",
           "category": "inactive_versions",
-          "size_bytes": 4021
+          "size_bytes": 4020
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v011_19ceabc2.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v011_2a71973c.json",
           "category": "inactive_versions",
-          "size_bytes": 4946
+          "size_bytes": 4945
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v012_ceea13ae.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v012_e1f7f9b8.json",
           "category": "inactive_versions",
-          "size_bytes": 4948
+          "size_bytes": 4947
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v013_1c678e89.json",
-          "category": "inactive_versions",
-          "size_bytes": 5662
-        },
-        {
-          "rel_path": "_versions/storyboard/master_storyboard/v014_d5f78eb3.json",
-          "category": "inactive_versions",
-          "size_bytes": 5721
-        },
-        {
-          "rel_path": "_versions/storyboard/master_storyboard/v015_b1b43841.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v013_b9ce16f7.json",
           "category": "inactive_versions",
           "size_bytes": 5720
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v014_505f64e1.json",
+          "category": "inactive_versions",
+          "size_bytes": 5779
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v015_dfe639e0.json",
+          "category": "inactive_versions",
+          "size_bytes": 5778
         }
       ]
     },
@@ -4636,11 +5059,11 @@
     },
     "remaining_temp_inventory": {
       "file_count": 15,
-      "total_bytes": 56258,
+      "total_bytes": 56424,
       "categories": {
         "inactive_versions": {
           "file_count": 15,
-          "total_bytes": 56258
+          "total_bytes": 56424
         }
       },
       "files": [
@@ -4665,59 +5088,59 @@
           "size_bytes": 2893
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v005_b2b3f647.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v005_55fbbc6b.json",
           "category": "inactive_versions",
-          "size_bytes": 2950
+          "size_bytes": 2949
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v006_517e02da.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v006_7492a359.json",
           "category": "inactive_versions",
-          "size_bytes": 3491
+          "size_bytes": 3490
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v007_cfaf80e5.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v007_273e401a.json",
           "category": "inactive_versions",
-          "size_bytes": 3558
+          "size_bytes": 3557
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v008_2b155760.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v008_64bebcdd.json",
           "category": "inactive_versions",
-          "size_bytes": 3630
+          "size_bytes": 3629
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v009_cfaf80e5.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v009_273e401a.json",
           "category": "inactive_versions",
-          "size_bytes": 3558
+          "size_bytes": 3557
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v010_f8ca91c0.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v010_23cf420b.json",
           "category": "inactive_versions",
-          "size_bytes": 4021
+          "size_bytes": 4020
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v011_19ceabc2.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v011_2a71973c.json",
           "category": "inactive_versions",
-          "size_bytes": 4946
+          "size_bytes": 4945
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v012_ceea13ae.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v012_e1f7f9b8.json",
           "category": "inactive_versions",
-          "size_bytes": 4948
+          "size_bytes": 4947
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v013_1c678e89.json",
-          "category": "inactive_versions",
-          "size_bytes": 5662
-        },
-        {
-          "rel_path": "_versions/storyboard/master_storyboard/v014_d5f78eb3.json",
-          "category": "inactive_versions",
-          "size_bytes": 5721
-        },
-        {
-          "rel_path": "_versions/storyboard/master_storyboard/v015_b1b43841.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v013_b9ce16f7.json",
           "category": "inactive_versions",
           "size_bytes": 5720
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v014_505f64e1.json",
+          "category": "inactive_versions",
+          "size_bytes": 5779
+        },
+        {
+          "rel_path": "_versions/storyboard/master_storyboard/v015_dfe639e0.json",
+          "category": "inactive_versions",
+          "size_bytes": 5778
         }
       ]
     }
@@ -4725,6 +5148,7 @@
   "clip_video_trim": {
     "trimmed": true,
     "reset": false,
+    "non_destructive": true,
     "project_id": "chasse-brume",
     "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
     "plan_id": "SC01_PL01A",
@@ -4735,19 +5159,20 @@
     "source_duration_sec": 6.0,
     "duration_sec": 3.5,
     "fps": 25,
-    "codec": "mock",
+    "codec": "non_destructive",
     "rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
-    "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=2-e41c8cd8",
-    "stale_lipsync": true,
-    "version": 2,
-    "sha256": "e41c8cd82a3a6c2274b1104c99a5bad55e18850276da2b50642530b61b6e1942",
+    "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
+    "stale_lipsync": false,
+    "invalidated_cache_files": [],
+    "version": 1,
+    "sha256": "7f52f77387be6fe24259ba77cc1dd938000bb0408542ab54f5f4e715eb9423a6",
     "versions": {
-      "active_version": 2,
-      "active_index": 1,
-      "total_versions": 2,
+      "active_version": 1,
+      "active_index": 0,
+      "total_versions": 1,
       "validated": false,
       "validated_version_id": null,
-      "sha256": "e41c8cd82a3a6c2274b1104c99a5bad55e18850276da2b50642530b61b6e1942",
+      "sha256": "7f52f77387be6fe24259ba77cc1dd938000bb0408542ab54f5f4e715eb9423a6",
       "versions": [
         {
           "version": 1,
@@ -4769,30 +5194,6 @@
             "keyframe_sha256": "250a36355cf960068108ab21694e2cf6a073efd23e5943a6b3332320606de703"
           },
           "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/rushes/SC01_PL01A/v001_7f52f773.mp4?v=1"
-        },
-        {
-          "version": 2,
-          "version_id": "v2",
-          "label": "Rogné (1.0s–4.5s)",
-          "filename": "v002_e41c8cd8.mp4",
-          "rel_path": "_versions/rushes/SC01_PL01A/v002_e41c8cd8.mp4",
-          "sha256": "e41c8cd82a3a6c2274b1104c99a5bad55e18850276da2b50642530b61b6e1942",
-          "size_bytes": 83,
-          "created_at": "2026-12-08T10:00:00+00:00",
-          "metadata": {
-            "plan_id": "SC01_PL01A",
-            "clip_code": "C001A",
-            "source": "video_trim",
-            "raw_version": 1,
-            "trim_start_sec": 1.0,
-            "trim_end_sec": 4.5,
-            "source_duration_sec": 6.0,
-            "duration_sec": 3.5,
-            "fps": 25,
-            "codec": "mock",
-            "target_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4"
-          },
-          "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/rushes/SC01_PL01A/v002_e41c8cd8.mp4?v=2"
         }
       ]
     },
@@ -4808,13 +5209,15 @@
       "statut_sync": "CALIBRE_MOTS",
       "is_cut": false,
       "niveau_fabrication": "LIPSYNC_LOCAL",
+      "fabrication_override": null,
+      "effective_fabrication_mode": "ANIMATION_FLOW",
       "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
       "face_side": "left",
-      "audio_natif_volume": 0.25,
-      "has_audio": true,
+      "audio_natif_volume": 0.0,
+      "has_audio": false,
       "duree_estimee_sec": 6.0,
       "duree_cible_sec": 6.0,
-      "duree_rush_reelle_sec": 3.5,
+      "duree_rush_reelle_sec": 6.0,
       "trim_start_sec": 1.0,
       "trim_end_sec": 4.5,
       "duree_audio_reelle_sec": 3.2,
@@ -4854,10 +5257,10 @@
       "dialogues": [],
       "voice_fit": {
         "voice_duration_sec": 3.2,
-        "clip_duration_sec": 3.5,
-        "status": "tight",
-        "delta_sec": 0.3,
-        "message_fr": "Rythme serré (marge restante : 0.3 s)."
+        "clip_duration_sec": 6.0,
+        "status": "ok",
+        "delta_sec": 2.8,
+        "message_fr": "La voix tient dans le clip (marge : 2.8 s)."
       },
       "has_keyframe": true,
       "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01A_keyframe.png",
@@ -4866,14 +5269,30 @@
       "validated_keyframe_version_id": null,
       "active_keyframe_version_id": "v1",
       "active_keyframe_index": 0,
+      "has_end_keyframe": false,
+      "end_keyframe_rel_path": null,
+      "end_keyframe_media_url": null,
+      "end_keyframe_validated": false,
+      "validated_end_keyframe_version_id": null,
+      "active_end_keyframe_version_id": null,
+      "active_end_keyframe_index": 0,
+      "end_keyframe_versions": {
+        "active_version": 0,
+        "active_index": 0,
+        "total_versions": 0,
+        "validated": false,
+        "validated_version_id": null,
+        "versions": []
+      },
       "flow_extra_reference_ids": [],
       "flow_extra_inspiration_ids": [],
+      "use_next_clip_end_frame": false,
       "has_flow_rush": true,
       "flow_rush_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4",
-      "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=2-e41c8cd8",
-      "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=2-e41c8cd8",
+      "flow_rush_media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
+      "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
       "stale_rush": false,
-      "stale_lipsync": true,
+      "stale_lipsync": false,
       "qc_blocker_reason_fr": null,
       "lipsync_required": true,
       "can_lipsync": true,
@@ -4930,6 +5349,14 @@
             }
           ]
         },
+        "end_keyframe": {
+          "active_version": 0,
+          "active_index": 0,
+          "total_versions": 0,
+          "validated": false,
+          "validated_version_id": null,
+          "versions": []
+        },
         "voice": {
           "active_version": 1,
           "active_index": 0,
@@ -4955,7 +5382,8 @@
                 "provider": "mock",
                 "model": "gemini-3.8-flash-tts",
                 "voice": "Charon",
-                "style_en": "murmuré et tendu, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                "style_en": "murmuré et tendu, soft hushed whisper close to the mic, gentle breathy pacing, spoken in natural French, concise natural pacing fitting cleanly under 5.0 seconds",
+                "prosody_en": "",
                 "langue": "fr-fr",
                 "stage_cues": [],
                 "sample_rate_hz": 48000,
@@ -4967,9 +5395,9 @@
           ]
         },
         "rush": {
-          "active_version": 2,
-          "active_index": 1,
-          "total_versions": 2,
+          "active_version": 1,
+          "active_index": 0,
+          "total_versions": 1,
           "validated": false,
           "validated_version_id": null,
           "versions": [
@@ -4993,30 +5421,6 @@
                 "keyframe_sha256": "250a36355cf960068108ab21694e2cf6a073efd23e5943a6b3332320606de703"
               },
               "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/rushes/SC01_PL01A/v001_7f52f773.mp4?v=1"
-            },
-            {
-              "version": 2,
-              "version_id": "v2",
-              "label": "Rogné (1.0s–4.5s)",
-              "filename": "v002_e41c8cd8.mp4",
-              "rel_path": "_versions/rushes/SC01_PL01A/v002_e41c8cd8.mp4",
-              "sha256": "e41c8cd82a3a6c2274b1104c99a5bad55e18850276da2b50642530b61b6e1942",
-              "size_bytes": 83,
-              "created_at": "2026-12-08T10:00:00+00:00",
-              "metadata": {
-                "plan_id": "SC01_PL01A",
-                "clip_code": "C001A",
-                "source": "video_trim",
-                "raw_version": 1,
-                "trim_start_sec": 1.0,
-                "trim_end_sec": 4.5,
-                "source_duration_sec": 6.0,
-                "duration_sec": 3.5,
-                "fps": 25,
-                "codec": "mock",
-                "target_rel_path": "05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4"
-              },
-              "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/_versions/rushes/SC01_PL01A/v002_e41c8cd8.mp4?v=2"
             }
           ]
         },
@@ -5353,6 +5757,7 @@
         "errors": []
       },
       "error": null,
+      "summary_fr": "Tâche terminée",
       "metadata": {
         "kind": "scene_keyframes_batch",
         "mode": "batch",
@@ -5948,6 +6353,8 @@
       "ratio_image": "9:16",
       "mode_generation_video": "MODE_ECONOMIE_PRO",
       "intention_montage_fr": "Rythme posé avec coupes franches.",
+      "default_fabrication_mode": null,
+      "project_default_fabrication_mode": null,
       "can_undo_montage_plan": false,
       "montage_plan_warnings": [],
       "finition_cinema": null,
@@ -6378,6 +6785,8 @@
           "statut_sync": "CALIBRE_MOTS",
           "is_cut": false,
           "niveau_fabrication": "ANIMATION_FLOW",
+          "fabrication_override": null,
+          "effective_fabrication_mode": "ANIMATION_FLOW",
           "cadrage_lip_sync": "FACE_CAM_LIPSYNC",
           "face_side": "center",
           "audio_natif_volume": 0.0,
@@ -6447,8 +6856,24 @@
           "validated_keyframe_version_id": null,
           "active_keyframe_version_id": "v1",
           "active_keyframe_index": 0,
+          "has_end_keyframe": false,
+          "end_keyframe_rel_path": null,
+          "end_keyframe_media_url": null,
+          "end_keyframe_validated": false,
+          "validated_end_keyframe_version_id": null,
+          "active_end_keyframe_version_id": null,
+          "active_end_keyframe_index": 0,
+          "end_keyframe_versions": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
           "flow_extra_reference_ids": [],
           "flow_extra_inspiration_ids": [],
+          "use_next_clip_end_frame": false,
           "has_flow_rush": false,
           "flow_rush_rel_path": null,
           "flow_rush_media_url": null,
@@ -6561,6 +6986,14 @@
                 }
               ]
             },
+            "end_keyframe": {
+              "active_version": 0,
+              "active_index": 0,
+              "total_versions": 0,
+              "validated": false,
+              "validated_version_id": null,
+              "versions": []
+            },
             "voice": {
               "active_version": 0,
               "active_index": 0,
@@ -6599,6 +7032,8 @@
           "statut_sync": "CALIBRE_MOTS",
           "is_cut": false,
           "niveau_fabrication": "ANIMATION_FLOW",
+          "fabrication_override": null,
+          "effective_fabrication_mode": "ANIMATION_FLOW",
           "cadrage_lip_sync": "MUET",
           "face_side": "center",
           "audio_natif_volume": 0.0,
@@ -6659,8 +7094,24 @@
           "validated_keyframe_version_id": null,
           "active_keyframe_version_id": "v1",
           "active_keyframe_index": 0,
+          "has_end_keyframe": false,
+          "end_keyframe_rel_path": null,
+          "end_keyframe_media_url": null,
+          "end_keyframe_validated": false,
+          "validated_end_keyframe_version_id": null,
+          "active_end_keyframe_version_id": null,
+          "active_end_keyframe_index": 0,
+          "end_keyframe_versions": {
+            "active_version": 0,
+            "active_index": 0,
+            "total_versions": 0,
+            "validated": false,
+            "validated_version_id": null,
+            "versions": []
+          },
           "flow_extra_reference_ids": [],
           "flow_extra_inspiration_ids": [],
+          "use_next_clip_end_frame": false,
           "has_flow_rush": false,
           "flow_rush_rel_path": null,
           "flow_rush_media_url": null,
@@ -6720,6 +7171,14 @@
                   "is_validated": false
                 }
               ]
+            },
+            "end_keyframe": {
+              "active_version": 0,
+              "active_index": 0,
+              "total_versions": 0,
+              "validated": false,
+              "validated_version_id": null,
+              "versions": []
             },
             "voice": {
               "active_version": 0,
@@ -7292,8 +7751,105 @@
       "suggested_filename": "C001_SC01_PL01_flow.mp4",
       "target_duration_sec": 6,
       "aspect_ratio": "9:16",
-      "prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Image clé de départ (C001)). Graphic charter: Charte visuelle 2D cel shading. Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic. Format: 9:16 aspect ratio. Format: 9:16 aspect ratio. Claire observe le fanal sur le mole. Actions des personnages : Claire leve les yeux vers le fanal. Humeur : Vigilance calme Cadrage : Plan moyen fixe, face camera (locuteur visible, lip-sync) Scene : Le mole Atmosphere de la scene : dense drifting sea mist immobile Lieu / environmental establishing view : REF_DECOR_MoleNoye Conditions de lumiere : cool misty dawn light grise diffuse, contre-jour doux dans la dense drifting sea mist Geometrie figee du lieu : Point de vue de reference : Face a la jetee depuis le quai sud | Reperes gauche : Bittes d'amarrage en granit | Reperes centre : Allee de pierre mouillee | Reperes droite : choppy dark sea sombre et dense drifting sea mist | Profondeur : Perspective fuyante vers le weathered coastal lighthouse | Entrees / sorties : Arrivee depuis le quai sud | Materiaux cles : Granit humide, fer rouille Personnages presents : REF_PERSO_Claire Elements presents : REF_AUTRE_FanalDeCuivre, visual style: Charte visuelle 2D cel shading. | Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw. clear unobstructed chin and neck. Duration: 6s (6 seconds), aspect ratio 9:16. No music, no dialogue, no speech.",
-      "flow_prompt_en": "Reference image mapping (strict order): Image 1 = Starting keyframe (Image clé de départ (C001)). Graphic charter: Charte visuelle 2D cel shading. Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic. Format: 9:16 aspect ratio. Format: 9:16 aspect ratio. Claire observe le fanal sur le mole. Actions des personnages : Claire leve les yeux vers le fanal. Humeur : Vigilance calme Cadrage : Plan moyen fixe, face camera (locuteur visible, lip-sync) Scene : Le mole Atmosphere de la scene : dense drifting sea mist immobile Lieu / environmental establishing view : REF_DECOR_MoleNoye Conditions de lumiere : cool misty dawn light grise diffuse, contre-jour doux dans la dense drifting sea mist Geometrie figee du lieu : Point de vue de reference : Face a la jetee depuis le quai sud | Reperes gauche : Bittes d'amarrage en granit | Reperes centre : Allee de pierre mouillee | Reperes droite : choppy dark sea sombre et dense drifting sea mist | Profondeur : Perspective fuyante vers le weathered coastal lighthouse | Entrees / sorties : Arrivee depuis le quai sud | Materiaux cles : Granit humide, fer rouille Personnages presents : REF_PERSO_Claire Elements presents : REF_AUTRE_FanalDeCuivre, visual style: Charte visuelle 2D cel shading. | Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw. clear unobstructed chin and neck. Duration: 6s (6 seconds), aspect ratio 9:16. No music, no dialogue, no speech.",
+      "prompt_en": "Graphic charter: Charte visuelle 2D cel shading. Reference image mapping (strict order): Image 1 = Starting keyframe (Start frame) (Image clé de départ (C001)). Static elements (keep unchanged): preserve exact identity and placement of Claire, Môle noyé, Fanal de cuivre, Consistent scene key light and soft natural shadows, calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw, clear unobstructed chin and neck. Allowed motion: Format: 9:16 aspect ratio. Format: 9:16 aspect ratio. Claire observe le fanal sur le mole. Actions des personnages : Claire leve les yeux vers le fanal. Humeur : Vigilance calme Cadrage : Plan moyen fixe, face camera (locuteur visible, lip-sync) Scene : Le mole Atmosphere de la scene : dense drifting sea mist immobile Lieu / environmental establishing view : REF_DECOR_MoleNoye Conditions de lumiere : cool misty dawn light grise diffuse, contre-jour doux dans la dense drifting sea mist Geometrie figee du lieu : Point de vue de reference : Face a la jetee depuis le quai sud | Reperes gauche : Bittes d'amarrage en granit | Reperes centre : Allee de pierre mouillee | Reperes droite : choppy dark sea sombre et dense drifting sea mist | Profondeur : Perspective fuyante vers le weathered coastal lighthouse | Entrees / sorties : Arrivee depuis le quai sud | Materiaux cles : Granit humide, fer rouille Personnages presents : REF_PERSO_Claire Elements presents : REF_AUTRE_FanalDeCuivre, visual style: Charte visuelle 2D cel shading. | Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Stays true until the last frame: mouth stays calmly closed and unobstructed. Reminder: maintain N-1 -> N -> N+1 continuity, keep face steady with sealed lips. Technical lock: Duration 6s (6 seconds), aspect ratio 9:16, single continuous shot, zero internal cuts.",
+      "flow_prompt_en": "Graphic charter: Charte visuelle 2D cel shading. Reference image mapping (strict order): Image 1 = Starting keyframe (Start frame) (Image clé de départ (C001)). Static elements (keep unchanged): preserve exact identity and placement of Claire, Môle noyé, Fanal de cuivre, Consistent scene key light and soft natural shadows, calm closed mouth, lips gently sealed for the entire clip duration, still relaxed jaw, clear unobstructed chin and neck. Allowed motion: Format: 9:16 aspect ratio. Format: 9:16 aspect ratio. Claire observe le fanal sur le mole. Actions des personnages : Claire leve les yeux vers le fanal. Humeur : Vigilance calme Cadrage : Plan moyen fixe, face camera (locuteur visible, lip-sync) Scene : Le mole Atmosphere de la scene : dense drifting sea mist immobile Lieu / environmental establishing view : REF_DECOR_MoleNoye Conditions de lumiere : cool misty dawn light grise diffuse, contre-jour doux dans la dense drifting sea mist Geometrie figee du lieu : Point de vue de reference : Face a la jetee depuis le quai sud | Reperes gauche : Bittes d'amarrage en granit | Reperes centre : Allee de pierre mouillee | Reperes droite : choppy dark sea sombre et dense drifting sea mist | Profondeur : Perspective fuyante vers le weathered coastal lighthouse | Entrees / sorties : Arrivee depuis le quai sud | Materiaux cles : Granit humide, fer rouille Personnages presents : REF_PERSO_Claire Elements presents : REF_AUTRE_FanalDeCuivre, visual style: Charte visuelle 2D cel shading. | Strict adherence to the project graphic charter; do NOT drift into generic stock photography if the charter specifies an illustrated or stylized aesthetic., clean uncluttered geometry, cinematic framing, coherent material textures, rich natural contrast, no text overlay, no watermark. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Constraints: positive framing, keep key visual elements and any text or title inside 9:16 vertical safe zones clear of top and bottom margins. Stays true until the last frame: mouth stays calmly closed and unobstructed. Reminder: maintain N-1 -> N -> N+1 continuity, keep face steady with sealed lips. Technical lock: Duration 6s (6 seconds), aspect ratio 9:16, single continuous shot, zero internal cuts.",
+      "flow_mode": "frames_to_video",
+      "use_next_clip_end_frame": false,
+      "has_end_keyframe": false,
+      "end_keyframe_url": null,
+      "end_frame_available": true,
+      "end_frame_active": false,
+      "end_frame_source": null,
+      "end_frame_plan_id": "SC01_PL02",
+      "end_frame_clip_code": "C002",
+      "end_frame_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole/02_KEYFRAMES/SC01_PL02_keyframe.png?v=1-2b68d47c",
+      "end_frame_guard_reason_fr": null,
+      "continuity_context": {
+        "scope": [
+          "projet",
+          "episode",
+          "scene",
+          "triplet_n_minus_1_n_n_plus_1"
+        ],
+        "projet": {
+          "project_id": "chasse-brume",
+          "display_name": "Le Chasse-Brume",
+          "default_ratio": "9:16",
+          "style_anchor": "Charte visuelle 2D cel shading."
+        },
+        "episode": {
+          "episode_id": "",
+          "titre": "",
+          "ratio_image": "9:16"
+        },
+        "scene": {
+          "scene_id": "SC01",
+          "decor_id": "REF_DECOR_MoleNoye",
+          "lighting_contract": "Consistent scene key light and soft natural shadows"
+        },
+        "triplet": {
+          "prev": null,
+          "current": {
+            "plan_id": "SC01_PL01",
+            "clip_code": "C001",
+            "scene_id": "SC01",
+            "decor_id": "REF_DECOR_MoleNoye",
+            "raccord_plan_precedent": "coupe_franche",
+            "cadrage_lip_sync": "FACE_CAM_LIPSYNC"
+          },
+          "next": {
+            "plan_id": "SC01_PL02",
+            "clip_code": "C002",
+            "scene_id": "SC01",
+            "decor_id": "REF_DECOR_MoleNoye",
+            "raccord_plan_precedent": "coupe_franche",
+            "cadrage_lip_sync": "MUET"
+          }
+        },
+        "present_entity_ids": [
+          "REF_PERSO_Claire",
+          "REF_DECOR_MoleNoye",
+          "REF_AUTRE_FanalDeCuivre"
+        ],
+        "present_entity_labels": [
+          "Claire",
+          "Môle noyé",
+          "Fanal de cuivre"
+        ],
+        "absent_entity_ids": [
+          "REF_PERSO_LeVeilleur"
+        ],
+        "absent_entity_labels": [
+          "Le Veilleur"
+        ],
+        "relative_scale_notes": [],
+        "camera_grammar": {
+          "bounded": true,
+          "zero_internal_cuts": true,
+          "allowed_moves": [
+            "locked_off",
+            "slow_push_in",
+            "slow_pull_back",
+            "gentle_pan",
+            "subtle_tilt",
+            "steady_tracking"
+          ],
+          "recommended_move": "slow_push_in"
+        },
+        "emotion_translation": {
+          "emotion_source": "vigilance contenue",
+          "observable_gestures_en": null
+        },
+        "raccord_priority": "N-1 -> N -> N+1",
+        "requires_persistence": false
+      },
+      "lint_warnings": [
+        {
+          "code": "HOLLOW_ADJECTIVES",
+          "severity": "warning",
+          "message_fr": "Adjectifs creux détectés (cinematic) : remplacez-les par des détails visuels ou gestuels concrets."
+        }
+      ],
       "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01_keyframe.png",
       "keyframe_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole/02_KEYFRAMES/SC01_PL01_keyframe.png?v=1-c24faaf0",
       "keyframe_exists": true,
@@ -7319,6 +7875,400 @@
           "media_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_Ep02_Episode_2_Le_Signal_du_Mole/02_KEYFRAMES/SC01_PL01_keyframe.png?v=1-c24faaf0"
         }
       ]
+    }
+  },
+  "lot1a_v13": {
+    "cd_18_lipsync": {
+      "routes": {
+        "delete_lipsync_version": [
+          "DELETE /api/projects/{pid}/episodes/{ep}/plans/{plan_id}/lipsync-versions/{version_index}",
+          "DELETE /api/episodes/{pid}/{ep}/plans/{plan_id}/lipsync-versions/{version_index}"
+        ]
+      },
+      "delete_response_fields": [
+        "deleted",
+        "deleted_version",
+        "remaining_count",
+        "was_active",
+        "needs_lipsync",
+        "versions",
+        "clip"
+      ],
+      "select_response_fields": [
+        "stale_lipsync",
+        "duree_lipsync_reelle_sec",
+        "clip"
+      ],
+      "scanner_rule": "lipsync_required AND qc_blocker_reason_fr -> clip_ls_ok=false, stale, eligible",
+      "boot_cleanup": {
+        "patterns": [
+          "*.tmp",
+          "*_lipsync_aligned*.wav"
+        ],
+        "protected": [
+          "_versions/",
+          "_archive/",
+          "05b_LIPSYNC_PRETS (valid takes)"
+        ]
+      },
+      "job_summary_examples": {
+        "assemblage": "Film final assemblé (56,7 s · contrôle qualité validé)",
+        "lipsync": "Synchronisation labiale terminée pour le clip C011",
+        "sanitized": "le plan: trop court"
+      }
+    },
+    "cd_19_montage_h": {
+      "error_code": "ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION",
+      "http_status": 422,
+      "rejected_message_fr": "Plan 1 (Scène 1) : combinaison contradictoire ('chevauchement_sonore=son_qui_deborde' + 'respiration=silence_appuye') — un son qui déborde sur le plan suivant est incompatible avec un silence appuyé en fin de plan. [ERR_H_CONFLICT_CHEVAUCHEMENT_RESPIRATION]",
+      "routes": {
+        "reset": [
+          "POST /api/projects/{pid}/episodes/{ep}/montage-plan/reset",
+          "POST /api/episodes/{pid}/{ep}/montage-plan/reset"
+        ]
+      },
+      "reset_neutral_values": {
+        "scene": {
+          "transition_entree": "coupe_franche",
+          "intensite_musicale": "normale"
+        },
+        "clip": {
+          "transition_montage": "coupe_franche",
+          "chevauchement_sonore": "aucun",
+          "respiration": "normale",
+          "accent_musical": "heriter_scene"
+        },
+        "preserved": [
+          "intention_montage_fr",
+          "finition_cinema"
+        ]
+      },
+      "direct_edit": "PATCH .../montage-plan {intention_montage_fr}"
+    },
+    "cd_17_fabrication": {
+      "allowed_values": [
+        "ANIMATION_FLOW",
+        "KEN_BURNS_2D"
+      ],
+      "resolution": "fabrication_override ?? episode.default_fabrication_mode ?? project.default_fabrication_mode ?? ANIMATION_FLOW",
+      "resolution_examples": {
+        "override_wins": "ANIMATION_FLOW",
+        "episode_over_project": "KEN_BURNS_2D",
+        "project_default": "KEN_BURNS_2D",
+        "backward_compatible": "ANIMATION_FLOW",
+        "legacy_niveau_kept": "KEN_BURNS_2D"
+      },
+      "routes": {
+        "project_default": [
+          "PATCH /api/projects/{pid}/default-fabrication-mode"
+        ],
+        "episode_default": [
+          "PATCH /api/projects/{pid}/episodes/{ep}/default-fabrication-mode",
+          "PATCH /api/episodes/{pid}/{ep}/default-fabrication-mode"
+        ],
+        "clip_override": [
+          "PATCH /api/projects/{pid}/episodes/{ep}/plans/{plan_id}",
+          "PATCH /api/episodes/{pid}/{ep}/plans/{plan_id}"
+        ],
+        "reset_overrides": [
+          "POST /api/projects/{pid}/episodes/{ep}/fabrication-overrides/reset",
+          "POST /api/episodes/{pid}/{ep}/fabrication-overrides/reset"
+        ]
+      },
+      "exposed_fields": {
+        "project": [
+          "default_fabrication_mode"
+        ],
+        "episode": [
+          "default_fabrication_mode",
+          "project_default_fabrication_mode"
+        ],
+        "plan": [
+          "fabrication_override",
+          "effective_fabrication_mode"
+        ]
+      }
+    }
+  },
+  "lot2a_v13": {
+    "schema_version": "v1.3-lot2a",
+    "two_bus_audio": {
+      "buses": [
+        "amb_bus",
+        "sfx_spot_bus"
+      ],
+      "amb_bus_sources": [
+        "music",
+        "sfx_ambiance"
+      ],
+      "amb_bus_sidechain": true,
+      "sidechain_amb_ratio": 2.8,
+      "sidechain_amb_threshold": 0.035,
+      "sidechain_amb_attack_ms": 35,
+      "sidechain_amb_release_ms": 350,
+      "ramp_sec": 0.35,
+      "sfx_spot_bus_sidechain": false,
+      "sfx_categories": [
+        "ambiance",
+        "ponctuel"
+      ],
+      "clip_offset_field": "offset_sec",
+      "category_deduction_samples": {
+        "scene_scope": "ambiance",
+        "ambient_keyword": "ambiance",
+        "spot_default": "ponctuel"
+      },
+      "offset_clamp_sample": 1.25
+    },
+    "native_audio_guard": {
+      "default_volume": 0.0,
+      "allowed_on_spoken_plan": false,
+      "anti_duplicate_sfx_guard": true,
+      "sample_spoken_blocked": {
+        "allowed": false,
+        "effective_volume": 0.0,
+        "blocked_reason_fr": "Le son natif Flow ne peut être activé que sur un plan non parlé (voix-off ou dialogue actif).",
+        "duplicate_sfx_warning": false,
+        "duplicate_sfx_ids": [],
+        "warning_fr": null
+      },
+      "sample_silent_with_sfx_warning": {
+        "allowed": true,
+        "effective_volume": 0.25,
+        "blocked_reason_fr": null,
+        "duplicate_sfx_warning": true,
+        "duplicate_sfx_ids": [
+          "sfx_01"
+        ],
+        "warning_fr": "Attention anti-doublon SFX : ce plan non parlé combine le son natif Flow avec au moins un bruitage placé."
+      }
+    },
+    "non_destructive_trim": {
+      "non_destructive": true,
+      "fields": [
+        "trim_start_sec",
+        "trim_end_sec"
+      ],
+      "voice_margin_sec": 0.18,
+      "auto_trim_enabled": false,
+      "invalidates_scenes_cache": true,
+      "invalidates_lipsync": false,
+      "routes": [
+        "POST /api/projects/{pid}/episodes/{ep}/clips/{clip_id}/video/trim",
+        "POST /api/episodes/{pid}/{ep}/clips/{clip_id}/video/trim",
+        "PATCH /api/projects/{pid}/episodes/{ep}/clips/{clip_id}"
+      ]
+    },
+    "tts_prosody": {
+      "silent_translation": true,
+      "new_ui_level1_controls": 0,
+      "samples": {
+        "murmure": "soft hushed whisper close to the mic, gentle breathy pacing",
+        "colere": "tense raised angry intensity, sharp consonants and driving cadence",
+        "unknown_fallback": "",
+        "empty_fallback": ""
+      }
+    },
+    "effective_fabrication_mode_wiring": {
+      "consumers": [
+        "scripts/assembler_episode_final.py",
+        "scripts/verifier_qc_montage.py",
+        "companion/assembly_pipeline.py",
+        "companion/video_pipeline.py",
+        "companion/montage_writer.py"
+      ],
+      "cli_flag": "--project-default-fabrication-mode",
+      "backward_compatible": true
+    }
+  },
+  "lot3a_v13": {
+    "schema_version": "v1.3-lot3a",
+    "lint_codes": [
+      "UNCHECKED_ENTITY",
+      "PREFER_LAST_FRAME_LINK",
+      "SINGLE_KEYFRAME_RECOMMENDED",
+      "HOLLOW_ADJECTIVES",
+      "CAMERA_ACTION_CONFLICT",
+      "ACTION_DENSITY_HIGH"
+    ],
+    "lint_non_blocking": true,
+    "continuity_scope": [
+      "projet",
+      "episode",
+      "scene",
+      "triplet_n_minus_1_n_n_plus_1"
+    ],
+    "flow_modes": [
+      "frames_to_video",
+      "ingredients_to_video"
+    ],
+    "end_frame_supported": true,
+    "end_frame_field": "use_next_clip_end_frame",
+    "eight_view_sheet_requires_real_test": true,
+    "default_turnaround_views": 4,
+    "default_sound_dialogue_block": false,
+    "prompt_sections": [
+      "Static elements (keep unchanged)",
+      "Allowed motion",
+      "Stays true until the last frame",
+      "Reminder"
+    ],
+    "sample_clean_lint_count": 0,
+    "sample_dirty_lint_codes": [
+      "HOLLOW_ADJECTIVES",
+      "CAMERA_ACTION_CONFLICT",
+      "ACTION_DENSITY_HIGH"
+    ]
+  },
+  "lot4a_v13": {
+    "schema_version": "v1.3-lot4a",
+    "qc_local_only": true,
+    "visual_ai_review_enabled": false,
+    "qc_triplet_frames": [
+      "start",
+      "middle",
+      "end"
+    ],
+    "scene_preview_supported": true,
+    "scene_preview_route": "POST /api/projects/{project_id}/episodes/{episode_id}/scenes/{scene_id}/render/preview",
+    "scene_preview_payload_route": "POST /api/projects/{project_id}/episodes/{episode_id}/render/preview",
+    "animatic_preview_fallback": true,
+    "animatic_allowed_on_final": false,
+    "inter_scene_warnings_non_blocking": true,
+    "luminance_jump_threshold": 35.0,
+    "histogram_jump_threshold": 0.45,
+    "sample_luminance_jump_codes": [
+      "WARN_DECOR_LUMINANCE_JUMP"
+    ],
+    "sample_inter_scene_warning_codes": [
+      "WARN_INTER_SCENE_AUDIO_TAIL",
+      "WARN_INTER_SCENE_TRANSITION_DURATION",
+      "WARN_INTER_SCENE_MUSIC_MODULATION",
+      "WARN_INTER_SCENE_SHORT_SCENE"
+    ],
+    "sample_timecode_label": "01:05"
+  },
+  "v131_import_endframe": {
+    "schema_version": "v1.3.1",
+    "accepted_image_formats": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp"
+    ],
+    "max_upload_bytes": 15728640,
+    "upload_content_types": [
+      "multipart/form-data",
+      "application/json"
+    ],
+    "upload_payload_contract": {
+      "multipart": {
+        "file_field": "file",
+        "optional_fields": [
+          "description_fr",
+          "note_fr"
+        ]
+      },
+      "json": {
+        "required_fields": [
+          "content_base64"
+        ],
+        "optional_fields": [
+          "filename",
+          "description_fr",
+          "note_fr"
+        ],
+        "accepted_aliases": [
+          "image_base64",
+          "data_url"
+        ]
+      }
+    },
+    "end_frame_priority": [
+      "clip_end_keyframe",
+      "next_clip_keyframe"
+    ],
+    "routes": {
+      "upload_reference": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/references/{ref_id}/upload",
+        "POST /api/episodes/{project_id}/{episode_id}/references/{ref_id}/upload"
+      ],
+      "upload_keyframe": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/keyframe/upload",
+        "POST /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/keyframe/upload",
+        "POST /api/episodes/{project_id}/{episode_id}/plans/{clip_id}/keyframe/upload"
+      ],
+      "upload_end_keyframe": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe/upload",
+        "POST /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe/upload",
+        "POST /api/episodes/{project_id}/{episode_id}/plans/{clip_id}/end-keyframe/upload"
+      ],
+      "generate_end_keyframe": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe/generate",
+        "POST /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe/generate",
+        "POST /api/episodes/{project_id}/{episode_id}/plans/{clip_id}/end-keyframe/generate"
+      ],
+      "select_end_keyframe": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe/select",
+        "POST /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe/select",
+        "PATCH /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe-version",
+        "PATCH /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe-version"
+      ],
+      "validate_end_keyframe": [
+        "POST /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe/validate",
+        "POST /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe/validate",
+        "POST /api/episodes/{project_id}/{episode_id}/plans/{clip_id}/end-keyframe/validate"
+      ],
+      "delete_end_keyframe_version": [
+        "DELETE /api/projects/{project_id}/episodes/{episode_id}/clips/{clip_id}/end-keyframe/versions/{version_id}",
+        "DELETE /api/episodes/{project_id}/{episode_id}/clips/{clip_id}/end-keyframe/versions/{version_id}",
+        "DELETE /api/episodes/{project_id}/{episode_id}/plans/{clip_id}/end-keyframe/versions/{version_id}"
+      ]
+    },
+    "exposed_clip_fields": [
+      "has_end_keyframe",
+      "end_keyframe_rel_path",
+      "end_keyframe_media_url",
+      "end_keyframe_validated",
+      "validated_end_keyframe_version_id",
+      "active_end_keyframe_version_id",
+      "active_end_keyframe_index",
+      "end_keyframe_versions"
+    ],
+    "exposed_flow_card_fields": [
+      "has_end_keyframe",
+      "end_keyframe_url",
+      "end_frame_source",
+      "end_frame_active",
+      "end_frame_available"
+    ],
+    "samples": {
+      "reference_upload": {
+        "uploaded": true,
+        "source": "upload",
+        "version_created": 2,
+        "version_id": "v2",
+        "filename": "claire_alt.png"
+      },
+      "keyframe_upload": {
+        "uploaded": true,
+        "source": "upload",
+        "plan_id": "SC01_PL01",
+        "keyframe_rel_path": "02_KEYFRAMES/SC01_PL01_keyframe.png",
+        "keyframe_validated": false
+      },
+      "end_keyframe_active_flow": {
+        "flow_mode": "frames_to_video",
+        "has_end_keyframe": true,
+        "end_frame_active": true,
+        "end_frame_source": "clip_end_keyframe"
+      },
+      "end_keyframe_fallback_flow": {
+        "flow_mode": "frames_to_video",
+        "has_end_keyframe": false,
+        "end_frame_active": true,
+        "end_frame_source": "next_clip_keyframe"
+      }
     }
   }
 }

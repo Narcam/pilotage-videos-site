@@ -70,7 +70,9 @@ export function JobProgressCard({
   const hasSubProgress = subProgressPct !== null || Boolean(subStageLabel);
 
   const lastLineRaw = job.lines[job.lines.length - 1];
-  const lastLine = lastLineRaw ? sanitizeJobTextForDisplay(lastLineRaw) : null;
+  const lastLine =
+    sanitizeJobTextForDisplay(job.summary_fr) ??
+    (lastLineRaw ? sanitizeJobTextForDisplay(lastLineRaw) : null);
 
   const palette =
     accent === "violet"
