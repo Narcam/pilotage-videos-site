@@ -1630,7 +1630,7 @@
     "generated_at": "2026-12-08T10:00:00+00:00",
     "project_count": 2,
     "episode_count": 2,
-    "sha256": "9fa20611e1c410ef61f42d74d07db7912ed5b9855cfc546c44a08927c264a622",
+    "sha256": "94113f51b5ce2d33abd8777da4376c4aec876a2694b769c51f3304fbd5651d19",
     "snapshot": {
       "schema_version": "1.0",
       "generated_at": "2026-12-08T10:00:00+00:00",
@@ -2973,6 +2973,7 @@
                     "rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
                     "media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
                     "size_bytes": 12,
+                    "updated_at": "2026-12-08T10:00:00+00:00",
                     "is_latest": true
                   }
                 ],
@@ -4763,6 +4764,7 @@
         "rel_path": "04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
         "media_url": "/api/media/chasse-brume/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs/04_RUSHS_PRETS_FLOW/2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs_FINAL_V4.mp4",
         "size_bytes": 12,
+        "updated_at": "2026-12-08T10:00:00+00:00",
         "is_latest": true
       }
     ],

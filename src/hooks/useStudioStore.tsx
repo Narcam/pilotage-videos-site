@@ -73,6 +73,11 @@ import type {
   WaveformResponse,
 } from "../contracts/companionSchemas";
 import {
+  getJobTimestampMs,
+  getLatestRenderSuccessMs,
+  isRenderJobAction,
+} from "../components/film/filmFormatters";
+import {
   addSfxToLibrary as apiAddSfxToLibrary,
   addEpisodeInspiration as apiAddEpisodeInspiration,
   applyMontagePlanAi as apiApplyMontagePlanAi,
@@ -292,6 +297,7 @@ export interface FailedJobAlert {
   planId: string | null;
   clipCode: string | null;
   message: string;
+  finishedAtMs?: number | null;
 }
 
 export function shouldSurfaceFailedJob(
@@ -401,6 +407,7 @@ export function shouldClearFailedJobAlert(
   if (!alert) {
     return false;
   }
+  const alertIsRender = isRenderJobAction(alert.action);
   return jobs.some((job) => {
     if (job.status !== "QUEUED" && job.status !== "RUNNING" && job.status !== "SUCCEEDED") {
       return false;
@@ -408,8 +415,16 @@ export function shouldClearFailedJobAlert(
     if (job.job_id === alert.jobId) {
       return true;
     }
-    if (job.action !== alert.action) {
+    const sameAction = job.action === alert.action;
+    const bothRender = alertIsRender && isRenderJobAction(job.action);
+    if (!sameAction && !bothRender) {
       return false;
+    }
+    if (bothRender && job.status === "SUCCEEDED" && alert.finishedAtMs != null) {
+      const jobTsMs = getJobTimestampMs(job);
+      if (jobTsMs !== null && jobTsMs < alert.finishedAtMs) {
+        return false;
+      }
     }
     const rawPlanId = job.metadata?.plan_id;
     const jobPlanId = typeof rawPlanId === "string" && rawPlanId.trim() ? rawPlanId : null;
@@ -3681,6 +3696,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         planId: typeof rawPlanId === "string" && rawPlanId.trim() ? rawPlanId : null,
         clipCode: typeof rawClipCode === "string" && rawClipCode.trim() ? rawClipCode : null,
         message: sanitizeJobErrorForDisplay(rawErr, newlyFailed.action),
+        finishedAtMs: getJobTimestampMs(newlyFailed),
       });
     } else {
       setLastFailedJobAlert((prev) =>
@@ -3688,6 +3704,22 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       );
     }
   }, [jobsData.jobs]);
+
+  useEffect(() => {
+    const latestSuccessMs = getLatestRenderSuccessMs([], filmState);
+    if (latestSuccessMs === null) {
+      return;
+    }
+    setLastFailedJobAlert((prev) => {
+      if (!prev || !isRenderJobAction(prev.action)) {
+        return prev;
+      }
+      if (prev.finishedAtMs != null && latestSuccessMs >= prev.finishedAtMs) {
+        return null;
+      }
+      return prev;
+    });
+  }, [filmState]);
 
   const dismissFailedJobAlert = useCallback(() => {
     setLastFailedJobAlert(null);

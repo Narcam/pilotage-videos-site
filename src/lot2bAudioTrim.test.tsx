@@ -198,4 +198,66 @@ describe("Lot 2b — Son naturel 2 bus, garde-fou Flow & coupe non destructive",
     expect(trimErr.message).toMatch(/tronquerait la voix/i);
     expect(trimErr.message).not.toMatch(/trim_end_sec/i);
   });
+
+  it("v1.3.1-fix-b: borne la lecture du lecteur vidéo dans ClipVideoPanel sur trim_start_sec / trim_end_sec", () => {
+    window.history.replaceState({}, "", "/#/montage");
+    const detail = FIXTURE_EPISODE_DETAILS[EP01_ID]!;
+    const basePlan = detail.plans.find((p) => !p.is_cut && p.has_flow_rush)!;
+    const trimmedPlan = {
+      ...basePlan,
+      has_before_after: true,
+      has_lipsync: true,
+      lipsync_url: "https://example.test/lipsync.mp4",
+      lipsync_media_url: "https://example.test/lipsync.mp4",
+      video_source_url: "https://example.test/rush.mp4",
+      trim_start_sec: 1.0,
+      trim_end_sec: 3.0,
+    };
+
+    render(
+      <MemoryRouter>
+        <StudioProvider>
+          <ClipVideoPanel
+            projectId={detail.project_id}
+            episodeId={detail.episode_id}
+            aspectRatio="16:9"
+            plan={trimmedPlan}
+            readOnly={false}
+            canLoadCompanionMedia={true}
+            compareMode="split"
+            onCompareModeChange={() => {}}
+          />
+        </StudioProvider>
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getAllByText("Lecture bornée : 1,0 s – 3,0 s (2,0 s)").length,
+    ).toBeGreaterThanOrEqual(1);
+
+    const video = document.querySelector("video") as HTMLVideoElement | null;
+    expect(video).not.toBeNull();
+    const pauseSpy = vi.spyOn(video!, "pause").mockImplementation(() => undefined);
+
+    // onLoadedMetadata quand currentTime < trim_start_sec -> cale sur 1.0
+    video!.currentTime = 0;
+    fireEvent.loadedMetadata(video!);
+    expect(video!.currentTime).toBe(1.0);
+
+    // onPlay quand currentTime >= trim_end_sec -> cale sur 1.0
+    video!.currentTime = 4.2;
+    fireEvent.play(video!);
+    expect(video!.currentTime).toBe(1.0);
+
+    // onTimeUpdate à l'intérieur de la plage -> ne met pas en pause
+    video!.currentTime = 2.0;
+    fireEvent.timeUpdate(video!);
+    expect(pauseSpy).not.toHaveBeenCalled();
+
+    // onTimeUpdate >= trim_end_sec -> pause + cale sur trim_end_sec
+    video!.currentTime = 3.2;
+    fireEvent.timeUpdate(video!);
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
+    expect(video!.currentTime).toBe(3.0);
+  });
 });

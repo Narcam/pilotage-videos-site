@@ -1943,6 +1943,7 @@ export const FilmRenderItemSchema = z.object({
   size_bytes: z.number().int().nonnegative(),
   is_latest: z.boolean(),
   drive_web_view_link: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
 });
 
 export const FilmPreviewItemSchema = z.object({
@@ -1950,6 +1951,7 @@ export const FilmPreviewItemSchema = z.object({
   rel_path: z.string().min(1),
   media_url: z.string(),
   size_bytes: z.number().int().nonnegative(),
+  updated_at: z.string().nullable().optional(),
 });
 
 export const BlockingLipsyncClipSchema = z.object({
@@ -1999,6 +2001,7 @@ export const FilmScenePreviewItemSchema = z.object({
   rel_path: z.string().min(1),
   media_url: z.string(),
   size_bytes: z.number().int().nonnegative(),
+  updated_at: z.string().nullable().optional(),
 });
 
 export const InterSceneWarningSchema = z.object({

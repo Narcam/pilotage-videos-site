@@ -17,6 +17,7 @@ import {
   formatDiagnosticPlanLabel,
   formatDurationFr,
   formatQcVerdictFr,
+  formatShortDateFr,
   formatTimecodeMmSs,
   sanitizeFilmDiagnosticText,
 } from "./filmFormatters";
@@ -59,6 +60,7 @@ export function FilmPlayerSection({
       size_bytes: 0,
       is_latest: ver.is_latest,
       drive_web_view_link: ver.drive_web_view_link ?? null,
+      updated_at: null,
     }));
   }, [episodeDetail.final_video_versions, filmState]);
 
@@ -72,6 +74,7 @@ export function FilmPlayerSection({
         rel_path: episodeDetail.preview_video_rel_path,
         media_url: "",
         size_bytes: 0,
+        updated_at: null,
       };
     }
     return null;
@@ -301,27 +304,39 @@ export function FilmPlayerSection({
               onChange={(e) => setSelectedKey(e.target.value)}
               className="min-h-[44px] min-w-[44px] w-full rounded-md border border-[#7A7A7A] bg-[#121212] px-3 text-xs font-medium text-[#F2F2F2] md:h-9 md:min-h-0 md:min-w-0"
             >
-              {renders.map((ver) => (
-                <option key={ver.rel_path} value={ver.rel_path}>
-                  Film final {ver.version_label}
-                  {ver.is_latest ? " (Dernière)" : ""}
-                  {ver.size_bytes > 0 ? ` · ${formatBytesFr(ver.size_bytes)}` : ""}
-                </option>
-              ))}
-              {previewItem && (
-                <option value={PREVIEW_OPTION_VALUE}>
-                  Aperçu rapide
-                  {previewItem.size_bytes > 0
-                    ? ` · ${formatBytesFr(previewItem.size_bytes)}`
-                    : ""}
-                </option>
-              )}
-              {scenePreviews.map((sp) => (
-                <option key={sp.scene_id} value={`${SCENE_PREVIEW_PREFIX}${sp.scene_id}`}>
-                  Aperçu scène {sp.scene_id}
-                  {sp.size_bytes > 0 ? ` · ${formatBytesFr(sp.size_bytes)}` : ""}
-                </option>
-              ))}
+              {renders.map((ver) => {
+                const dateLabel = formatShortDateFr(ver.updated_at);
+                return (
+                  <option key={ver.rel_path} value={ver.rel_path}>
+                    Film final {ver.version_label}
+                    {ver.is_latest ? " (Dernière)" : ""}
+                    {dateLabel ? ` · ${dateLabel}` : ""}
+                    {ver.size_bytes > 0 ? ` · ${formatBytesFr(ver.size_bytes)}` : ""}
+                  </option>
+                );
+              })}
+              {previewItem && (() => {
+                const dateLabel = formatShortDateFr(previewItem.updated_at);
+                return (
+                  <option value={PREVIEW_OPTION_VALUE}>
+                    Aperçu rapide
+                    {dateLabel ? ` · ${dateLabel}` : ""}
+                    {previewItem.size_bytes > 0
+                      ? ` · ${formatBytesFr(previewItem.size_bytes)}`
+                      : ""}
+                  </option>
+                );
+              })()}
+              {scenePreviews.map((sp) => {
+                const dateLabel = formatShortDateFr(sp.updated_at);
+                return (
+                  <option key={sp.scene_id} value={`${SCENE_PREVIEW_PREFIX}${sp.scene_id}`}>
+                    Aperçu scène {sp.scene_id}
+                    {dateLabel ? ` · ${dateLabel}` : ""}
+                    {sp.size_bytes > 0 ? ` · ${formatBytesFr(sp.size_bytes)}` : ""}
+                  </option>
+                );
+              })}
             </select>
           </div>
         )}

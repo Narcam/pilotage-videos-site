@@ -1,4 +1,8 @@
-import type { BlockingLipsyncClip } from "../../contracts/companionSchemas";
+import type {
+  BlockingLipsyncClip,
+  FilmStateResponse,
+  Job,
+} from "../../contracts/companionSchemas";
 
 export const TEMP_CATEGORY_ORDER = [
   "scenes_cache",
@@ -202,4 +206,148 @@ export function sanitizeFilmDiagnosticText(raw: string | null | undefined): stri
     .replace(/\s*\(\s*\)/g, "")
     .replace(/\s{2,}/g, " ")
     .trim();
+}
+
+const SHORT_DATE_FR_FORMATTER = new Intl.DateTimeFormat("fr-FR", {
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+export function formatShortDateFr(iso: string | null | undefined): string | null {
+  const raw = iso?.trim();
+  if (!raw) {
+    return null;
+  }
+  const date = new Date(raw);
+  if (!Number.isFinite(date.getTime())) {
+    return null;
+  }
+  const parts = SHORT_DATE_FR_FORMATTER.formatToParts(date);
+  const byType = new Map(parts.map((part) => [part.type, part.value]));
+  const day = byType.get("day");
+  const month = byType.get("month");
+  const hour = byType.get("hour");
+  const minute = byType.get("minute");
+  if (!day || !month || !hour || !minute) {
+    return null;
+  }
+  return `${day}/${month} ${hour}:${minute}`;
+}
+
+export function isRenderJobAction(action: string | null | undefined): boolean {
+  return (
+    action === "render_preview" ||
+    action === "render_scene_preview" ||
+    action === "render_final"
+  );
+}
+
+export function parseIsoTimestampMs(raw: string | null | undefined): number | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const ms = Date.parse(trimmed);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+export function getJobTimestampMs(job: Job): number | null {
+  return parseIsoTimestampMs(
+    job.finished_at ?? job.updated_at ?? job.started_at ?? job.created_at,
+  );
+}
+
+type FilmTimestampsSlice = Pick<
+  FilmStateResponse,
+  "preview" | "renders" | "scene_previews"
+> | null;
+
+export function getLatestRenderSuccessMs(
+  jobs: ReadonlyArray<Job>,
+  filmState?: FilmTimestampsSlice,
+): number | null {
+  let maxMs: number | null = null;
+  const consider = (raw: string | null | undefined) => {
+    const ms = parseIsoTimestampMs(raw);
+    if (ms !== null && (maxMs === null || ms > maxMs)) {
+      maxMs = ms;
+    }
+  };
+
+  if (filmState) {
+    consider(filmState.preview?.updated_at);
+    for (const render of filmState.renders) {
+      consider(render.updated_at);
+    }
+    for (const sp of filmState.scene_previews ?? []) {
+      consider(sp.updated_at);
+    }
+  }
+
+  for (const job of jobs) {
+    if (isRenderJobAction(job.action) && job.status === "SUCCEEDED") {
+      const ms = getJobTimestampMs(job);
+      if (ms !== null && (maxMs === null || ms > maxMs)) {
+        maxMs = ms;
+      }
+    }
+  }
+
+  return maxMs;
+}
+
+export function resolveActiveFailedRenderJob(
+  jobs: ReadonlyArray<Job>,
+  filmState?: FilmTimestampsSlice,
+  dismissedJobIds?: ReadonlySet<string>,
+): Job | null {
+  let candidate: Job | null = null;
+  let candidateIndex = -1;
+  let candidateMs: number | null = null;
+
+  for (let i = 0; i < jobs.length; i += 1) {
+    const job = jobs[i];
+    if (!job || !isRenderJobAction(job.action) || job.status !== "FAILED") {
+      continue;
+    }
+    const ms = getJobTimestampMs(job);
+    if (candidate === null) {
+      candidate = job;
+      candidateIndex = i;
+      candidateMs = ms;
+    } else if (ms !== null && (candidateMs === null || ms > candidateMs)) {
+      candidate = job;
+      candidateIndex = i;
+      candidateMs = ms;
+    }
+  }
+
+  if (!candidate) {
+    return null;
+  }
+
+  const latestSuccessMs = getLatestRenderSuccessMs(jobs, filmState);
+  if (candidateMs !== null && latestSuccessMs !== null && latestSuccessMs >= candidateMs) {
+    return null;
+  }
+  if (candidateMs === null) {
+    const hasNewerSucceededRender = jobs.some(
+      (job, idx) =>
+        idx < candidateIndex &&
+        isRenderJobAction(job.action) &&
+        job.status === "SUCCEEDED",
+    );
+    if (hasNewerSucceededRender) {
+      return null;
+    }
+  }
+
+  if (dismissedJobIds?.has(candidate.job_id)) {
+    return null;
+  }
+
+  return candidate;
 }

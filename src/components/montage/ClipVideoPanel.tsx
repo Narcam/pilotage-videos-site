@@ -29,7 +29,11 @@ import {
   sanitizeMontageUiMessage,
 } from "../histoire/refFormatters";
 import { JobProgressCard } from "../JobProgressCard";
-import { MediaImagePreview, MediaVideoPreview } from "../MediaPreview";
+import {
+  formatBoundedTrimLabel,
+  MediaImagePreview,
+  MediaVideoPreview,
+} from "../MediaPreview";
 import { FlowCardPanel } from "./FlowCardPanel";
 import { FlowGuideAccordion } from "./FlowGuideAccordion";
 
@@ -452,6 +456,11 @@ export function ClipVideoPanel({
         ? `${src ?? ""}::rush-${rushSlot?.active_version ?? 0}-${rushSlot?.sha256 ?? ""}`
         : `${src ?? ""}::ls-${lipsyncSlot?.active_version ?? 0}-${lipsyncSlot?.sha256 ?? ""}`;
 
+    const boundedTrimLabel = formatBoundedTrimLabel(
+      plan.trim_start_sec,
+      plan.trim_end_sec,
+    );
+
     if (canLoadCompanionMedia && src) {
       return (
         <div className="flex flex-col gap-1.5">
@@ -463,8 +472,15 @@ export function ClipVideoPanel({
               poster={keyframeSrc}
               label={`${plan.clip_code} — ${stateLabel}`}
               aspectRatio={aspectRatio}
+              trimStartSec={plan.trim_start_sec ?? null}
+              trimEndSec={plan.trim_end_sec ?? null}
             />
           </div>
+          {boundedTrimLabel && (
+            <p className="text-center text-[11px] tabular-nums text-[#38BDF8]">
+              {boundedTrimLabel}
+            </p>
+          )}
         </div>
       );
     }
@@ -535,6 +551,11 @@ export function ClipVideoPanel({
             ? "Affiché dans le moniteur principal (activez Côte à côte pour comparer deux flux)."
             : "Aucune vidéo générée ou importée sur ce clip."}
         </p>
+        {hasVideo && formatBoundedTrimLabel(plan.trim_start_sec, plan.trim_end_sec) && (
+          <p className="text-[11px] tabular-nums text-[#38BDF8]">
+            {formatBoundedTrimLabel(plan.trim_start_sec, plan.trim_end_sec)}
+          </p>
+        )}
       </div>
     );
   };

@@ -3,7 +3,10 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { FilmAssemblySection } from "./components/film/FilmAssemblySection";
-import { StudioProvider } from "./hooks/useStudioStore";
+import { FilmPlayerSection } from "./components/film/FilmPlayerSection";
+import { formatShortDateFr } from "./components/film/filmFormatters";
+import type { Job } from "./contracts/companionSchemas";
+import { StudioProvider, shouldClearFailedJobAlert } from "./hooks/useStudioStore";
 import {
   FIXTURE_EPISODE_DETAILS,
   FIXTURE_FILM_STATES,
@@ -156,5 +159,187 @@ describe("Lot 4b — QC visuel 100 % local, Aperçu mono-scène & Animatique pr�
       name: /Assembler le film final/i,
     });
     expect(finalButton).toBeDisabled();
+  });
+
+  it("v1.3.1-fix-b: purge l'erreur d'assemblage après un rendu réussi ou plus récent et permet de fermer une erreur active", () => {
+    const baseFilmState = FIXTURE_FILM_STATES[EP01_ID]!;
+    const baseDetail = FIXTURE_EPISODE_DETAILS[EP01_ID]!;
+    const oldFailedRender: Job = {
+      job_id: "job_render_failed_old",
+      action: "render_final",
+      kind: "render_final",
+      status: "FAILED",
+      resumable: false,
+      cancellable: false,
+      exit_code: 2,
+      created_at: "2026-12-22T20:00:00Z",
+      started_at: "2026-12-22T20:00:01Z",
+      finished_at: "2026-12-22T20:00:10Z",
+      lines: ["Contrôle qualité avant assemblage"],
+      next_line: 1,
+      result: null,
+      error: "Process exited with code 2",
+      metadata: {},
+    };
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <FilmAssemblySection
+          filmState={{
+            ...baseFilmState,
+            preview: baseFilmState.preview
+              ? { ...baseFilmState.preview, updated_at: "2026-12-22T19:00:00Z" }
+              : null,
+          }}
+          episodeDetail={baseDetail}
+          assemblyBlockersFr={[]}
+          jobs={[oldFailedRender]}
+          isFixture={false}
+          localMediaMissing={false}
+          lastRenderBlockedError={null}
+          onStartPreview={vi.fn().mockResolvedValue(null)}
+          onStartFinal={vi.fn().mockResolvedValue(null)}
+          onCancelJob={vi.fn().mockResolvedValue(undefined)}
+          onResolveFixtureBlocking={vi.fn()}
+          onClearBlockedError={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    // Erreur active visible avec bouton Fermer
+    expect(screen.getByRole("alert")).toHaveTextContent(/Contrôle qualité bloquant/i);
+    expect(screen.getByRole("button", { name: /Fermer l'alerte d'erreur/i })).toBeInTheDocument();
+
+    // 1. Purge automatique dès qu'un aperçu rapide plus récent existe dans filmState
+    rerender(
+      <MemoryRouter>
+        <FilmAssemblySection
+          filmState={{
+            ...baseFilmState,
+            preview: baseFilmState.preview
+              ? { ...baseFilmState.preview, updated_at: "2026-12-22T22:04:00Z" }
+              : null,
+          }}
+          episodeDetail={baseDetail}
+          assemblyBlockersFr={[]}
+          jobs={[oldFailedRender]}
+          isFixture={false}
+          localMediaMissing={false}
+          lastRenderBlockedError={null}
+          onStartPreview={vi.fn().mockResolvedValue(null)}
+          onStartFinal={vi.fn().mockResolvedValue(null)}
+          onCancelJob={vi.fn().mockResolvedValue(undefined)}
+          onResolveFixtureBlocking={vi.fn()}
+          onClearBlockedError={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // 2. Fermeture manuelle d'une erreur encore active
+    const newerFailedRender: Job = {
+      ...oldFailedRender,
+      job_id: "job_render_failed_new",
+      finished_at: "2026-12-22T23:00:00Z",
+    };
+    rerender(
+      <MemoryRouter>
+        <FilmAssemblySection
+          filmState={{
+            ...baseFilmState,
+            preview: baseFilmState.preview
+              ? { ...baseFilmState.preview, updated_at: "2026-12-22T22:04:00Z" }
+              : null,
+          }}
+          episodeDetail={baseDetail}
+          assemblyBlockersFr={[]}
+          jobs={[newerFailedRender]}
+          isFixture={false}
+          localMediaMissing={false}
+          lastRenderBlockedError={null}
+          onStartPreview={vi.fn().mockResolvedValue(null)}
+          onStartFinal={vi.fn().mockResolvedValue(null)}
+          onCancelJob={vi.fn().mockResolvedValue(undefined)}
+          onResolveFixtureBlocking={vi.fn()}
+          onClearBlockedError={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Fermer l'alerte d'erreur/i }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // 3. shouldClearFailedJobAlert efface une erreur de rendu dès qu'un autre rendu réussit plus tard (mais pas s'il est plus ancien)
+    const renderAlert = {
+      jobId: oldFailedRender.job_id,
+      action: "render_final",
+      planId: null,
+      clipCode: null,
+      message: "Échec rendu final",
+      finishedAtMs: Date.parse("2026-12-22T20:00:10Z"),
+    };
+    const earlierPreviewDone: Job = {
+      ...oldFailedRender,
+      job_id: "job_preview_done_old",
+      action: "render_preview",
+      kind: "render_preview",
+      status: "SUCCEEDED",
+      finished_at: "2026-12-22T19:55:00Z",
+      error: null,
+    };
+    const laterPreviewDone: Job = {
+      ...earlierPreviewDone,
+      job_id: "job_preview_done_new",
+      finished_at: "2026-12-22T20:05:00Z",
+    };
+    expect(shouldClearFailedJobAlert(renderAlert, [earlierPreviewDone])).toBe(false);
+    expect(shouldClearFailedJobAlert(renderAlert, [laterPreviewDone])).toBe(true);
+  });
+
+  it("v1.3.1-fix-b: affiche la date/heure locale FR courte dans Version affichée lorsque updated_at est présent", () => {
+    const baseFilmState = FIXTURE_FILM_STATES[EP01_ID]!;
+    const baseDetail = FIXTURE_EPISODE_DETAILS[EP01_ID]!;
+    const isoRender = "2026-12-22T22:04:00Z";
+    const isoPreview = "2026-12-22T21:15:00Z";
+    const isoScene = "2026-12-22T20:30:00Z";
+    const expectedRenderDate = formatShortDateFr(isoRender);
+    const expectedPreviewDate = formatShortDateFr(isoPreview);
+    const expectedSceneDate = formatShortDateFr(isoScene);
+    expect(expectedRenderDate).toMatch(/^\d{2}\/\d{2} \d{2}:\d{2}$/);
+    expect(expectedPreviewDate).toMatch(/^\d{2}\/\d{2} \d{2}:\d{2}$/);
+    expect(expectedSceneDate).toMatch(/^\d{2}\/\d{2} \d{2}:\d{2}$/);
+
+    const datedFilmState = {
+      ...baseFilmState,
+      renders: baseFilmState.renders.map((r, idx) =>
+        idx === 0 ? { ...r, updated_at: isoRender } : r,
+      ),
+      preview: baseFilmState.preview
+        ? { ...baseFilmState.preview, updated_at: isoPreview }
+        : null,
+      scene_previews: (baseFilmState.scene_previews ?? []).map((sp) => ({
+        ...sp,
+        updated_at: isoScene,
+      })),
+    };
+
+    render(
+      <MemoryRouter>
+        <FilmPlayerSection
+          projectId={baseDetail.project_id}
+          episodeId={baseDetail.episode_id}
+          episodeDetail={baseDetail}
+          filmState={datedFilmState}
+          isFixture={true}
+          canStreamCompanion={false}
+        />
+      </MemoryRouter>,
+    );
+
+    const select = screen.getByLabelText(/Version affichée/i) as HTMLSelectElement;
+    const options = Array.from(select.options).map((o) => o.textContent ?? "");
+    expect(options.some((t) => t.includes(`Film final V2 (Dernière) · ${expectedRenderDate}`))).toBe(true);
+    expect(options.some((t) => t.includes(`Aperçu rapide · ${expectedPreviewDate}`))).toBe(true);
+    expect(options.some((t) => t.includes(`Aperçu scène SC02 · ${expectedSceneDate}`))).toBe(true);
   });
 });

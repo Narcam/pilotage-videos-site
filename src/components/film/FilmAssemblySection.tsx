@@ -5,8 +5,9 @@ import {
   Clapperboard,
   Play,
   Sparkles,
+  X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type {
   EpisodeDetailResponse,
@@ -21,7 +22,12 @@ import {
   sanitizeMontagePlanText,
 } from "../../lib/montagePlanLabels";
 import { JobProgressCard } from "../JobProgressCard";
-import { formatBlockingReasonFr } from "./filmFormatters";
+import {
+  formatBlockingReasonFr,
+  getLatestRenderSuccessMs,
+  isRenderJobAction,
+  resolveActiveFailedRenderJob,
+} from "./filmFormatters";
 
 interface FilmAssemblySectionProps {
   filmState: FilmStateResponse | null;
@@ -64,6 +70,10 @@ export function FilmAssemblySection({
   const [busyAction, setBusyAction] = useState<"preview" | "scene_preview" | "final" | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [dismissedFailedJobIds, setDismissedFailedJobIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const prevSuccessMsRef = useRef<number | null>(null);
   const chapters = filmState?.chapters ?? [];
   const [selectedSceneId, setSelectedSceneId] = useState<string>(chapters[0]?.scene_id ?? "");
 
@@ -84,7 +94,7 @@ export function FilmAssemblySection({
 
   const activePreviewJob = jobs.find(
     (j) =>
-      j.action === "render_preview" &&
+      (j.action === "render_preview" || j.action === "render_scene_preview") &&
       (j.status === "QUEUED" || j.status === "RUNNING"),
   );
   const activeFinalJob = jobs.find(
@@ -93,16 +103,26 @@ export function FilmAssemblySection({
       (j.status === "QUEUED" || j.status === "RUNNING"),
   );
   const isJobRunning = Boolean(activePreviewJob || activeFinalJob);
-  const latestFailedRenderJob = jobs.find(
-    (j) =>
-      (j.action === "render_preview" || j.action === "render_final") &&
-      j.status === "FAILED",
+  const latestSuccessMs = getLatestRenderSuccessMs(jobs, filmState);
+  const latestFailedRenderJob = resolveActiveFailedRenderJob(
+    jobs,
+    filmState,
+    dismissedFailedJobIds,
   );
   const hasFailedRenderAlert = Boolean(
-    lastFailedJobAlert &&
-      (lastFailedJobAlert.action === "render_preview" ||
-        lastFailedJobAlert.action === "render_final"),
+    lastFailedJobAlert && isRenderJobAction(lastFailedJobAlert.action),
   );
+
+  useEffect(() => {
+    if (
+      latestSuccessMs !== null &&
+      prevSuccessMsRef.current !== null &&
+      latestSuccessMs > prevSuccessMsRef.current
+    ) {
+      setErrorMessage(null);
+    }
+    prevSuccessMsRef.current = latestSuccessMs;
+  }, [latestSuccessMs]);
 
   useEffect(() => {
     if (latestFailedRenderJob || hasFailedRenderAlert || lastRenderBlockedError) {
@@ -373,22 +393,48 @@ export function FilmAssemblySection({
       {latestFailedRenderJob && !hasFailedRenderAlert && (
         <div
           role="alert"
-          className="rounded-lg border border-[#FB7185] bg-[#261318] px-3 py-2.5 text-xs font-semibold text-[#FB7185]"
+          className="flex items-center justify-between gap-2 rounded-lg border border-[#FB7185] bg-[#261318] px-3 py-2.5 text-xs font-semibold text-[#FB7185]"
         >
-          {sanitizeJobErrorForDisplay(
-            latestFailedRenderJob.error,
-            latestFailedRenderJob.action,
-          )}
+          <span>
+            {sanitizeJobErrorForDisplay(
+              latestFailedRenderJob.error,
+              latestFailedRenderJob.action,
+            )}
+          </span>
+          <button
+            type="button"
+            aria-label="Fermer l'alerte d'erreur"
+            onClick={() =>
+              setDismissedFailedJobIds((prev) => {
+                const next = new Set(prev);
+                next.add(latestFailedRenderJob.job_id);
+                return next;
+              })
+            }
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded border border-[#FB7185]/60 px-2.5 font-bold text-[#FB7185] hover:bg-[#3A1B22] md:h-7 md:min-h-0 md:min-w-0"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Fermer</span>
+          </button>
         </div>
       )}
 
       {errorMessage && (
-        <p
+        <div
           role="alert"
-          className="rounded-lg border border-[#FB7185] bg-[#121212] px-3 py-2 text-xs text-[#FB7185]"
+          className="flex items-center justify-between gap-2 rounded-lg border border-[#FB7185] bg-[#121212] px-3 py-2 text-xs text-[#FB7185]"
         >
-          {errorMessage}
-        </p>
+          <span>{errorMessage}</span>
+          <button
+            type="button"
+            aria-label="Fermer l'erreur"
+            onClick={() => setErrorMessage(null)}
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1 rounded border border-[#FB7185]/60 px-2.5 font-bold text-[#FB7185] hover:bg-[#3A1B22] md:h-7 md:min-h-0 md:min-w-0"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Fermer</span>
+          </button>
+        </div>
       )}
 
       {(lastRenderBlockedError || blockingClips.length > 0) && (

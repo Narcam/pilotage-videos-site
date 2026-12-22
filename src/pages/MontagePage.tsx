@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AsyncStateView } from "../components/AsyncStateView";
 import {
+  formatBoundedTrimLabel,
   MediaImagePreview,
   MediaVideoPreview,
 } from "../components/MediaPreview";
@@ -445,6 +446,8 @@ export function MontagePage() {
                     poster={keyframeSrc}
                     label={`${currentPlan?.clip_code ?? ""} — Aperçu vidéo`}
                     aspectRatio={aspectRatio}
+                    trimStartSec={currentPlan?.trim_start_sec ?? null}
+                    trimEndSec={currentPlan?.trim_end_sec ?? null}
                   />
                 ) : (
                   <MediaImagePreview
@@ -474,9 +477,22 @@ export function MontagePage() {
                   ? ` · Rush : ${currentPlan.duree_rush_reelle_sec.toFixed(2)} s`
                   : ""}
               </span>
-              <span className="text-[#A3A3AD]">
-                Navigation clavier : ← / → entre les clips
-              </span>
+              {(() => {
+                const boundedLabel = formatBoundedTrimLabel(
+                  currentPlan?.trim_start_sec,
+                  currentPlan?.trim_end_sec,
+                );
+                if (boundedLabel) {
+                  return (
+                    <span className="tabular-nums text-[#38BDF8]">{boundedLabel}</span>
+                  );
+                }
+                return (
+                  <span className="text-[#A3A3AD]">
+                    Navigation clavier : ← / → entre les clips
+                  </span>
+                );
+              })()}
             </div>
           </section>
 
