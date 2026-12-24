@@ -1029,7 +1029,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   );
 
   const loadFromDrive = useCallback(
-    async (folderId: string, session: DriveSession | null) => {
+    async (
+      folderId: string,
+      session: DriveSession | null,
+      preferredSelection?: { projectId?: string; episodeId?: string },
+    ) => {
       if (!folderId) {
         setAsyncState("empty");
         setErrorMessage(null);
@@ -1054,10 +1058,14 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         const projRes = snapshotToProjectsResponse(snapshot);
         setProjectsData(projRes);
         const saved = loadActiveSelection();
-        const savedProj = saved
-          ? projRes.projects.find((p) => p.project_id === saved.projectId)
+        const preferredProjId = preferredSelection?.projectId || saved?.projectId || "";
+        const preferredEpId = preferredSelection?.projectId
+          ? preferredSelection.episodeId || undefined
+          : saved?.episodeId || undefined;
+        const matchedProj = preferredProjId
+          ? projRes.projects.find((p) => p.project_id === preferredProjId)
           : undefined;
-        const firstProj = savedProj?.project_id ?? pickFallbackProjectId(projRes.projects);
+        const firstProj = matchedProj?.project_id ?? pickFallbackProjectId(projRes.projects);
         const activeProj = projRes.projects.find((p) => p.project_id === firstProj) ?? null;
         setSelectedProjectId(firstProj);
         setDraftUniverse(null);
@@ -1078,9 +1086,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setEpisodesData(eps);
         const lockedEpId = activeProj?.lock?.episode_id;
         const firstEp =
-          (savedProj &&
-            saved?.episodeId &&
-            eps?.episodes.find((ep) => ep.episode_id === saved.episodeId)?.episode_id) ||
+          (matchedProj &&
+            preferredEpId &&
+            eps?.episodes.find((ep) => ep.episode_id === preferredEpId)?.episode_id) ||
           pickMostRecentEpisodeId(eps?.episodes ?? [], lockedEpId);
         setSelectedEpisodeId(firstEp);
         setEpisodeDetail(
@@ -1116,82 +1124,88 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const bootstrapLive = useCallback(async () => {
-    setAsyncState("loading");
-    setErrorMessage(null);
-    setConnectionMessage(null);
+  const bootstrapLive = useCallback(
+    async (preferredSelection?: { projectId?: string; episodeId?: string }) => {
+      setAsyncState("loading");
+      setErrorMessage(null);
+      setConnectionMessage(null);
 
-    const probe = await probeCompanionHealth();
-    setConnectionState(probe.state);
-    setConnectionMessage(probe.reason ?? null);
+      const probe = await probeCompanionHealth();
+      setConnectionState(probe.state);
+      setConnectionMessage(probe.reason ?? null);
 
-    if (probe.state === "connected_pc") {
-      try {
-        const [projRes, preflightRes, jobsRes, sfxRes, inboxRes] = await Promise.all([
-          fetchProjects(),
-          fetchPreflight(false),
-          fetchJobs(),
-          apiGetSfxLibrary().catch(() => null),
-          apiGetFlowInbox(20).catch(() => null),
-        ]);
-        setProjectsData(projRes);
-        setPreflight(preflightRes);
-        sessionOpenedAtMsRef.current = Date.now();
-        prevJobStatusesRef.current = new Map(
-          jobsRes.jobs.map((j) => [j.job_id, j.status]),
-        );
-        for (const j of jobsRes.jobs) {
-          if (j.status === "FAILED") {
-            seenFailedJobIdsRef.current.add(j.job_id);
+      if (probe.state === "connected_pc") {
+        try {
+          const [projRes, preflightRes, jobsRes, sfxRes, inboxRes] = await Promise.all([
+            fetchProjects(),
+            fetchPreflight(false),
+            fetchJobs(),
+            apiGetSfxLibrary().catch(() => null),
+            apiGetFlowInbox(20).catch(() => null),
+          ]);
+          setProjectsData(projRes);
+          setPreflight(preflightRes);
+          sessionOpenedAtMsRef.current = Date.now();
+          prevJobStatusesRef.current = new Map(
+            jobsRes.jobs.map((j) => [j.job_id, j.status]),
+          );
+          for (const j of jobsRes.jobs) {
+            if (j.status === "FAILED") {
+              seenFailedJobIdsRef.current.add(j.job_id);
+            }
+            if (j.status === "RUNNING" || j.status === "QUEUED") {
+              trackedSessionJobIdsRef.current.add(j.job_id);
+            }
           }
-          if (j.status === "RUNNING" || j.status === "QUEUED") {
-            trackedSessionJobIdsRef.current.add(j.job_id);
+          setJobsData(jobsRes);
+          if (sfxRes) {
+            setSfxLibrary(sfxRes);
           }
-        }
-        setJobsData(jobsRes);
-        if (sfxRes) {
-          setSfxLibrary(sfxRes);
-        }
-        if (inboxRes) {
-          setFlowInbox(inboxRes);
-        }
+          if (inboxRes) {
+            setFlowInbox(inboxRes);
+          }
 
-        const saved = loadActiveSelection();
-        const savedProj = saved
-          ? projRes.projects.find((p) => p.project_id === saved.projectId)
-          : undefined;
-        const activeProject =
-          savedProj?.project_id ?? pickFallbackProjectId(projRes.projects);
-        const preferredEpisode =
-          savedProj && saved?.episodeId ? saved.episodeId : undefined;
-        setSelectedProjectId(activeProject);
-        if (!activeProject) {
-          setAsyncState("empty");
-          return;
+          const saved = loadActiveSelection();
+          const preferredProjId = preferredSelection?.projectId || saved?.projectId || "";
+          const preferredEpId = preferredSelection?.projectId
+            ? preferredSelection.episodeId || undefined
+            : saved?.episodeId || undefined;
+          const matchedProj = preferredProjId
+            ? projRes.projects.find((p) => p.project_id === preferredProjId)
+            : undefined;
+          const activeProject =
+            matchedProj?.project_id ?? pickFallbackProjectId(projRes.projects);
+          const preferredEpisode = matchedProj ? preferredEpId : undefined;
+          setSelectedProjectId(activeProject);
+          if (!activeProject) {
+            setAsyncState("empty");
+            return;
+          }
+          await loadProjectBundleFromPc(activeProject, preferredEpisode, projRes.projects);
+          setAsyncState("ready");
+        } catch (err) {
+          setErrorMessage(
+            err instanceof Error
+              ? err.message
+              : "Erreur de lecture depuis votre poste local.",
+          );
+          setAsyncState("error");
         }
-        await loadProjectBundleFromPc(activeProject, preferredEpisode, projRes.projects);
-        setAsyncState("ready");
-      } catch (err) {
-        setErrorMessage(
-          err instanceof Error
-            ? err.message
-            : "Erreur de lecture depuis votre poste local.",
-        );
-        setAsyncState("error");
+        return;
       }
-      return;
-    }
 
-    const validSession = loadValidDriveSession();
-    setDriveSession(validSession);
-    if (probe.state === "consultation_drive") {
-      await loadFromDrive(driveFolderId, validSession);
-    } else if (validSession && driveFolderId) {
-      await loadFromDrive(driveFolderId, validSession);
-    } else {
-      setAsyncState("empty");
-    }
-  }, [driveFolderId, loadFromDrive, loadProjectBundleFromPc]);
+      const validSession = loadValidDriveSession();
+      setDriveSession(validSession);
+      if (probe.state === "consultation_drive") {
+        await loadFromDrive(driveFolderId, validSession, preferredSelection);
+      } else if (validSession && driveFolderId) {
+        await loadFromDrive(driveFolderId, validSession, preferredSelection);
+      } else {
+        setAsyncState("empty");
+      }
+    },
+    [driveFolderId, loadFromDrive, loadProjectBundleFromPc],
+  );
 
   useEffect(() => {
     if (asyncState === "ready" && selectedProjectId) {
@@ -1421,8 +1435,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setErrorMessage(null);
       return;
     }
-    await bootstrapLive();
-  }, [bootstrapLive, isFixture]);
+    const preferredSelection = selectedProjectId
+      ? { projectId: selectedProjectId, episodeId: selectedEpisodeId || undefined }
+      : undefined;
+    await bootstrapLive(preferredSelection);
+  }, [bootstrapLive, isFixture, selectedEpisodeId, selectedProjectId]);
 
   const retryLocalConnection = useCallback(async () => {
     if (isFixture) {
@@ -1430,8 +1447,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setConnectionMessage(null);
       return;
     }
-    await bootstrapLive();
-  }, [bootstrapLive, isFixture]);
+    const preferredSelection = selectedProjectId
+      ? { projectId: selectedProjectId, episodeId: selectedEpisodeId || undefined }
+      : undefined;
+    await bootstrapLive(preferredSelection);
+  }, [bootstrapLive, isFixture, selectedEpisodeId, selectedProjectId]);
 
   const refreshPreflight = useCallback(async () => {
     if (isFixture) {
