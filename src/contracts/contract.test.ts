@@ -22,6 +22,8 @@ import {
   Lot4aV12ContractSchema,
   Lot4aV13ContractSchema,
   MontagePlanConflict422Schema,
+  MusicSegmentSchema,
+  PlanEntreeEnCoursSchema,
   SceneKeyframesBatch409ErrorSchema,
   SceneKeyframesBatchContractSchema,
   SceneKeyframesBatchJobSchema,
@@ -800,5 +802,67 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
         end_frame_priority: ["next_clip_keyframe", "clip_end_keyframe"],
       }).success,
     ).toBe(false);
+  });
+
+  it("normalizes missing MusicSegmentSchema.label and string PlanEntreeEnCoursSchema entries while keeping strict rejections", () => {
+    ensureZodJitless();
+
+    const fromTitle = MusicSegmentSchema.parse({
+      id: "MUS_01",
+      title: "Ouverture salon",
+      description_fr: "Thème acoustique doux",
+      start_scene_id: "SC01",
+      end_scene_id: "SC01",
+    });
+    expect(fromTitle.label).toBe("Ouverture salon");
+    expect(fromTitle.prompt_fr).toBe("Thème acoustique doux");
+    expect(fromTitle.start_scene).toBe("SC01");
+    expect(fromTitle.end_scene).toBe("SC01");
+
+    const fromId = MusicSegmentSchema.parse({
+      id: "MUS_02",
+      start_scene_id: "SC02",
+      end_scene_id: "SC03",
+    });
+    expect(fromId.label).toBe("MUS_02");
+    expect(fromId.prompt_fr).toBe("");
+
+    // Negative rejections on MusicSegmentSchema
+    expect(
+      MusicSegmentSchema.safeParse({
+        id: "",
+        start_scene_id: "SC01",
+        end_scene_id: "SC01",
+      }).success,
+    ).toBe(false);
+    expect(
+      MusicSegmentSchema.safeParse({
+        id: "MUS_03",
+        end_scene_id: "SC01",
+      }).success,
+    ).toBe(false);
+
+    // String normalization on PlanEntreeEnCoursSchema
+    expect(PlanEntreeEnCoursSchema.parse("REF_PERSO_Oasis")).toEqual({
+      entite_type: "personnage",
+      entite_id: "REF_PERSO_Oasis",
+      ref_id: "REF_PERSO_Oasis",
+    });
+    expect(PlanEntreeEnCoursSchema.parse("REF_AUTRE_GrosCadeau")).toEqual({
+      entite_type: "element",
+      entite_id: "REF_AUTRE_GrosCadeau",
+      ref_id: "REF_AUTRE_GrosCadeau",
+    });
+    expect(PlanEntreeEnCoursSchema.parse("REF_DECOR_Salon")).toEqual({
+      entite_type: "decor",
+      entite_id: "REF_DECOR_Salon",
+      ref_id: "REF_DECOR_Salon",
+    });
+
+    // Negative rejections on PlanEntreeEnCoursSchema
+    expect(PlanEntreeEnCoursSchema.safeParse("").success).toBe(false);
+    expect(PlanEntreeEnCoursSchema.safeParse("   ").success).toBe(false);
+    expect(PlanEntreeEnCoursSchema.safeParse(42).success).toBe(false);
+    expect(PlanEntreeEnCoursSchema.safeParse(null).success).toBe(false);
   });
 });
