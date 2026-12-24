@@ -331,7 +331,9 @@ export const MusicTakeSchema = z.object({
 export const MusicSegmentSchema = z
   .object({
     id: z.string().min(1),
-    label: z.string().min(1),
+    label: z.string().nullable().optional(),
+    title: z.string().nullable().optional(),
+    description_fr: z.string().nullable().optional(),
     start_scene: z.string().min(1).optional(),
     end_scene: z.string().min(1).optional(),
     start_scene_id: z.string().min(1),
@@ -349,9 +351,10 @@ export const MusicSegmentSchema = z
   })
   .transform((seg) => ({
     ...seg,
+    label: seg.label?.trim() || seg.title?.trim() || seg.id,
     start_scene: seg.start_scene ?? seg.start_scene_id,
     end_scene: seg.end_scene ?? seg.end_scene_id,
-    prompt_fr: seg.prompt_fr ?? "",
+    prompt_fr: seg.prompt_fr ?? seg.description_fr ?? "",
     prompt_en: seg.prompt_en ?? "",
   }));
 
@@ -385,7 +388,7 @@ export const EpisodeSfxItemSchema = z.object({
   duration_sec: z.number().nonnegative().nullable().optional(),
 });
 
-export const PlanEntreeEnCoursSchema = z.object({
+export const PlanEntreeEnCoursObjectSchema = z.object({
   entite_type: z.string().optional(),
   entite_id: z.string().optional(),
   ref_id: z.string().optional(),
@@ -393,6 +396,26 @@ export const PlanEntreeEnCoursSchema = z.object({
   description_entree_fr: z.string().optional(),
   media_url: z.string().nullable().optional(),
 });
+
+type PlanEntreeEnCoursObject = z.infer<typeof PlanEntreeEnCoursObjectSchema>;
+
+export const PlanEntreeEnCoursSchema = z
+  .union([PlanEntreeEnCoursObjectSchema, z.string().trim().min(1)])
+  .transform((entry): PlanEntreeEnCoursObject => {
+    if (typeof entry !== "string") {
+      return entry;
+    }
+    const entiteType = /^REF_AUTRE_/i.test(entry)
+      ? "element"
+      : /^REF_DECOR_/i.test(entry)
+        ? "decor"
+        : "personnage";
+    return {
+      entite_type: entiteType,
+      entite_id: entry,
+      ref_id: entry,
+    };
+  });
 
 export const FlowAttachmentItemSchema = z.object({
   index: z.number().int().positive(),
