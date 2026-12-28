@@ -2511,6 +2511,7 @@ export const ProposeMontagePlanAiResponseSchema = z.object({
   patch: MontagePlanPatchSchema,
   changes: z.array(MontagePlanChangeItemSchema),
   warnings: z.array(z.string()),
+  sfx_items: z.array(z.record(z.string(), z.unknown())).optional(),
   model: z.string().nullable().optional(),
   mock_ai: z.boolean().optional(),
 });

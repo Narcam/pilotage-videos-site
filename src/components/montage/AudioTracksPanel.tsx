@@ -12,7 +12,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   EpisodeDetailResponse,
   EpisodePlan,
@@ -154,6 +154,7 @@ export function AudioTracksPanel({
   const [newSfxStartScene, setNewSfxStartScene] = useState(firstSceneId);
   const [newSfxEndScene, setNewSfxEndScene] = useState(lastSceneId);
   const [newSfxClipId, setNewSfxClipId] = useState(selectedPlanId || activePlans[0]?.plan_id || "");
+  const newSfxFamilyRef = useRef<HTMLSelectElement | null>(null);
 
   // Modal + Ajouter un bruitage à la bibliothèque
   const [addLibOpen, setAddLibOpen] = useState(false);
@@ -183,6 +184,40 @@ export function AudioTracksPanel({
     () => episodeDetail.sfx_items.filter((item) => !item.removed),
     [episodeDetail.sfx_items],
   );
+
+  const suggestedStoryboardSfx = useMemo(() => {
+    const coveredKeys = new Set<string>();
+    for (const item of activeSfxItems) {
+      if (item.clip_id) {
+        coveredKeys.add(item.clip_id);
+      }
+      if (item.target_clip_id) {
+        coveredKeys.add(item.target_clip_id);
+      }
+    }
+    return activePlans
+      .filter((p) => {
+        if (p.is_cut || p.statut_sync === "COUPE") {
+          return false;
+        }
+        return Boolean(p.bruitages_sfx?.trim() || p.continuite_sfx?.trim());
+      })
+      .map((plan) => ({
+        plan,
+        sfxText: plan.bruitages_sfx?.trim() ?? "",
+        continuityText: plan.continuite_sfx?.trim() ?? "",
+        isCovered: coveredKeys.has(plan.plan_id) || coveredKeys.has(plan.clip_code),
+      }));
+  }, [activePlans, activeSfxItems]);
+
+  const handleChooseSuggestedSfx = (plan: EpisodePlan) => {
+    setNewSfxScope("clip");
+    setNewSfxCategory("ponctuel");
+    setNewSfxClipId(plan.plan_id);
+    setNewSfxStartScene(plan.scene_id);
+    setNewSfxEndScene(plan.scene_id);
+    newSfxFamilyRef.current?.focus();
+  };
 
   const runBusy = async (key: string, fn: () => Promise<void>) => {
     if (readOnly) {
@@ -1125,6 +1160,57 @@ export function AudioTracksPanel({
             </div>
           )}
 
+          {suggestedStoryboardSfx.length > 0 && (
+            <section
+              aria-label={`Bruitages suggérés par le scénario (${suggestedStoryboardSfx.length})`}
+              className="flex flex-col gap-2 rounded-xl border border-[#38BDF8]/35 bg-[#121212] p-3"
+            >
+              <h3 className="text-xs font-bold text-[#38BDF8]">
+                Bruitages suggérés par le scénario ({suggestedStoryboardSfx.length})
+              </h3>
+              <ul className="flex flex-col gap-2">
+                {suggestedStoryboardSfx.map(({ plan, sfxText, continuityText, isCovered }) => (
+                  <li
+                    key={plan.plan_id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-xs"
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-[#F2F2F2]">
+                          {plan.clip_code} · {plan.scene_id}
+                        </span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                            isCovered
+                              ? "border-[#34D399]/50 bg-[#34D399]/15 text-[#34D399]"
+                              : "border-[#F59E0B]/50 bg-[#F59E0B]/15 text-[#F59E0B]"
+                          }`}
+                        >
+                          {isCovered ? "Couvert" : "À ajouter"}
+                        </span>
+                      </div>
+                      {sfxText && <p className="text-[11px] text-[#E5E5E5]">{sfxText}</p>}
+                      {continuityText && (
+                        <p className="text-[11px] text-[#A3A3AD]">
+                          Continuité : {continuityText}
+                        </p>
+                      )}
+                    </div>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => handleChooseSuggestedSfx(plan)}
+                        className="inline-flex min-h-[44px] shrink-0 items-center rounded-md border border-[#38BDF8]/60 bg-[#121212] px-2.5 text-[11px] font-semibold text-[#38BDF8] hover:bg-[#24242A] md:h-8 md:min-h-0"
+                      >
+                        Choisir un bruitage
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {!readOnly && (
             <form
               onSubmit={(e) => void handleAddEpisodeSfx(e)}
@@ -1135,6 +1221,7 @@ export function AudioTracksPanel({
                   Famille sonore ({families.length})
                 </label>
                 <select
+                  ref={newSfxFamilyRef}
                   id="new-sfx-family"
                   value={newSfxFamily}
                   onChange={(e) => setNewSfxFamily(e.target.value)}
