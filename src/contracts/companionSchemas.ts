@@ -2172,6 +2172,7 @@ export const ClosureStateResponseSchema = z.object({
   candidates: z.object({
     characters: z.array(BibleCandidateRefSchema),
     locations: z.array(BibleCandidateRefSchema),
+    elements: z.array(BibleCandidateRefSchema).default([]).optional(),
     notes: z.array(BibleCandidateNoteSchema),
   }),
   lock_status: z.string().min(1),
