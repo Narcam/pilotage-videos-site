@@ -1113,18 +1113,18 @@
         "universe_mode": "express",
         "mode_univers": "simplifie",
         "archived": false,
-        "bible_root": "<FIXTURE_ROOT>/Les_Cites_De_Verre/Bible",
-        "staging_bible_root": "<FIXTURE_ROOT>/Les_Cites_De_Verre/_STAGING_BIBLE",
+        "bible_root": "<FIXTURE_ROOT>/Bibles/Les_Cites_De_Verre",
+        "staging_bible_root": "<FIXTURE_ROOT>/_staging_bible/Les_Cites_De_Verre",
         "episode_imports_dir": null,
         "work_media_root": "<FIXTURE_ROOT>/work/Videos/Les Cités de Verre",
-        "drive_mirror_root": "<FIXTURE_ROOT>/drive/Les Cités de Verre/Bible",
+        "drive_mirror_root": "<FIXTURE_ROOT>/drive/Bibles/Les Cités de Verre",
         "default_ratio": "16:9"
       },
-      "staging_lot_path": "<FIXTURE_ROOT>/Les_Cites_De_Verre/_STAGING_BIBLE/pending/2026-12-08_init_cites_verre",
-      "bible_payload_dir": "<FIXTURE_ROOT>/Les_Cites_De_Verre/_STAGING_BIBLE/pending/2026-12-08_init_cites_verre/Bible",
+      "staging_lot_path": "<FIXTURE_ROOT>/_staging_bible/Les_Cites_De_Verre/pending/2026-12-08_init_cites_verre",
+      "bible_payload_dir": "<FIXTURE_ROOT>/_staging_bible/Les_Cites_De_Verre/pending/2026-12-08_init_cites_verre/Bible",
       "work_media_root": "<FIXTURE_ROOT>/work/Videos/Les Cités de Verre",
-      "drive_mirror_root": "<FIXTURE_ROOT>/drive/Les Cités de Verre/Bible",
-      "relay_prompt": "Invoquer @ag-bible-keeper en mode init pour initialiser la Bible officielle de « Les Cités de Verre » (cites-verre) dans <FIXTURE_ROOT>/Les_Cites_De_Verre/Bible à partir du lot <FIXTURE_ROOT>/Les_Cites_De_Verre/_STAGING_BIBLE/pending/2026-12-08_init_cites_verre, vérifier auditer_bible.py = 0 puis synchroniser le miroir Drive."
+      "drive_mirror_root": "<FIXTURE_ROOT>/drive/Bibles/Les Cités de Verre",
+      "relay_prompt": "Invoquer @ag-bible-keeper en mode init pour initialiser la Bible officielle de « Les Cités de Verre » (cites-verre) dans <FIXTURE_ROOT>/Bibles/Les_Cites_De_Verre à partir du lot <FIXTURE_ROOT>/_staging_bible/Les_Cites_De_Verre/pending/2026-12-08_init_cites_verre, vérifier auditer_bible.py = 0 puis synchroniser le miroir Drive."
     },
     "list": [
       {
