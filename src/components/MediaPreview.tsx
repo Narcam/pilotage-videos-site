@@ -116,6 +116,7 @@ interface MediaVideoPreviewProps {
   driveWebViewLink?: string | null;
   trimStartSec?: number | null;
   trimEndSec?: number | null;
+  emptyMessage?: string;
 }
 
 export function MediaVideoPreview({
@@ -126,6 +127,7 @@ export function MediaVideoPreview({
   driveWebViewLink,
   trimStartSec = null,
   trimEndSec = null,
+  emptyMessage,
 }: MediaVideoPreviewProps) {
   const fixtureMode = isFixtureModeEnabled();
   const [hasError, setHasError] = useState(false);
@@ -184,6 +186,13 @@ export function MediaVideoPreview({
   }, [hasActiveTrim, activeTrimStart, activeTrimEnd]);
 
   if (!safeSrc || hasError) {
+    const isLoadError = hasError && Boolean(safeSrc);
+    const fallbackMessage = isLoadError
+      ? "Impossible de charger cette vidéo depuis le poste local. Relancez l'aperçu ou vérifiez le fichier."
+      : (emptyMessage ??
+        (fixtureMode
+          ? "Aperçu vidéo de démonstration — lecture locale disponible lorsque le poste est connecté."
+          : "Flux vidéo disponible lorsque le poste local est connecté."));
     return (
       <div
         className="flex max-h-full max-w-full flex-col items-center justify-center gap-3 rounded-lg border border-[#2C2C34] bg-[#0B0B0D] p-4 text-center"
@@ -191,6 +200,7 @@ export function MediaVideoPreview({
       >
         <Film className="h-8 w-8 text-[#7A7A7A]" aria-hidden="true" />
         <p className="text-xs font-semibold text-[#F2F2F2]">{label}</p>
+        {isLoadError && <p className="text-xs text-[#949494]">{fallbackMessage}</p>}
         {driveWebViewLink ? (
           <a
             href={driveWebViewLink}
@@ -201,11 +211,7 @@ export function MediaVideoPreview({
             Ouvrir la vidéo sur Google Drive
           </a>
         ) : (
-          <p className="text-xs text-[#949494]">
-            {fixtureMode
-              ? "Aperçu vidéo de démonstration — lecture locale disponible lorsque le poste est connecté."
-              : "Flux vidéo disponible lorsque le poste local est connecté."}
-          </p>
+          !isLoadError && <p className="text-xs text-[#949494]">{fallbackMessage}</p>
         )}
       </div>
     );

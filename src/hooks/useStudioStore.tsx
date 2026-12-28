@@ -3647,22 +3647,24 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       "render_preview",
       "render_final",
       "scene_keyframes_batch",
+      "generate_missing_voices",
     ]);
     const interval = setInterval(() => {
       void fetchJobs()
         .then((fresh) => {
           setJobsData((prev) => {
-            const hadRunningVideo = prev.jobs.some(
-              (j) =>
-                (j.status === "QUEUED" || j.status === "RUNNING") &&
-                watchedActions.has(j.action),
-            );
-            const stillRunningVideo = fresh.jobs.some(
-              (j) =>
-                (j.status === "QUEUED" || j.status === "RUNNING") &&
-                watchedActions.has(j.action),
-            );
-            if (hadRunningVideo && !stillRunningVideo) {
+            const freshById = new Map(fresh.jobs.map((j) => [j.job_id, j]));
+            const finishedWatchedJob = prev.jobs.some((j) => {
+              if (
+                (j.status !== "QUEUED" && j.status !== "RUNNING") ||
+                !watchedActions.has(j.action)
+              ) {
+                return false;
+              }
+              const next = freshById.get(j.job_id);
+              return !next || (next.status !== "QUEUED" && next.status !== "RUNNING");
+            });
+            if (finishedWatchedJob) {
               void refreshDetailFromPc();
             }
             return fresh;
@@ -5889,9 +5891,20 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setJobsData((prev) => ({
         jobs: [res.job, ...prev.jobs.filter((j) => j.job_id !== res.job.job_id)],
       }));
+      if (res.job.status === "SUCCEEDED") {
+        void refreshDetailFromPc();
+      }
       return res.job;
     },
-    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, selectedEpisodeId, selectedProjectId],
+    [
+      commitFixtureDetail,
+      episodeDetail,
+      fixtureDetailsMap,
+      isFixture,
+      refreshDetailFromPc,
+      selectedEpisodeId,
+      selectedProjectId,
+    ],
   );
 
   const selectVoiceVersionAction = useCallback(
