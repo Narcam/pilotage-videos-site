@@ -373,7 +373,7 @@ describe("Atelier Montage J4b (?fixture=1)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Après \(visage synchronisé\)/i }));
     expect(screen.getByText(/Après — Visage synchronisé/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Synchroniser le visage sur ce clip/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Resynchroniser ce clip/i }));
     await waitFor(() => {
       expect(screen.getByText("Synchro 3 / 3")).toBeInTheDocument();
     });

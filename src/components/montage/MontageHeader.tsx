@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Archive, CheckCircle2, Copy, Mic, Play, RotateCcw, Sparkles, Square, Volume2, Wand2, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   LipsyncBatch409ErrorSchema,
   type DefaultFabricationMode,
@@ -73,6 +73,7 @@ export function MontageHeader({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string[]>([]);
+  const [trackedVoicesJobId, setTrackedVoicesJobId] = useState<string | null>(null);
 
   const readiness = episodeDetail.video_readiness;
   const pendingLipsyncCount = readiness.missing_lipsync + readiness.stale_lipsync;
@@ -119,6 +120,31 @@ export function MontageHeader({
       ? activeKeyframesBatchJob.metadata.scene_id
       : null;
 
+  useEffect(() => {
+    if (!trackedVoicesJobId) {
+      return;
+    }
+    const trackedJob = jobs.find((j) => j.job_id === trackedVoicesJobId);
+    if (!trackedJob) {
+      return;
+    }
+    if (trackedJob.status === "SUCCEEDED") {
+      setTrackedVoicesJobId(null);
+      setFeedback("Voix générées et synchronisées.");
+    } else if (trackedJob.status === "FAILED") {
+      setTrackedVoicesJobId(null);
+      setFeedback(null);
+      setErrorMsg(
+        trackedJob.error?.trim()
+          ? sanitizeMontageUiMessage(trackedJob.error)
+          : "La génération des voix manquantes a échoué.",
+      );
+    } else if (trackedJob.status === "CANCELLED") {
+      setTrackedVoicesJobId(null);
+      setFeedback(null);
+    }
+  }, [jobs, trackedVoicesJobId]);
+
   const handleGenerateMissingVoices = async () => {
     if (readOnly || missingVoicesCount === 0) {
       return;
@@ -130,9 +156,26 @@ export function MontageHeader({
     try {
       const job = await generateMissingVoicesAction();
       if (job) {
-        setFeedback(
-          `Génération de ${missingVoicesCount} voix manquante${missingVoicesCount > 1 ? "s" : ""} lancée`,
-        );
+        if (job.status === "SUCCEEDED") {
+          setTrackedVoicesJobId(null);
+          setFeedback("Voix générées et synchronisées.");
+        } else if (job.status === "FAILED") {
+          setTrackedVoicesJobId(null);
+          setFeedback(null);
+          setErrorMsg(
+            job.error?.trim()
+              ? sanitizeMontageUiMessage(job.error)
+              : "La génération des voix manquantes a échoué.",
+          );
+        } else if (job.status === "CANCELLED") {
+          setTrackedVoicesJobId(null);
+          setFeedback(null);
+        } else {
+          setTrackedVoicesJobId(job.job_id);
+          setFeedback(
+            `Génération de ${missingVoicesCount} voix manquante${missingVoicesCount > 1 ? "s" : ""} lancée`,
+          );
+        }
       }
     } catch (err) {
       setErrorMsg(
@@ -345,7 +388,10 @@ export function MontageHeader({
             </span>
           </p>
         )}
-        {errorMsg && !discardedOpen && !duplicateOpen && (
+        {errorMsg &&
+          !(lastFailedJobAlert && lastFailedJobAlert.action === "generate_missing_voices") &&
+          !discardedOpen &&
+          !duplicateOpen && (
           <div
             className="mt-1.5 rounded border border-[#FB7185] bg-[#261318] px-2.5 py-1.5 text-xs text-[#FB7185]"
             role="alert"

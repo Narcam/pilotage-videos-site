@@ -525,7 +525,7 @@ export function MontagePage() {
 
         <div
           data-testid="montage-inspector-column"
-          className="min-w-0 lg:sticky lg:top-0 lg:h-[calc(100vh-48px)] lg:overflow-hidden"
+          className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
         >
           <ClipInspectorPanel
             projectId={projectId}

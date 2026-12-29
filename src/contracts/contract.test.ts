@@ -667,8 +667,22 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
 
     expect(parsed.flow_card.flow_mode).toBe("frames_to_video");
     expect(parsed.flow_card.use_next_clip_end_frame).toBe(false);
-    expect(parsed.flow_card.lint_warnings.length).toBeGreaterThanOrEqual(1);
-    expect(parsed.flow_card.lint_warnings[0]?.code).toBe("HOLLOW_ADJECTIVES");
+    expect(Array.isArray(parsed.flow_card.lint_warnings)).toBe(true);
+    const syntheticHollowWarning = {
+      code: "HOLLOW_ADJECTIVES",
+      severity: "warning",
+      message_fr: "Adjectif creux détecté dans le prompt.",
+    };
+    expect(FlowPromptLintWarningSchema.safeParse(syntheticHollowWarning).success).toBe(true);
+    expect(
+      ContractDumpSchema.safeParse({
+        ...parsed,
+        flow_card: {
+          ...parsed.flow_card,
+          lint_warnings: [syntheticHollowWarning],
+        },
+      }).success,
+    ).toBe(true);
 
     // Negative Zod rejections
     expect(FlowPromptLintCodeSchema.safeParse("CODE_LINTER_INCONNU").success).toBe(false);

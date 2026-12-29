@@ -64,10 +64,18 @@ export function Topbar() {
   const visibleProjects = projects.filter(
     (p) => showArchivedProjects || !p.archived || p.project_id === selectedProjectId,
   );
+  const seenEpisodeIds = new Set<string>();
+  const uniqueEpisodes = episodes.filter((ep) => {
+    if (seenEpisodeIds.has(ep.episode_id)) {
+      return false;
+    }
+    seenEpisodeIds.add(ep.episode_id);
+    return true;
+  });
   const canWrite = connectionState === "connected_pc";
   const canCreateEpisode = canWrite && Boolean(selectedProject && !selectedProject.is_draft);
 
-  const currentEpisodeSummary = episodes.find(
+  const currentEpisodeSummary = uniqueEpisodes.find(
     (e) => e.episode_id === selectedEpisodeId,
   );
   const episodeStatus =
@@ -138,12 +146,12 @@ export function Topbar() {
               id="episode-select"
               aria-label="Épisode actif"
               value={selectedEpisodeId}
-              disabled={episodes.length === 0}
+              disabled={uniqueEpisodes.length === 0}
               onChange={(e) => selectEpisode(e.target.value)}
               className="min-h-[44px] min-w-[44px] max-w-full rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs font-medium text-[#F2F2F2] disabled:opacity-50 sm:max-w-[240px] md:h-8 md:min-h-0 md:min-w-0"
             >
-              {episodes.length === 0 && <option value="">Aucun épisode</option>}
-              {episodes.map((ep) => (
+              {uniqueEpisodes.length === 0 && <option value="">Aucun épisode</option>}
+              {uniqueEpisodes.map((ep) => (
                 <option key={ep.episode_id} value={ep.episode_id}>
                   {ep.title}
                 </option>
@@ -162,7 +170,7 @@ export function Topbar() {
               </button>
             )}
 
-            {episodes.length > 0 && (
+            {uniqueEpisodes.length > 0 && (
               <span
                 className={`inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-bold ${getEpisodePillStyle(episodeStatus)}`}
               >

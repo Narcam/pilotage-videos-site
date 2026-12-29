@@ -12,7 +12,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   EpisodeDetailResponse,
   EpisodePlan,
@@ -66,6 +66,62 @@ export function resolveMusicDurationWarningFr(
     );
   }
   return seg.duration_mismatch_warning_fr ?? null;
+}
+
+export interface MusicDurationNotice {
+  kind: "warning" | "info";
+  text: string;
+}
+
+export function resolveMusicDurationNotice(
+  seg: Pick<
+    MusicSegment,
+    | "target_duration_sec"
+    | "actual_duration_sec"
+    | "duration_sec"
+    | "duration_mismatch_warning_fr"
+  >,
+  activeTakeDurationSec?: number | null,
+): MusicDurationNotice | null {
+  const targetSec = seg.target_duration_sec ?? seg.duration_sec ?? null;
+  const actualSec = activeTakeDurationSec ?? seg.actual_duration_sec ?? null;
+  if (actualSec != null && targetSec != null && actualSec > 0 && targetSec > 0) {
+    if (actualSec < targetSec - 1) {
+      const customWarning = seg.duration_mismatch_warning_fr?.trim();
+      return {
+        kind: "warning",
+        text:
+          customWarning ||
+          `Piste trop courte : ${Math.round(actualSec)} s générés pour ${Math.round(targetSec)} s cibles.`,
+      };
+    }
+    if (actualSec > targetSec + 1) {
+      return {
+        kind: "info",
+        text: `Piste de ${Math.round(actualSec)} s pour ${Math.round(targetSec)} s cibles — recoupée proprement avec fondu de fin à l'assemblage.`,
+      };
+    }
+    return null;
+  }
+  if (seg.duration_mismatch_warning_fr) {
+    return {
+      kind: "warning",
+      text: seg.duration_mismatch_warning_fr,
+    };
+  }
+  return null;
+}
+
+export function formatMusicSegmentTitle(
+  seg: Pick<MusicSegment, "id" | "label">,
+  index: number,
+): string {
+  const rawLabel = (seg.label ?? "").trim();
+  const stripped = rawLabel.replace(/^MUS_\d+\s*(?:[—–\-:·]\s*)?/i, "").trim();
+  if (!stripped || stripped.toLowerCase() === seg.id.trim().toLowerCase()) {
+    return `Musique ${index + 1}`;
+  }
+  return stripped;
 }
 
 interface AudioTracksPanelProps {
@@ -154,6 +210,7 @@ export function AudioTracksPanel({
   const [newSfxStartScene, setNewSfxStartScene] = useState(firstSceneId);
   const [newSfxEndScene, setNewSfxEndScene] = useState(lastSceneId);
   const [newSfxClipId, setNewSfxClipId] = useState(selectedPlanId || activePlans[0]?.plan_id || "");
+  const newSfxFamilyRef = useRef<HTMLSelectElement | null>(null);
 
   // Modal + Ajouter un bruitage à la bibliothèque
   const [addLibOpen, setAddLibOpen] = useState(false);
@@ -183,6 +240,40 @@ export function AudioTracksPanel({
     () => episodeDetail.sfx_items.filter((item) => !item.removed),
     [episodeDetail.sfx_items],
   );
+
+  const suggestedStoryboardSfx = useMemo(() => {
+    const coveredKeys = new Set<string>();
+    for (const item of activeSfxItems) {
+      if (item.clip_id) {
+        coveredKeys.add(item.clip_id);
+      }
+      if (item.target_clip_id) {
+        coveredKeys.add(item.target_clip_id);
+      }
+    }
+    return activePlans
+      .filter((p) => {
+        if (p.is_cut || p.statut_sync === "COUPE") {
+          return false;
+        }
+        return Boolean(p.bruitages_sfx?.trim() || p.continuite_sfx?.trim());
+      })
+      .map((plan) => ({
+        plan,
+        sfxText: plan.bruitages_sfx?.trim() ?? "",
+        continuityText: plan.continuite_sfx?.trim() ?? "",
+        isCovered: coveredKeys.has(plan.plan_id) || coveredKeys.has(plan.clip_code),
+      }));
+  }, [activePlans, activeSfxItems]);
+
+  const handleChooseSuggestedSfx = (plan: EpisodePlan) => {
+    setNewSfxScope("clip");
+    setNewSfxCategory("ponctuel");
+    setNewSfxClipId(plan.plan_id);
+    setNewSfxStartScene(plan.scene_id);
+    setNewSfxEndScene(plan.scene_id);
+    newSfxFamilyRef.current?.focus();
+  };
 
   const runBusy = async (key: string, fn: () => Promise<void>) => {
     if (readOnly) {
@@ -337,11 +428,12 @@ export function AudioTracksPanel({
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-              {episodeDetail.music_segments.map((seg) => {
+              {episodeDetail.music_segments.map((seg, segIdx) => {
                 const takesCount = seg.takes.length;
                 const activeTake = seg.takes[seg.active_take_index] ?? seg.takes[0] ?? null;
                 const promptDraft = musicPromptsDraft[seg.id] ?? seg.prompt_fr;
-                const durationWarningFr = resolveMusicDurationWarningFr(
+                const displayTitle = formatMusicSegmentTitle(seg, segIdx);
+                const durationNotice = resolveMusicDurationNotice(
                   seg,
                   activeTake?.duration_sec ?? null,
                 );
@@ -373,7 +465,7 @@ export function AudioTracksPanel({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-bold text-[#F2F2F2]">{seg.label}</h3>
+                          <h3 className="text-sm font-bold text-[#F2F2F2]">{displayTitle}</h3>
                           {(seg.target_duration_sec ?? seg.duration_sec) != null && (
                             <span className="rounded-full border border-[#A78BFA]/50 bg-[#A78BFA]/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#C4B5FD]">
                               Durée cible : {Math.round(seg.target_duration_sec ?? seg.duration_sec ?? 0)} s
@@ -391,7 +483,7 @@ export function AudioTracksPanel({
                             {!readOnly && (
                               <button
                                 type="button"
-                                aria-label={`Prise précédente pour ${seg.label}`}
+                                aria-label={`Prise précédente pour ${displayTitle}`}
                                 disabled={takesCount <= 1 || busyKey !== null}
                                 onClick={() =>
                                   void runBusy(`mus-step-${seg.id}`, () =>
@@ -412,7 +504,7 @@ export function AudioTracksPanel({
                             {!readOnly && (
                               <button
                                 type="button"
-                                aria-label={`Prise suivante pour ${seg.label}`}
+                                aria-label={`Prise suivante pour ${displayTitle}`}
                                 disabled={takesCount <= 1 || busyKey !== null}
                                 onClick={() =>
                                   void runBusy(`mus-step-${seg.id}`, () =>
@@ -432,7 +524,7 @@ export function AudioTracksPanel({
                     </div>
 
                     <WaveformTrack
-                      label={`Forme d'onde musique ${seg.label}`}
+                      label={`Forme d'onde musique ${displayTitle}`}
                       waveformQuery={
                         activeTake?.audio_rel_path
                           ? { source: "episode", rel_path: activeTake.audio_rel_path, buckets: 48 }
@@ -448,18 +540,29 @@ export function AudioTracksPanel({
                       <MediaAudioPreview
                         key={musicSrc}
                         src={musicSrc}
-                        label={`${seg.label} — ${activeTake?.title ?? "Prise"}`}
+                        label={`${displayTitle} — ${activeTake?.title ?? "Prise"}`}
                         volume={musicVolumesDraft[seg.id] ?? seg.volume}
                       />
                     )}
 
-                    {durationWarningFr && (
-                      <p
-                        role="note"
-                        className="rounded-md border border-[#F59E0B]/50 bg-[#241E12] px-3 py-2 text-[11px] text-[#FCD34D]"
-                      >
-                        {durationWarningFr}
-                      </p>
+                    {durationNotice && (
+                      durationNotice.kind === "warning" ? (
+                        <p
+                          role="status"
+                          data-duration-status="warning"
+                          className="rounded-md border border-[#F59E0B]/50 bg-[#241E12] px-3 py-2 text-[11px] text-[#FCD34D]"
+                        >
+                          {durationNotice.text}
+                        </p>
+                      ) : (
+                        <p
+                          role="note"
+                          data-duration-status="info"
+                          className="rounded-md border border-[#2C2C34] bg-[#121212] px-3 py-2 text-[11px] text-[#A3A3AD]"
+                        >
+                          {durationNotice.text}
+                        </p>
+                      )
                     )}
 
                     {!readOnly && (
@@ -1125,6 +1228,57 @@ export function AudioTracksPanel({
             </div>
           )}
 
+          {suggestedStoryboardSfx.length > 0 && (
+            <section
+              aria-label={`Bruitages suggérés par le scénario (${suggestedStoryboardSfx.length})`}
+              className="flex flex-col gap-2 rounded-xl border border-[#38BDF8]/35 bg-[#121212] p-3"
+            >
+              <h3 className="text-xs font-bold text-[#38BDF8]">
+                Bruitages suggérés par le scénario ({suggestedStoryboardSfx.length})
+              </h3>
+              <ul className="flex flex-col gap-2">
+                {suggestedStoryboardSfx.map(({ plan, sfxText, continuityText, isCovered }) => (
+                  <li
+                    key={plan.plan_id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-xs"
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-[#F2F2F2]">
+                          {plan.clip_code} · {plan.scene_id}
+                        </span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                            isCovered
+                              ? "border-[#34D399]/50 bg-[#34D399]/15 text-[#34D399]"
+                              : "border-[#F59E0B]/50 bg-[#F59E0B]/15 text-[#F59E0B]"
+                          }`}
+                        >
+                          {isCovered ? "Couvert" : "À ajouter"}
+                        </span>
+                      </div>
+                      {sfxText && <p className="text-[11px] text-[#E5E5E5]">{sfxText}</p>}
+                      {continuityText && (
+                        <p className="text-[11px] text-[#A3A3AD]">
+                          Continuité : {continuityText}
+                        </p>
+                      )}
+                    </div>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => handleChooseSuggestedSfx(plan)}
+                        className="inline-flex min-h-[44px] shrink-0 items-center rounded-md border border-[#38BDF8]/60 bg-[#121212] px-2.5 text-[11px] font-semibold text-[#38BDF8] hover:bg-[#24242A] md:h-8 md:min-h-0"
+                      >
+                        Choisir un bruitage
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {!readOnly && (
             <form
               onSubmit={(e) => void handleAddEpisodeSfx(e)}
@@ -1135,6 +1289,7 @@ export function AudioTracksPanel({
                   Famille sonore ({families.length})
                 </label>
                 <select
+                  ref={newSfxFamilyRef}
                   id="new-sfx-family"
                   value={newSfxFamily}
                   onChange={(e) => setNewSfxFamily(e.target.value)}

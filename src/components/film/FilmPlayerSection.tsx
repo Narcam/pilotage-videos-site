@@ -7,6 +7,7 @@ import type {
 } from "../../contracts/companionSchemas";
 import type { FailedJobAlert } from "../../hooks/useStudioStore";
 import {
+  appendCacheBustParam,
   resolveClipKeyframeMediaUrl,
   resolveCompanionMediaUrl,
 } from "../../lib/companionClient";
@@ -104,7 +105,7 @@ export function FilmPlayerSection({
       return (
         renders.find((r) => r.is_latest)?.rel_path ??
         renders[0]?.rel_path ??
-        (previewItem ? PREVIEW_OPTION_VALUE : "") ??
+        (previewItem ? PREVIEW_OPTION_VALUE : null) ??
         (scenePreviews[0] ? `${SCENE_PREVIEW_PREFIX}${scenePreviews[0].scene_id}` : "")
       );
     });
@@ -126,10 +127,30 @@ export function FilmPlayerSection({
       ? activeScenePreview.media_url || activeScenePreview.rel_path || null
       : activeRender?.media_url || activeRender?.rel_path || null;
 
-  const videoSrc =
+  const activeUpdatedAt = isPreviewSelected
+    ? previewItem?.updated_at ?? null
+    : activeScenePreview
+      ? activeScenePreview.updated_at ?? null
+      : activeRender?.updated_at ?? null;
+
+  const rawVideoSrc =
     !isFixture && canStreamCompanion && activeMediaRef
       ? resolveCompanionMediaUrl(activeMediaRef, projectId, episodeId)
       : null;
+
+  const videoSrc =
+    rawVideoSrc && activeUpdatedAt && !/[?&]v=/.test(rawVideoSrc)
+      ? appendCacheBustParam(rawVideoSrc, activeUpdatedAt)
+      : rawVideoSrc;
+
+  const emptyVideoMessage =
+    !canStreamCompanion && !isFixture
+      ? "Flux vidéo disponible lorsque le poste local est connecté."
+      : !activeMediaRef
+        ? "Aucun aperçu ni film assemblé pour le moment."
+        : isFixture
+          ? "Aperçu vidéo de démonstration — lecture locale disponible lorsque le poste est connecté."
+          : "Aucun aperçu ni film assemblé pour le moment.";
 
   const playerLabel = isPreviewSelected
     ? "Aperçu rapide"
@@ -288,6 +309,7 @@ export function FilmPlayerSection({
           label={playerLabel}
           aspectRatio={aspectRatio}
           driveWebViewLink={activeRender?.drive_web_view_link ?? null}
+          emptyMessage={emptyVideoMessage}
         />
 
         {(renders.length > 0 || previewItem || scenePreviews.length > 0) && (

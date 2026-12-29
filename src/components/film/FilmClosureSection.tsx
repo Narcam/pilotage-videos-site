@@ -57,6 +57,42 @@ interface FilmClosureSectionProps {
   ) => Promise<ReopenEpisodeResponse | null>;
 }
 
+export function formatClosureNoteLabel(noteId: string): string {
+  const trimmed = noteId.trim();
+  if (!trimmed) {
+    return "Note d'épisode";
+  }
+  if (/^REF_(PERSO|DECOR|AUTRE)_/i.test(trimmed)) {
+    return formatReadableRefLabel(trimmed);
+  }
+  const normalized = trimmed
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  if (normalized.includes("casting_voix_officiel")) {
+    return "Casting vocal officiel";
+  }
+  if (normalized.includes("charte_visuelle_officielle")) {
+    return "Charte visuelle officielle";
+  }
+  if (normalized.includes("identite_sonore")) {
+    return "Identité sonore";
+  }
+  if (normalized.includes("resume") || normalized.includes("synthese")) {
+    return "Résumé de l'épisode";
+  }
+  const basename = trimmed.replace(/^.*[/\\]/, "");
+  const withoutExt = basename.replace(/\.[a-z0-9]{1,6}$/i, "");
+  const cleaned = withoutExt
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) {
+    return "Note d'épisode";
+  }
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
 interface CandidateItem {
   id: string;
   label: string;
@@ -96,16 +132,21 @@ export function FilmClosureSection({
       validated: l.validated,
       defaultSelected: l.default_selected,
     }));
+    const elems = (closureState.candidates.elements ?? []).map((el) => ({
+      id: el.ref_id,
+      label: formatReadableRefLabel(el.ref_id, el.nom_lisible),
+      groupLabel: "Élément",
+      validated: el.validated,
+      defaultSelected: el.default_selected,
+    }));
     const notes = closureState.candidates.notes.map((n) => ({
       id: n.id,
-      label: /^REF_(PERSO|DECOR|AUTRE)_/i.test(n.id)
-        ? formatReadableRefLabel(n.id)
-        : n.id,
+      label: formatClosureNoteLabel(n.id),
       groupLabel: "Note d'épisode",
       validated: true,
       defaultSelected: n.default_selected,
     }));
-    return [...chars, ...locs, ...notes];
+    return [...chars, ...locs, ...elems, ...notes];
   }, [closureState]);
 
   const [selectedCandidateIds, setSelectedCandidateIds] = useState<string[]>([]);
@@ -433,7 +474,7 @@ function getDefaultNonEmptyTempCategories(
 
           {candidates.length === 0 ? (
             <p className="text-xs text-[#949494]">
-              Aucun nouvel élément de personnage, décor ou note détecté sur cet épisode.
+              Aucun nouveau personnage, décor, élément ou note détecté sur cet épisode.
             </p>
           ) : (
             <ul className="flex flex-col gap-2">

@@ -1,4 +1,5 @@
 import {
+  AcknowledgeClipLipsyncResponseSchema,
   AddSfxToLibraryResponseSchema,
   AddEpisodeInspirationResponseSchema,
   BibleSummaryResponseSchema,
@@ -44,6 +45,7 @@ import {
   GenerateMissingVoicesResponseSchema,
   HealthResponseSchema,
   ImageRetouchResponseSchema,
+  ImportClipLipsyncResponseSchema,
   ImportClipRushResponseSchema,
   JobSchema,
   JobsListResponseSchema,
@@ -91,6 +93,8 @@ import {
   VoiceTestResponseSchema,
   WaveformResponseSchema,
   type AddSfxToLibraryResponse,
+  type AcknowledgeClipLipsyncResponse,
+  type ImportClipLipsyncResponse,
   type AddEpisodeInspirationResponse,
   type BibleSummaryResponse,
   type CleanupTempResponse,
@@ -1278,6 +1282,7 @@ export interface UpdateClipPayload {
   audio_natif_volume?: number;
   trim_start_sec?: number | null;
   trim_end_sec?: number | null;
+  voice_offset_sec?: number;
 }
 
 export function normalizeClipUpdateHttpError(err: unknown): Error {
@@ -1302,7 +1307,7 @@ export function normalizeClipUpdateHttpError(err: unknown): Error {
     );
   }
   const sanitized = cleanMsg
-    .replace(/\b(audio_natif_volume|trim_start_sec|trim_end_sec|use_next_clip_end_frame)\b/gi, "")
+    .replace(/\b(audio_natif_volume|trim_start_sec|trim_end_sec|use_next_clip_end_frame|voice_offset_sec)\b/gi, "")
     .replace(/\s+/g, " ")
     .trim();
   return new CompanionHttpError(
@@ -2009,6 +2014,46 @@ export function runClipLipsync(
   return requestCompanionJson(
     `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/run-lipsync`,
     JobSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function acknowledgeClipLipsync(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  customFetch?: typeof fetch,
+): Promise<AcknowledgeClipLipsyncResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/acknowledge-lipsync`,
+    AcknowledgeClipLipsyncResponseSchema,
+    {
+      method: "POST",
+      body: {},
+      customFetch,
+    },
+  );
+}
+
+export interface ImportClipLipsyncPayload {
+  filename: string;
+  content_base64: string;
+}
+
+export function importClipLipsync(
+  projectId: string,
+  episodeId: string,
+  clipId: string,
+  payload: ImportClipLipsyncPayload,
+  customFetch?: typeof fetch,
+): Promise<ImportClipLipsyncResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/clips/${encodeURIComponent(clipId)}/import-lipsync`,
+    ImportClipLipsyncResponseSchema,
     {
       method: "POST",
       body: payload as unknown as Record<string, unknown>,

@@ -12,12 +12,58 @@ interface MontageAiDiffPreviewProps {
   onIgnore: () => void;
 }
 
+function readFirstNonEmptyString(
+  item: Record<string, unknown>,
+  keys: readonly string[],
+): string | null {
+  for (const key of keys) {
+    const val = item[key];
+    if (typeof val === "string" && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  return null;
+}
+
+function formatSuggestedSfxEntry(item: Record<string, unknown>): {
+  title: string;
+  familyLabel: string | null;
+  targetLabel: string | null;
+} {
+  const rawFamily = readFirstNonEmptyString(item, ["family_label", "family"]);
+  const readableFamily = rawFamily ? rawFamily.replace(/_/g, " ") : null;
+  const rawTitle = readFirstNonEmptyString(item, ["label", "title", "description", "nom"]);
+  const title = sanitizeMontagePlanText(rawTitle ?? readableFamily ?? "Bruitage suggéré");
+  const familyLabel =
+    readableFamily && readableFamily.toLowerCase() !== title.toLowerCase()
+      ? sanitizeMontagePlanText(readableFamily)
+      : null;
+
+  const targetClip = readFirstNonEmptyString(item, [
+    "clip_code",
+    "target_clip_label",
+    "target_clip_code",
+    "target_clip_id",
+    "clip_id",
+  ]);
+  const targetScene = readFirstNonEmptyString(item, ["scene_id", "start_scene_id"]);
+  const targetLabel = targetClip
+    ? `Clip ${sanitizeMontagePlanText(targetClip)}`
+    : targetScene
+      ? `Scène ${sanitizeMontagePlanText(targetScene)}`
+      : null;
+
+  return { title, familyLabel, targetLabel };
+}
+
 export function MontageAiDiffPreview({
   proposal,
   applying,
   onApply,
   onIgnore,
 }: MontageAiDiffPreviewProps) {
+  const suggestedSfxItems = proposal.sfx_items ?? [];
+
   return (
     <section
       aria-label="Aperçu des réglages proposés"
@@ -54,6 +100,36 @@ export function MontageAiDiffPreview({
             </li>
           ))}
         </ul>
+      )}
+
+      {suggestedSfxItems.length > 0 && (
+        <div
+          aria-label={`Bruitages proposés (${suggestedSfxItems.length})`}
+          className="flex flex-col gap-1.5 rounded border border-[#38BDF8]/35 bg-[#1B1B20] p-2.5"
+        >
+          <p className="text-[11px] font-bold text-[#38BDF8]">
+            Bruitages proposés ({suggestedSfxItems.length})
+          </p>
+          <ul className="flex flex-col gap-1">
+            {suggestedSfxItems.map((item, idx) => {
+              const { title, familyLabel, targetLabel } = formatSuggestedSfxEntry(item);
+              return (
+                <li
+                  key={`${title}-${targetLabel ?? idx}-${idx}`}
+                  className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]"
+                >
+                  <span className="font-semibold text-[#F2F2F2]">{title}</span>
+                  {familyLabel && (
+                    <span className="text-[#A3A3AD]">· Famille : {familyLabel}</span>
+                  )}
+                  {targetLabel && (
+                    <span className="text-[#38BDF8]">· {targetLabel}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
       {proposal.warnings.length > 0 && (

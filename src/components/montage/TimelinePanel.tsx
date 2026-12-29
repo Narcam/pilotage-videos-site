@@ -10,6 +10,7 @@ import {
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { CompanionHttpError } from "../../lib/companionClient";
 import { formatReadableRefLabel } from "../histoire/refFormatters";
+import { formatMusicSegmentTitle } from "./AudioTracksPanel";
 import { FabricationModeControl } from "./FabricationModeControl";
 import { WaveformTrack } from "./WaveformTrack";
 
@@ -469,7 +470,7 @@ export function TimelinePanel({
                 </div>
               )}
 
-              <div className="flex max-w-full min-w-0 gap-2 overflow-x-auto pb-1">
+              <div className="grid max-w-full min-w-0 grid-cols-1 gap-2 pb-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {scenePlans.map((plan) => {
                   const isSelected =
                     !previewedDiscarded && selectedPlanId === plan.plan_id;
@@ -483,7 +484,7 @@ export function TimelinePanel({
                       aria-pressed={isSelected}
                       data-playing={isPlayingClip ? "true" : undefined}
                       onClick={() => onSelectPlan(plan.plan_id)}
-                      className={`flex min-h-[44px] min-w-[164px] max-w-[196px] shrink-0 flex-col items-start gap-1 rounded-lg border p-2.5 text-left transition-colors ${
+                      className={`flex min-h-[44px] w-full min-w-0 flex-col items-start gap-1 rounded-lg border p-2.5 text-left transition-colors ${
                         isPlayingClip
                           ? "border-[#34D399] ring-2 ring-[#34D399]/60 bg-[#182923] text-[#F2F2F2]"
                           : isSelected
@@ -534,6 +535,17 @@ export function TimelinePanel({
                         >
                           {plan.has_keyframe ? "Image clé prête" : "À générer"}
                         </span>
+                        {(plan.has_flow_rush || plan.has_lipsync || plan.video_source_url) && (
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              isSelected && !isPlayingClip
+                                ? "bg-[#121212] text-[#38BDF8]"
+                                : "bg-[#38BDF8]/15 text-[#38BDF8]"
+                            }`}
+                          >
+                            Vidéo prête
+                          </span>
+                        )}
                         {(() => {
                           const audioBadge = resolveAudioBadge(plan);
                           return (
@@ -689,8 +701,9 @@ export function TimelinePanel({
             {episodeDetail.music_segments.length === 0 ? (
               <span className="text-xs text-[#949494]">Aucun segment musical actif.</span>
             ) : (
-              episodeDetail.music_segments.map((seg) => {
+              episodeDetail.music_segments.map((seg, segIdx) => {
                 const take = seg.takes[seg.active_take_index] ?? seg.takes[0];
+                const displayTitle = formatMusicSegmentTitle(seg, segIdx);
                 return (
                   <button
                     key={seg.id}
@@ -701,14 +714,14 @@ export function TimelinePanel({
                     <div className="flex w-full items-center justify-between gap-2 text-[11px]">
                       <span className="inline-flex items-center gap-1 font-bold text-[#F2F2F2]">
                         <Music className="h-3 w-3 text-[#A78BFA]" aria-hidden="true" />
-                        <span>{seg.label}</span>
+                        <span>{displayTitle}</span>
                       </span>
                       <span className="rounded bg-[#24242A] px-1.5 py-0.5 text-[10px] text-[#A78BFA]">
                         {seg.start_scene} → {seg.end_scene}
                       </span>
                     </div>
                     <WaveformTrack
-                      label={`Forme d'onde musique ${seg.label}`}
+                      label={`Forme d'onde musique ${displayTitle}`}
                       waveformQuery={
                         take?.audio_rel_path
                           ? { source: "episode", rel_path: take.audio_rel_path, buckets: 32 }

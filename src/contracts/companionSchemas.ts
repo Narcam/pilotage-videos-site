@@ -494,6 +494,7 @@ export const EpisodePlanSchema = z.object({
   trim_end_sec: z.number().nonnegative().nullable().optional(),
   duree_audio_reelle_sec: z.number().nonnegative().nullable(),
   duree_audio_sec: z.number().nonnegative().nullable().optional(),
+  voice_offset_sec: z.number().nonnegative().optional(),
   palier_flow_sec: z.number().int().nullable(),
   description_visuelle: z.string(),
   description_fr: z.string().optional(),
@@ -526,6 +527,7 @@ export const EpisodePlanSchema = z.object({
   intention_musicale: z.string().nullable().optional(),
   transition_montage: TransitionMontageHSchema.optional(),
   chevauchement_sonore: ChevauchementSonoreHSchema.optional(),
+  audio_lead_in_sec: z.number().nonnegative().nullable().optional(),
   respiration: RespirationHSchema.optional(),
   accent_musical: AccentMusicalHSchema.optional(),
   voice_fit: VoiceFitSchema.optional(),
@@ -855,6 +857,7 @@ export const VideoSnapshotPlanSchema = z.object({
   trim_end_sec: z.number().nonnegative().nullable().optional(),
   duree_audio_reelle_sec: z.number().nonnegative().nullable(),
   duree_audio_sec: z.number().nonnegative().nullable().optional(),
+  voice_offset_sec: z.number().nonnegative().optional(),
   description_visuelle: z.string(),
   description_fr: z.string().optional(),
   prompt_visuel_fr: z.string().nullable().optional(),
@@ -885,6 +888,7 @@ export const VideoSnapshotPlanSchema = z.object({
   intention_musicale: z.string().nullable().optional(),
   transition_montage: TransitionMontageHSchema.optional(),
   chevauchement_sonore: ChevauchementSonoreHSchema.optional(),
+  audio_lead_in_sec: z.number().nonnegative().nullable().optional(),
   respiration: RespirationHSchema.optional(),
   accent_musical: AccentMusicalHSchema.optional(),
   voice_fit: VoiceFitSchema.optional(),
@@ -1573,6 +1577,8 @@ export const UpdateClipResponseSchema = z.object({
   audio_natif_volume: z.number().min(0).max(1),
   has_audio: z.boolean(),
   face_side: z.string().nullable(),
+  voice_offset_sec: z.number().nonnegative().optional(),
+  stale_lipsync: z.boolean().optional(),
   voice_fit: VoiceFitSchema,
 });
 
@@ -1950,6 +1956,36 @@ export const SelectClipLipsyncVersionResponseSchema = z.object({
   clip: EpisodePlanSchema.nullable(),
 });
 
+export const AcknowledgeClipLipsyncResponseSchema = z.object({
+  acknowledged: z.boolean().optional(),
+  updated: z.boolean().optional(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1).optional(),
+  stale_lipsync: z.boolean(),
+  clip: EpisodePlanSchema.nullable().optional(),
+});
+
+export const ImportClipLipsyncResponseSchema = z.object({
+  imported: z.boolean(),
+  source_filename: z.string().min(1).optional(),
+  project_id: z.string().min(1),
+  episode_id: z.string().min(1),
+  plan_id: z.string().min(1),
+  clip_code: z.string().min(1).optional(),
+  lipsync_rel_path: z.string().min(1).optional(),
+  lipsync_url: z.string().min(1).optional(),
+  video_source_url: z.string().nullable().optional(),
+  duration_sec: z.number().nonnegative().nullable().optional(),
+  has_before_after: z.boolean().optional(),
+  stale_lipsync: z.boolean(),
+  version: z.number().int().positive().optional(),
+  sha256: z.string().min(1).optional(),
+  versions: ClipVersionSlotSchema.optional(),
+  clip: EpisodePlanSchema.nullable().optional(),
+});
+
 export const VideoJobSchema = JobSchema.extend({
   kind: z.string().min(1),
   action: z.enum(["ken_burns_2d", "lipsync_local"]),
@@ -2172,6 +2208,7 @@ export const ClosureStateResponseSchema = z.object({
   candidates: z.object({
     characters: z.array(BibleCandidateRefSchema),
     locations: z.array(BibleCandidateRefSchema),
+    elements: z.array(BibleCandidateRefSchema).default([]).optional(),
     notes: z.array(BibleCandidateNoteSchema),
   }),
   lock_status: z.string().min(1),
@@ -2510,6 +2547,7 @@ export const ProposeMontagePlanAiResponseSchema = z.object({
   patch: MontagePlanPatchSchema,
   changes: z.array(MontagePlanChangeItemSchema),
   warnings: z.array(z.string()),
+  sfx_items: z.array(z.record(z.string(), z.unknown())).optional(),
   model: z.string().nullable().optional(),
   mock_ai: z.boolean().optional(),
 });
@@ -3030,6 +3068,8 @@ export type FlowCardResponse = z.infer<typeof FlowCardResponseSchema>;
 export type ImportClipRushResponse = z.infer<typeof ImportClipRushResponseSchema>;
 export type SelectClipRushVersionResponse = z.infer<typeof SelectClipRushVersionResponseSchema>;
 export type SelectClipLipsyncVersionResponse = z.infer<typeof SelectClipLipsyncVersionResponseSchema>;
+export type AcknowledgeClipLipsyncResponse = z.infer<typeof AcknowledgeClipLipsyncResponseSchema>;
+export type ImportClipLipsyncResponse = z.infer<typeof ImportClipLipsyncResponseSchema>;
 export type VideoJob = z.infer<typeof VideoJobSchema>;
 export type FilmRenderItem = z.infer<typeof FilmRenderItemSchema>;
 export type FilmPreviewItem = z.infer<typeof FilmPreviewItemSchema>;
