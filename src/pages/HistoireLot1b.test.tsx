@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import fixtureDump from "../contracts/__fixtures__/companion_contract_dump.json";
 import { StudioProvider } from "../hooks/useStudioStore";
+import { computeUniverseImpact } from "../components/histoire/universeStyles";
 import { STUDIO_ACTIVE_SELECTION_KEY } from "../lib/activeSelectionStorage";
 import { EP01_ID, EP02_ID, EP_NO_BIBLE_ID } from "../lib/fixtureData";
 
@@ -289,5 +290,34 @@ describe("Lot 1b (v1.2) — Tests négatifs & invariants Histoire", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/10 Mo/i);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("REX-PV-81 : affiche la mention explicative sur le casting vocal après découpage / clôture sans chemin technique", async () => {
+    renderFixtureApp("/histoire");
+    await screen.findByText(/Mémoire de l'univers \(lecture seule\)/i);
+
+    const castingRegion = screen.getByRole("region", { name: /Casting vocal/i });
+    const helpText = within(castingRegion).getByText(
+      /Les nouveaux personnages de l'épisode apparaissent dans le casting vocal après le découpage/i,
+    );
+    expect(helpText).toBeInTheDocument();
+    expect(helpText.textContent).toMatch(/clôture d'épisode/i);
+    expect(helpText.textContent).not.toMatch(/00_BRIEF_ET_LORE|_staging_bible|D:\\|\.json/i);
+  });
+
+  it("REX-PV-73 : filtre les mots génériques français dans computeUniverseImpact", () => {
+    const impact = computeUniverseImpact(
+      "moment, ouvrir, devant, sapin, pyjama, chat noir, neige, terrasse",
+      "",
+      "aquarelle",
+      "",
+    );
+    const lowerKeywords = impact.keywords.map((k) => k.toLowerCase());
+    expect(lowerKeywords).not.toContain("moment");
+    expect(lowerKeywords).not.toContain("ouvrir");
+    expect(lowerKeywords).not.toContain("devant");
+    expect(lowerKeywords).toEqual(
+      expect.arrayContaining(["sapin", "pyjama", "neige", "terrasse"]),
+    );
   });
 });

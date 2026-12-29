@@ -529,7 +529,11 @@ export interface StudioStoreValue {
     target?: string,
   ) => Promise<CompileFrToEnResponse>;
   generateReference: (input: GenerateEpisodeReferencePayload) => Promise<EpisodeReference>;
-  uploadReferenceImage: (refId: string, payload: UploadImagePayload) => Promise<EpisodeReference>;
+  uploadReferenceImage: (
+    refId: string,
+    payload: UploadImagePayload,
+    createMeta?: { ref_type?: "PERSO" | "DECOR" | "AUTRE"; name?: string; description_fr?: string },
+  ) => Promise<EpisodeReference>;
   updateReference: (
     refId: string,
     patch: { active_version?: number; active_index?: number; validated?: boolean },
@@ -2791,7 +2795,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         if (input.ref_type === "DECOR" && input.sheet_mode === "turnaround_sheet") {
           throw new CompanionHttpError(
             400,
-            "La planche de rotation (4 vues) est réservée aux personnages et autres éléments.",
+            "La planche de rotation (multi-vues) est réservée aux personnages et autres éléments.",
             "invalid_sheet_mode",
           );
         }
@@ -3214,7 +3218,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   );
 
   const uploadReferenceImage = useCallback(
-    async (refId: string, payload: UploadImagePayload): Promise<EpisodeReference> => {
+    async (
+      refId: string,
+      payload: UploadImagePayload,
+      createMeta?: { ref_type?: "PERSO" | "DECOR" | "AUTRE"; name?: string; description_fr?: string },
+    ): Promise<EpisodeReference> => {
       if (!selectedProjectId || !selectedEpisodeId) {
         throw new Error("Aucun épisode sélectionné.");
       }
@@ -3222,7 +3230,75 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         const existingList = fixtureRefsMap[selectedEpisodeId] ?? [];
         const existing = existingList.find((r) => r.ref_id === refId);
         if (!existing) {
-          throw new Error(`Référence introuvable : ${refId}`);
+          const refType: "PERSO" | "DECOR" | "AUTRE" =
+            createMeta?.ref_type ??
+            (refId.startsWith("REF_DECOR_")
+              ? "DECOR"
+              : refId.startsWith("REF_AUTRE_")
+                ? "AUTRE"
+                : "PERSO");
+          const category =
+            refType === "PERSO"
+              ? ("personnage" as const)
+              : refType === "DECOR"
+                ? ("decor" as const)
+                : ("element" as const);
+          const nomLisible =
+            createMeta?.name?.trim() ||
+            refId.replace(/^REF_(?:PERSO|DECOR|AUTRE)_/i, "").replace(/_/g, " ");
+          const descriptionFr = createMeta?.description_fr ?? "";
+          const safeName = payload.filename.trim() || `v001_${refId}.png`;
+          const imgUrl =
+            payload.data_url && payload.data_url.startsWith("data:image/")
+              ? payload.data_url
+              : createCinemaPlaceholderSvg(
+                  `${nomLisible} · Import 1`,
+                  payload.filename,
+                  refType === "PERSO" ? "#F59E0B" : refType === "AUTRE" ? "#A78BFA" : "#38BDF8",
+                );
+          const verEntry = {
+            version: 1,
+            version_id: "v1",
+            label: "Import · Essai 1",
+            filename: safeName,
+            rel_path: `_versions/references/${refId}/v001_${safeName}`,
+            sha256: `fixture-ref-upload-${refId}-1-${Date.now()}`,
+            size_bytes: Math.max(256, Math.floor((payload.content_base64.length * 3) / 4)),
+            created_at: new Date().toISOString(),
+            metadata: {
+              ref_id: refId,
+              description_fr: descriptionFr,
+              imported_filename: safeName,
+            },
+            media_url: imgUrl,
+            source: "episode" as const,
+            is_bible_canonical: false,
+          };
+          const createdRef: EpisodeReference = {
+            ref_id: refId,
+            ref_type: refType,
+            nom_lisible: nomLisible,
+            category,
+            description_fr: descriptionFr,
+            inspiration_ids: [],
+            status: "ready",
+            is_missing: false,
+            rel_path: `00_BRIEF_ET_LORE/references/${refId}.png`,
+            media_url: imgUrl,
+            source: "episode",
+            has_bible_canonical: false,
+            active_is_bible_canonical: false,
+            validated: false,
+            active_version: 1,
+            active_index: 0,
+            total_versions: 1,
+            sha256: verEntry.sha256,
+            versions: [verEntry],
+          };
+          const nextList = [...existingList, createdRef];
+          setFixtureRefsMap((prev) => ({ ...prev, [selectedEpisodeId]: nextList }));
+          setEpisodeReferences(nextList);
+          return createdRef;
         }
         const nextVer = Math.max(existing.total_versions, existing.versions.length) + 1;
         const imgUrl =
