@@ -49,11 +49,15 @@ export function MediaImagePreview({
     setHasError(false);
   }, [resolvedSrc]);
 
+  const hasExplicitAspectRatio = Boolean(aspectRatio && aspectRatio !== "auto");
+
   if (!resolvedSrc || hasError) {
     return (
       <div
-        className="flex max-h-full max-w-full flex-col items-center justify-center gap-2 rounded-lg border border-[#2C2C34] bg-[#0B0B0D] p-4 text-center text-[#A3A3AD]"
-        style={{ aspectRatio }}
+        className={`flex max-h-full max-w-full flex-col items-center justify-center gap-2 rounded-lg border border-[#2C2C34] bg-[#0B0B0D] p-4 text-center text-[#A3A3AD]${
+          hasExplicitAspectRatio ? "" : " h-full w-full"
+        }`}
+        style={hasExplicitAspectRatio ? { aspectRatio } : undefined}
       >
         <ImageIcon className="h-7 w-7 text-[#7A7A7A]" aria-hidden="true" />
         <span className="text-xs font-semibold text-[#F2F2F2]">{fallbackTitle}</span>
@@ -71,7 +75,7 @@ export function MediaImagePreview({
       alt={alt}
       onError={() => setHasError(true)}
       className="h-full max-h-full w-full max-w-full rounded-lg border border-[#2C2C34] bg-[#0B0B0D] object-contain"
-      style={{ aspectRatio }}
+      style={hasExplicitAspectRatio ? { aspectRatio } : undefined}
     />
   );
 }

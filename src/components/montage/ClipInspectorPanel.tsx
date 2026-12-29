@@ -615,7 +615,7 @@ export function ClipInspectorPanel({
   return (
     <aside
       aria-label="Inspecteur du clip"
-      className="flex h-auto min-w-0 max-w-full flex-col bg-[#121212] p-4 lg:h-full lg:min-h-0 lg:overflow-hidden"
+      className="flex h-auto min-w-0 max-w-full flex-col bg-[#121212] p-4"
     >
       <div className="min-w-0 max-w-full shrink-0 border-b border-[#2C2C34] pb-3">
         <p className="text-xs font-bold uppercase tracking-wider text-[#F59E0B]">

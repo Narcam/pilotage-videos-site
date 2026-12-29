@@ -8,7 +8,11 @@ import type {
 } from "../../contracts/companionSchemas";
 import { StudioProvider } from "../../hooks/useStudioStore";
 import { EP01_ID, FIXTURE_EPISODE_DETAILS } from "../../lib/fixtureData";
-import { AudioTracksPanel } from "./AudioTracksPanel";
+import {
+  AudioTracksPanel,
+  formatMusicSegmentTitle,
+  resolveMusicDurationNotice,
+} from "./AudioTracksPanel";
 import { MontageAiDiffPreview } from "./MontageAiDiffPreview";
 
 function makeBaseDetail(): EpisodeDetailResponse {
@@ -273,5 +277,132 @@ describe("Lot 4B — REX-PV-83 & REX-PV-99", () => {
       />,
     );
     expect(screen.queryByText(/Bruitages proposés/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("Lot 7 — Cartes Musique (durée informative vs alerte ambre, titre sans préfixe technique)", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/?fixture=1");
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("affiche une note informative sobre pour une piste plus longue (61 s / 14 s) et une alerte ambre pour une piste trop courte (8 s / 20 s)", () => {
+    const baseDetail = makeBaseDetail();
+    const firstSceneId = baseDetail.scenes[0]?.scene_id ?? "SC01";
+    const longSeg = {
+      id: "MUS_01",
+      label: "MUS_01 — Nappe brumeuse",
+      start_scene: firstSceneId,
+      end_scene: firstSceneId,
+      start_scene_id: firstSceneId,
+      end_scene_id: firstSceneId,
+      prompt_fr: "Nappe atmosphérique",
+      prompt_en: "Atmospheric pad",
+      volume: 60,
+      target_duration_sec: 14,
+      actual_duration_sec: 61,
+      active_take_index: 0,
+      takes: [
+        {
+          id: "take_long",
+          version: 1,
+          title: "Prise 1",
+          mood: "atmospheric",
+          sha256: "abc123",
+          audio_rel_path: "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/mus_01.wav",
+          media_url: "",
+          created_at: "2026-12-29T12:00:00Z",
+          duration_sec: 61,
+        },
+      ],
+    };
+    const shortSeg = {
+      id: "MUS_02",
+      label: "MUS_02 — Tension finale",
+      start_scene: firstSceneId,
+      end_scene: firstSceneId,
+      start_scene_id: firstSceneId,
+      end_scene_id: firstSceneId,
+      prompt_fr: "Tension grave",
+      prompt_en: "Dark tension",
+      volume: 60,
+      target_duration_sec: 20,
+      actual_duration_sec: 8,
+      active_take_index: 0,
+      takes: [
+        {
+          id: "take_short",
+          version: 1,
+          title: "Prise 1",
+          mood: "tense",
+          sha256: "def456",
+          audio_rel_path: "03_ASSETS_AUDIO/03c_MUSIQUE_FLOW/mus_02.wav",
+          media_url: "",
+          created_at: "2026-12-29T12:00:00Z",
+          duration_sec: 8,
+        },
+      ],
+    };
+
+    expect(resolveMusicDurationNotice(longSeg, 61)?.kind).toBe("info");
+    expect(resolveMusicDurationNotice(shortSeg, 8)?.kind).toBe("warning");
+    expect(
+      resolveMusicDurationNotice(
+        { ...shortSeg, duration_mismatch_warning_fr: "Alerte durée personnalisée." },
+        8,
+      )?.text,
+    ).toBe("Alerte durée personnalisée.");
+    expect(
+      resolveMusicDurationNotice(
+        { ...shortSeg, duration_mismatch_warning_fr: "   " },
+        8,
+      )?.text,
+    ).toMatch(/Piste trop courte/i);
+    expect(formatMusicSegmentTitle(longSeg, 0)).toBe("Nappe brumeuse");
+    expect(formatMusicSegmentTitle({ id: "MUS_03", label: "MUS_03" }, 2)).toBe("Musique 3");
+
+    const detail: EpisodeDetailResponse = {
+      ...baseDetail,
+      music_segments: [longSeg, shortSeg],
+    };
+
+    render(
+      <StudioProvider>
+        <AudioTracksPanel
+          episodeDetail={detail}
+          activePlans={baseDetail.plans}
+          selectedPlanId={baseDetail.plans[0]?.plan_id ?? ""}
+          activeTab="music"
+          onTabChange={vi.fn()}
+          readOnly={false}
+          canLoadCompanionMedia={false}
+        />
+      </StudioProvider>,
+    );
+
+    // Titres nettoyés sans préfixe MUS_01 / MUS_02
+    expect(screen.getByRole("heading", { name: "Nappe brumeuse" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tension finale" })).toBeInTheDocument();
+    expect(screen.queryByText(/MUS_01/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/MUS_02/)).not.toBeInTheDocument();
+
+    // Piste plus longue : note informative sobre (pas de bordure ambre)
+    const infoNote = screen.getByRole("note");
+    expect(infoNote).toHaveAttribute("data-duration-status", "info");
+    expect(infoNote.textContent).toMatch(/fondu de fin/i);
+    expect(infoNote.className).not.toContain("border-[#F59E0B]");
+
+    // Test négatif : piste trop courte -> bandeau d'avertissement ambre (sans role="alert")
+    const warnBanner = document.querySelector('[data-duration-status="warning"]');
+    expect(warnBanner).toBeInTheDocument();
+    expect(warnBanner).toHaveAttribute("data-duration-status", "warning");
+    expect(warnBanner).not.toHaveAttribute("role", "alert");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(warnBanner?.textContent).toMatch(/Piste trop courte/i);
+    expect(warnBanner?.className).toContain("border-[#F59E0B]");
   });
 });

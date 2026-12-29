@@ -469,7 +469,7 @@ export function TimelinePanel({
                 </div>
               )}
 
-              <div className="flex max-w-full min-w-0 gap-2 overflow-x-auto pb-1">
+              <div className="grid max-w-full min-w-0 grid-cols-1 gap-2 pb-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {scenePlans.map((plan) => {
                   const isSelected =
                     !previewedDiscarded && selectedPlanId === plan.plan_id;
@@ -483,7 +483,7 @@ export function TimelinePanel({
                       aria-pressed={isSelected}
                       data-playing={isPlayingClip ? "true" : undefined}
                       onClick={() => onSelectPlan(plan.plan_id)}
-                      className={`flex min-h-[44px] min-w-[164px] max-w-[196px] shrink-0 flex-col items-start gap-1 rounded-lg border p-2.5 text-left transition-colors ${
+                      className={`flex min-h-[44px] w-full min-w-0 flex-col items-start gap-1 rounded-lg border p-2.5 text-left transition-colors ${
                         isPlayingClip
                           ? "border-[#34D399] ring-2 ring-[#34D399]/60 bg-[#182923] text-[#F2F2F2]"
                           : isSelected
@@ -534,6 +534,17 @@ export function TimelinePanel({
                         >
                           {plan.has_keyframe ? "Image clé prête" : "À générer"}
                         </span>
+                        {(plan.has_flow_rush || plan.has_lipsync || plan.video_source_url) && (
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              isSelected && !isPlayingClip
+                                ? "bg-[#121212] text-[#38BDF8]"
+                                : "bg-[#38BDF8]/15 text-[#38BDF8]"
+                            }`}
+                          >
+                            Vidéo prête
+                          </span>
+                        )}
                         {(() => {
                           const audioBadge = resolveAudioBadge(plan);
                           return (

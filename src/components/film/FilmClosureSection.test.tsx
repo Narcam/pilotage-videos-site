@@ -142,4 +142,51 @@ describe("FilmClosureSection — éléments visuels REF_AUTRE_* (REX-PV-100)", (
     const parsed = ClosureStateResponseSchema.parse(base);
     expect(parsed.candidates.elements).toEqual([]);
   });
+
+  it("traduit les chemins techniques des notes en français lisible tout en conservant l'id exact à la soumission", async () => {
+    const base = FIXTURE_CLOSURE_STATES[EP01_ID];
+    if (!base) {
+      throw new Error(`Fixture manquante pour ${EP01_ID}`);
+    }
+    const closureState = ClosureStateResponseSchema.parse({
+      ...base,
+      candidates: {
+        ...base.candidates,
+        notes: [
+          {
+            id: "04_Production_Video/casting_voix_officiel.json",
+            rel_path: "04_Production_Video/casting_voix_officiel.json",
+            default_selected: true,
+          },
+          {
+            id: "04_Production_Video/notes_mixage.md",
+            rel_path: "04_Production_Video/notes_mixage.md",
+            default_selected: false,
+          },
+        ],
+      },
+    });
+    const { onCloseWithBible } = renderSection(closureState);
+
+    const castingCheckbox = screen.getByRole("checkbox", {
+      name: /Casting vocal officiel/i,
+    });
+    expect(castingCheckbox).toBeChecked();
+    expect(screen.queryByText(/04_Production_Video\//i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\.json/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\.md/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Notes mixage/i)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Préparer le lot pour la Bible/i }),
+    );
+
+    await waitFor(() => {
+      expect(onCloseWithBible).toHaveBeenCalledTimes(1);
+    });
+    const callPayload = onCloseWithBible.mock.calls[0]?.[0];
+    expect(callPayload?.selected_ids).toContain(
+      "04_Production_Video/casting_voix_officiel.json",
+    );
+  });
 });
