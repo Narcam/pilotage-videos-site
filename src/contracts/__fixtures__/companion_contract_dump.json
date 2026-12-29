@@ -413,6 +413,7 @@
         "emotion_vocale": null,
         "voix_off": null,
         "dialogues": [],
+        "voice_offset_sec": 0.0,
         "voice_fit": {
           "voice_duration_sec": 0.0,
           "clip_duration_sec": 5.0,
@@ -584,6 +585,7 @@
             "replique": "Écoutez."
           }
         ],
+        "voice_offset_sec": 0.0,
         "voice_fit": {
           "voice_duration_sec": 0.5,
           "clip_duration_sec": 3.0,
@@ -744,6 +746,7 @@
         "emotion_vocale": null,
         "voix_off": null,
         "dialogues": [],
+        "voice_offset_sec": 0.0,
         "voice_fit": {
           "voice_duration_sec": 0.0,
           "clip_duration_sec": 5.0,
@@ -1630,7 +1633,7 @@
     "generated_at": "2026-12-08T10:00:00+00:00",
     "project_count": 2,
     "episode_count": 2,
-    "sha256": "94113f51b5ce2d33abd8777da4376c4aec876a2694b769c51f3304fbd5651d19",
+    "sha256": "b4bd2c5b4d7f2ab99676f6ce824ebe5df9acdd26d22b57bc65aee25a9d7be42b",
     "snapshot": {
       "schema_version": "1.0",
       "generated_at": "2026-12-08T10:00:00+00:00",
@@ -1925,6 +1928,7 @@
                   "emotion_vocale": null,
                   "voix_off": null,
                   "dialogues": [],
+                  "voice_offset_sec": 0.0,
                   "voice_fit": {
                     "voice_duration_sec": 0.0,
                     "clip_duration_sec": 4.0,
@@ -2424,6 +2428,7 @@
                       "replique": "Écoutez."
                     }
                   ],
+                  "voice_offset_sec": 0.0,
                   "voice_fit": {
                     "voice_duration_sec": 0.5,
                     "clip_duration_sec": 3.0,
@@ -2584,6 +2589,7 @@
                   "emotion_vocale": null,
                   "voix_off": null,
                   "dialogues": [],
+                  "voice_offset_sec": 0.0,
                   "voice_fit": {
                     "voice_duration_sec": 0.0,
                     "clip_duration_sec": 5.0,
@@ -2746,6 +2752,7 @@
                   "emotion_vocale": null,
                   "voix_off": null,
                   "dialogues": [],
+                  "voice_offset_sec": 0.0,
                   "voice_fit": {
                     "voice_duration_sec": 0.0,
                     "clip_duration_sec": 5.0,
@@ -3549,6 +3556,8 @@
       "audio_natif_warning_fr": null,
       "trim_start_sec": null,
       "trim_end_sec": null,
+      "voice_offset_sec": 0.0,
+      "stale_lipsync": false,
       "non_destructive": true,
       "effective_fabrication_mode": "ANIMATION_FLOW",
       "use_next_clip_end_frame": false,
@@ -4191,6 +4200,7 @@
       "emotion_vocale": "murmuré et tendu",
       "voix_off": null,
       "dialogues": [],
+      "voice_offset_sec": 0.0,
       "voice_fit": {
         "voice_duration_sec": 3.2,
         "clip_duration_sec": 6.0,
@@ -4391,6 +4401,15 @@
       "plan_id": "SC01_PL01A",
       "clip_code": "C001A",
       "face_side": "left",
+      "voice_offset_sec": 0.0,
+      "lipsync_window": {
+        "windowed": true,
+        "start_sec": 0.0,
+        "end_sec": 3.45,
+        "window_dur_sec": 3.45,
+        "has_pre": false,
+        "has_post": true
+      },
       "video_source_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05_VIDEOS_GENEREES/C001A_SC01_PL01A_flow.mp4?v=1-7f52f773",
       "lipsync_rel_path": "05b_LIPSYNC_PRETS/C001A_SC01_PL01A_lipsync.mp4",
       "lipsync_url": "/api/media/chasse-brume/2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie/05b_LIPSYNC_PRETS/C001A_SC01_PL01A_lipsync.mp4?v=1-4d2abc15",
@@ -4436,6 +4455,15 @@
                 "true_zero_fade_ms": 30.0,
                 "silence_bypass_guard_sec": 0.08,
                 "silence_bypass_fade_frames": 4
+              },
+              "voice_offset_sec": 0.0,
+              "lipsync_window": {
+                "windowed": true,
+                "start_sec": 0.0,
+                "end_sec": 3.45,
+                "window_dur_sec": 3.45,
+                "has_pre": false,
+                "has_post": true
               },
               "mock_ai": true
             },
@@ -4517,6 +4545,7 @@
         "emotion_vocale": "murmuré et tendu",
         "voix_off": null,
         "dialogues": [],
+        "voice_offset_sec": 0.0,
         "voice_fit": {
           "voice_duration_sec": 3.2,
           "clip_duration_sec": 6.0,
@@ -4723,6 +4752,15 @@
                     "true_zero_fade_ms": 30.0,
                     "silence_bypass_guard_sec": 0.08,
                     "silence_bypass_fade_frames": 4
+                  },
+                  "voice_offset_sec": 0.0,
+                  "lipsync_window": {
+                    "windowed": true,
+                    "start_sec": 0.0,
+                    "end_sec": 3.45,
+                    "window_dur_sec": 3.45,
+                    "has_pre": false,
+                    "has_post": true
                   },
                   "mock_ai": true
                 },
@@ -5255,6 +5293,7 @@
       "emotion_vocale": "murmuré et tendu",
       "voix_off": null,
       "dialogues": [],
+      "voice_offset_sec": 0.0,
       "voice_fit": {
         "voice_duration_sec": 3.2,
         "clip_duration_sec": 6.0,
@@ -5461,6 +5500,15 @@
                   "true_zero_fade_ms": 30.0,
                   "silence_bypass_guard_sec": 0.08,
                   "silence_bypass_fade_frames": 4
+                },
+                "voice_offset_sec": 0.0,
+                "lipsync_window": {
+                  "windowed": true,
+                  "start_sec": 0.0,
+                  "end_sec": 3.45,
+                  "window_dur_sec": 3.45,
+                  "has_pre": false,
+                  "has_post": true
                 },
                 "mock_ai": true
               },
@@ -6842,6 +6890,7 @@
               "emotion": "vigilance contenue"
             }
           ],
+          "voice_offset_sec": 0.0,
           "voice_fit": {
             "voice_duration_sec": 2.0,
             "clip_duration_sec": 6.0,
@@ -7080,6 +7129,7 @@
           "emotion_vocale": null,
           "voix_off": null,
           "dialogues": [],
+          "voice_offset_sec": 0.0,
           "voice_fit": {
             "voice_duration_sec": 0.0,
             "clip_duration_sec": 4.0,

@@ -630,7 +630,21 @@ export function ClipInspectorPanel({
           </span>
         </div>
         {plan.lipsync_required && (
-          <p className="mt-1 text-xs text-[#34D399]">Synchro labiale requise sur ce clip</p>
+          <p
+            className={`mt-1 text-xs ${
+              plan.has_lipsync && !plan.stale_lipsync
+                ? "text-[#34D399]"
+                : plan.stale_lipsync
+                  ? "text-[#A78BFA]"
+                  : "text-[#F59E0B]"
+            }`}
+          >
+            {plan.has_lipsync && !plan.stale_lipsync
+              ? "Synchro labiale effectuée"
+              : plan.stale_lipsync
+                ? "Synchro labiale à relancer"
+                : "Synchro labiale requise sur ce clip"}
+          </p>
         )}
       </div>
 

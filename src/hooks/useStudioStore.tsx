@@ -122,11 +122,13 @@ import {
   generateMusicTake as apiGenerateMusicTake,
   generateVoiceTest as apiGenerateVoiceTest,
   getClipFlowCard as apiGetClipFlowCard,
+  acknowledgeClipLipsync as apiAcknowledgeClipLipsync,
   getDraftUniverse as apiGetDraftUniverse,
   getEpisodeStory as apiGetEpisodeStory,
   getFlowInbox as apiGetFlowInbox,
   getSfxLibrary as apiGetSfxLibrary,
   getWaveform as apiGetWaveform,
+  importClipLipsync as apiImportClipLipsync,
   importClipRush as apiImportClipRush,
   importEpisode as apiImportEpisode,
   KeyframeContinuityConflictError,
@@ -200,6 +202,7 @@ import {
   type GenerateMissingVoicesPayload,
   type GenerateVoiceTestPayload,
   type GetWaveformQuery,
+  type ImportClipLipsyncPayload,
   type ImportClipRushPayload,
   type ImportEpisodeRequest,
   type RenderClipKenBurnsPayload,
@@ -651,6 +654,8 @@ export interface StudioStoreValue {
   ) => Promise<DeleteClipLipsyncVersionResponse | null>;
   renderClipKenBurnsAction: (clipId: string, payload?: RenderClipKenBurnsPayload) => Promise<Job | null>;
   runClipLipsyncAction: (clipId: string, payload?: RunClipLipsyncPayload) => Promise<Job | null>;
+  acknowledgeClipLipsyncAction: (clipId: string) => Promise<void>;
+  importClipLipsyncAction: (clipId: string, payload: ImportClipLipsyncPayload) => Promise<void>;
   runEpisodeLipsyncBatchAction: (payload?: RunEpisodeLipsyncBatchPayload) => Promise<Job | null>;
   runSceneMissingKeyframesBatch: (
     sceneId: string,
@@ -4190,6 +4195,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             "trim_start_sec" in payload ? (payload.trim_start_sec ?? null) : (p.trim_start_sec ?? null);
           const nextTrimEnd =
             "trim_end_sec" in payload ? (payload.trim_end_sec ?? null) : (p.trim_end_sec ?? null);
+          const prevVoiceOffset = Math.round((p.voice_offset_sec ?? 0) * 100) / 100;
+          const nextVoiceOffset =
+            payload.voice_offset_sec !== undefined
+              ? Math.round(Math.min(30, Math.max(0, payload.voice_offset_sec)) * 100) / 100
+              : prevVoiceOffset;
+          const voiceOffsetChanged =
+            payload.voice_offset_sec !== undefined && Math.abs(nextVoiceOffset - prevVoiceOffset) > 1e-6;
+          const nextStaleLipsync =
+            voiceOffsetChanged && p.has_lipsync ? true : p.stale_lipsync;
           const nextVoiceFit = computeFixtureVoiceFit({
             niveau_fabrication: nextNiveau,
             duree_rush_reelle_sec: p.duree_rush_reelle_sec,
@@ -4254,10 +4268,19 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             audio_natif_volume: nextVol,
             trim_start_sec: nextTrimStart,
             trim_end_sec: nextTrimEnd,
+            voice_offset_sec: nextVoiceOffset,
+            stale_lipsync: nextStaleLipsync,
             voice_fit: nextVoiceFit,
           };
         });
-        commitFixtureDetail(selectedEpisodeId, { ...current, plans: nextPlans });
+        const nextStaleLipsyncIds = nextPlans
+          .filter((p) => p.stale_lipsync)
+          .map((p) => p.plan_id);
+        commitFixtureDetail(selectedEpisodeId, {
+          ...current,
+          plans: nextPlans,
+          stale_lipsync_plan_ids: nextStaleLipsyncIds,
+        });
         return;
       }
       await apiUpdateClip(selectedProjectId, selectedEpisodeId, clipId, payload);
@@ -6713,6 +6736,134 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       await refreshDetailFromPc();
     },
     [commitFixtureDetail, episodeDetail, fixtureDetailsMap, flowInbox, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
+  );
+
+  const acknowledgeClipLipsyncAction = useCallback(
+    async (clipId: string): Promise<void> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return;
+        }
+        const nextPlans = current.plans.map((p) =>
+          p.plan_id === clipId || p.clip_code === clipId
+            ? { ...p, stale_lipsync: false }
+            : p,
+        );
+        const targetIds = new Set(
+          current.plans
+            .filter((p) => p.plan_id === clipId || p.clip_code === clipId)
+            .map((p) => p.plan_id),
+        );
+        const nextStaleIds = (current.stale_lipsync_plan_ids ?? []).filter(
+          (id) => !targetIds.has(id),
+        );
+        commitFixtureDetail(selectedEpisodeId, {
+          ...current,
+          plans: nextPlans,
+          stale_lipsync_plan_ids: nextStaleIds,
+        });
+        return;
+      }
+      await apiAcknowledgeClipLipsync(selectedProjectId, selectedEpisodeId, clipId);
+      await refreshDetailFromPc();
+    },
+    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
+  );
+
+  const importClipLipsyncAction = useCallback(
+    async (clipId: string, payload: ImportClipLipsyncPayload): Promise<void> => {
+      if (!selectedProjectId || !selectedEpisodeId) {
+        return;
+      }
+      if (isFixture) {
+        const current = fixtureDetailsMap[selectedEpisodeId] ?? episodeDetail;
+        if (!current) {
+          return;
+        }
+        const nextPlans = current.plans.map((p) => {
+          if (p.plan_id !== clipId && p.clip_code !== clipId) {
+            return p;
+          }
+          const lipsyncSlot = p.versions?.lipsync ?? {
+            active_version: 0,
+            active_index: 0,
+            total_versions: 0,
+            versions: [],
+          };
+          const nextVer = lipsyncSlot.total_versions + 1;
+          const targetRel = `05b_LIPSYNC_PRETS/${p.clip_code}_${p.plan_id}_lipsync.mp4`;
+          const newEntry = {
+            version: nextVer,
+            label: `Synchro · ${formatShortTimestampFr()}`,
+            filename: `v00${nextVer}_${p.plan_id}_lipsync.mp4`,
+            rel_path: `_versions/lipsync/${p.plan_id}/v00${nextVer}.mp4`,
+            sha256: `fixture-lipsync-${p.plan_id}-${nextVer}`,
+            size_bytes: 2100000,
+            created_at: new Date().toISOString(),
+            metadata: {
+              source_filename: payload.filename,
+              target_rel_path: targetRel,
+            },
+          };
+          const nextVersions = [...lipsyncSlot.versions, newEntry];
+          return {
+            ...p,
+            has_lipsync: true,
+            stale_lipsync: false,
+            lipsync_rel_path: targetRel,
+            has_before_after: Boolean(p.has_flow_rush),
+            versions: {
+              keyframe: p.versions?.keyframe ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+              voice: p.versions?.voice ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+              rush: p.versions?.rush ?? {
+                active_version: 0,
+                active_index: 0,
+                total_versions: 0,
+                versions: [],
+              },
+              lipsync: {
+                active_version: nextVer,
+                active_index: nextVersions.length - 1,
+                total_versions: nextVersions.length,
+                sha256: newEntry.sha256,
+                versions: nextVersions,
+              },
+            },
+          };
+        });
+        const targetIds = new Set(
+          current.plans
+            .filter((p) => p.plan_id === clipId || p.clip_code === clipId)
+            .map((p) => p.plan_id),
+        );
+        const nextStaleIds = (current.stale_lipsync_plan_ids ?? []).filter(
+          (id) => !targetIds.has(id),
+        );
+        commitFixtureDetail(selectedEpisodeId, {
+          ...current,
+          plans: nextPlans,
+          stale_lipsync_plan_ids: nextStaleIds,
+        });
+        return;
+      }
+      await apiImportClipLipsync(selectedProjectId, selectedEpisodeId, clipId, payload);
+      await refreshDetailFromPc();
+    },
+    [commitFixtureDetail, episodeDetail, fixtureDetailsMap, isFixture, refreshDetailFromPc, selectedEpisodeId, selectedProjectId],
   );
 
   const selectClipRushVersionAction = useCallback(
@@ -9673,6 +9824,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     deleteClipLipsyncVersionAction,
     renderClipKenBurnsAction,
     runClipLipsyncAction,
+    acknowledgeClipLipsyncAction,
+    importClipLipsyncAction,
     runEpisodeLipsyncBatchAction,
     runSceneMissingKeyframesBatch,
     selectClipLipsyncVersionAction,
