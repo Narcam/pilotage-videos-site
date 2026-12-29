@@ -91,11 +91,14 @@ export function KeyframeInputsSelector({
     };
   });
 
-  const inspOptions: KeyframeCheckOption[] = episodeInspirations.map((insp) => ({
-    id: insp.id,
-    label: insp.note_fr || insp.filename,
-    accentClass: "accent-[#A78BFA]",
-  }));
+  const inspOptions: KeyframeCheckOption[] = episodeInspirations.map((insp) => {
+    const note = insp.note_fr?.trim();
+    return {
+      id: insp.id,
+      label: note ? `${insp.filename} (${note})` : insp.filename,
+      accentClass: "accent-[#A78BFA]",
+    };
+  });
 
   const otherSceneKeyframes = scenePlans.filter(
     (p) =>

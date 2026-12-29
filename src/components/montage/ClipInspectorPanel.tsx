@@ -453,7 +453,7 @@ export function ClipInspectorPanel({
     return (
       <aside
         aria-label="Inspecteur du clip"
-        className="flex h-auto min-w-0 flex-col gap-3 bg-[#121212] p-4 text-xs text-[#A3A3AD] lg:h-full lg:min-h-0 lg:overflow-hidden"
+        className="flex h-auto min-w-0 max-w-full flex-col gap-3 overflow-x-hidden bg-[#121212] p-4 text-xs text-[#A3A3AD] lg:h-full lg:min-h-0 lg:overflow-hidden"
       >
         Sélectionnez un clip dans la frise pour l'inspecter.
       </aside>
@@ -615,7 +615,7 @@ export function ClipInspectorPanel({
   return (
     <aside
       aria-label="Inspecteur du clip"
-      className="flex h-auto min-w-0 max-w-full flex-col bg-[#121212] p-4"
+      className="flex h-auto min-w-0 max-w-full flex-col overflow-x-hidden bg-[#121212] p-4"
     >
       <div className="min-w-0 max-w-full shrink-0 border-b border-[#2C2C34] pb-3">
         <p className="text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
@@ -668,7 +668,7 @@ export function ClipInspectorPanel({
 
       {/* Lecture seule mobile / consultation Drive */}
       {readOnly ? (
-        <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-0.5">
+        <div className="mt-3 flex min-h-0 min-w-0 max-w-full flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto pr-0.5">
           <ReadOnlyClipDetails
             projectId={projectId}
             episodeId={episodeId}
@@ -733,7 +733,7 @@ export function ClipInspectorPanel({
             id={`inspector-panel-${activeTab}`}
             role="tabpanel"
             aria-labelledby={`inspector-tab-${activeTab}`}
-            className="mt-3 flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pr-0.5"
+            className="mt-3 flex min-h-0 min-w-0 max-w-full flex-1 flex-col gap-3.5 overflow-x-hidden overflow-y-auto pr-0.5"
           >
             {activeTab === "video" && (
               <>

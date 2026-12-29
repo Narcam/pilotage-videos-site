@@ -281,7 +281,7 @@ export function ReferenceCard({
                 className="min-h-[38px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs text-[#F2F2F2] disabled:opacity-50"
               >
                 <option value="single">Vue unique</option>
-                <option value="turnaround_sheet">Planche de rotation (4 vues)</option>
+                <option value="turnaround_sheet">Planche de rotation (multi-vues)</option>
               </select>
             </div>
           )}

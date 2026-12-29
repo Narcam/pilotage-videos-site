@@ -93,10 +93,13 @@ export function FlowExtraAttachmentsPicker({
         <div className="flex flex-wrap gap-1.5">
           {episodeInspirations.map((insp) => {
             const isChecked = extraInsps.includes(insp.id);
+            const note = insp.note_fr?.trim();
+            const fullTitle = note ? `${insp.filename} — ${note}` : insp.filename;
             return (
               <label
                 key={insp.id}
-                className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#2C2C34] bg-[#121212] px-2 py-0.5 text-[#F2F2F2]"
+                title={fullTitle}
+                className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded border border-[#2C2C34] bg-[#121212] px-2 py-0.5 text-[#F2F2F2]"
               >
                 <input
                   type="checkbox"
@@ -107,7 +110,12 @@ export function FlowExtraAttachmentsPicker({
                   }
                   className="h-3.5 w-3.5 accent-[#A78BFA]"
                 />
-                <span className="max-w-[140px] truncate">{insp.note_fr || insp.filename}</span>
+                <span className="max-w-[160px] truncate font-medium">{insp.filename}</span>
+                {note && (
+                  <span className="max-w-[140px] truncate text-[10px] text-[#A3A3AD]">
+                    ({note})
+                  </span>
+                )}
               </label>
             );
           })}

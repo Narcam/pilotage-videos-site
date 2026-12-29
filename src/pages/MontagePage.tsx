@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AsyncStateView } from "../components/AsyncStateView";
 import {
   formatBoundedTrimLabel,
@@ -17,11 +18,18 @@ import { useStudioStore } from "../hooks/useStudioStore";
 import { resolveClipKeyframeMediaUrl, resolveCompanionMediaUrl } from "../lib/companionClient";
 import { createFixtureAudioDataUrl } from "../lib/fixtureData";
 
+const NewEpisodeDialog = lazy(() =>
+  import("../components/ProjectEpisodeModals").then((m) => ({ default: m.NewEpisodeDialog })),
+);
+
 export function MontagePage() {
+  const navigate = useNavigate();
+  const [isNewEpisodeOpen, setNewEpisodeOpen] = useState(false);
   const {
     isFixture,
     connectionState,
     selectedProject,
+    bible,
     episodeDetail,
     setSettingsOpen,
     patchMontagePlanAction,
@@ -251,18 +259,64 @@ export function MontagePage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [activeIndex, activePlans]);
 
+  const bibleExists = selectedProject
+    ? !selectedProject.is_draft &&
+      (episodeDetail?.bible_exists ?? bible?.bible_exists ?? selectedProject.bible_exists ?? false)
+    : false;
+  const isUniverseInPrep = Boolean(selectedProject && (selectedProject.is_draft || !bibleExists));
+
   if (!episodeDetail || activePlans.length === 0) {
+    if (!episodeDetail) {
+      if (!selectedProject) {
+        return (
+          <AsyncStateView
+            state="empty"
+            title="Aucun projet sélectionné"
+            description="Sélectionnez un projet ou connectez votre poste dans Paramètres."
+            actionLabel="Ouvrir Paramètres"
+            onAction={() => setSettingsOpen(true)}
+          />
+        );
+      }
+      if (isUniverseInPrep) {
+        return (
+          <AsyncStateView
+            state="empty"
+            title="Univers en cours de préparation"
+            description="Finalisez d'abord votre univers dans l'atelier Histoire avant de créer et monter un épisode."
+            actionLabel="Finaliser l'univers"
+            onAction={() => navigate("/histoire")}
+          />
+        );
+      }
+      return (
+        <>
+          <AsyncStateView
+            state="empty"
+            title="Aucun épisode à monter"
+            description="Votre univers est prêt. Créez un premier épisode pour lancer le montage."
+            actionLabel="+ Nouvel épisode"
+            onAction={() => setNewEpisodeOpen(true)}
+          />
+          {isNewEpisodeOpen && (
+            <Suspense fallback={null}>
+              <NewEpisodeDialog open={isNewEpisodeOpen} onOpenChange={setNewEpisodeOpen} />
+            </Suspense>
+          )}
+        </>
+      );
+    }
     return (
       <AsyncStateView
         state="empty"
         title="Aucun plan à afficher au montage"
         description={
-          episodeDetail?.local_media_missing
+          episodeDetail.local_media_missing
             ? "Cet épisode a été publié et ses médias locaux ont été archivés hors du poste."
-            : "Sélectionnez un épisode prêt dans la barre supérieure ou ouvrez Paramètres."
+            : "Cet épisode ne contient pas encore de plan actif. Préparez le découpage dans l'atelier Histoire."
         }
-        actionLabel="Ouvrir Paramètres"
-        onAction={() => setSettingsOpen(true)}
+        actionLabel="Ouvrir l'atelier Histoire"
+        onAction={() => navigate("/histoire")}
       />
     );
   }
@@ -368,7 +422,7 @@ export function MontagePage() {
         data-testid="montage-workspace-grid"
         className="grid min-w-0 flex-1 grid-cols-1 gap-0 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start"
       >
-        <div className="flex min-w-0 flex-col lg:border-r lg:border-[#2C2C34]">
+        <div className="flex min-w-0 flex-col overflow-x-hidden lg:border-r lg:border-[#2C2C34]">
           <section
             aria-label="Moniteur cinéma"
             className="flex min-w-0 flex-col justify-between gap-3 border-b border-[#2C2C34] p-4 lg:h-[54vh] lg:min-h-[420px] lg:max-h-[600px] lg:overflow-hidden"
@@ -525,7 +579,7 @@ export function MontagePage() {
 
         <div
           data-testid="montage-inspector-column"
-          className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
+          className="min-w-0 overflow-x-hidden lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
         >
           <ClipInspectorPanel
             projectId={projectId}

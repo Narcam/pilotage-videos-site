@@ -1,15 +1,24 @@
 import { Eye, X } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AsyncStateView } from "../components/AsyncStateView";
 import { FilmAssemblySection } from "../components/film/FilmAssemblySection";
 import { FilmClosureSection } from "../components/film/FilmClosureSection";
 import { FilmPlayerSection } from "../components/film/FilmPlayerSection";
 import { useStudioStore } from "../hooks/useStudioStore";
 
+const NewEpisodeDialog = lazy(() =>
+  import("../components/ProjectEpisodeModals").then((m) => ({ default: m.NewEpisodeDialog })),
+);
+
 export function FilmPage() {
+  const navigate = useNavigate();
+  const [isNewEpisodeOpen, setNewEpisodeOpen] = useState(false);
   const {
     isFixture,
     connectionState,
     selectedProject,
+    bible,
     episodeDetail,
     filmState,
     closureState,
@@ -31,15 +40,50 @@ export function FilmPage() {
     reopenEpisodeAction,
   } = useStudioStore();
 
+  const bibleExists = selectedProject
+    ? !selectedProject.is_draft &&
+      (bible?.bible_exists ?? selectedProject.bible_exists ?? false)
+    : false;
+  const isUniverseInPrep = Boolean(selectedProject && (selectedProject.is_draft || !bibleExists));
+
   if (!episodeDetail) {
+    if (!selectedProject) {
+      return (
+        <AsyncStateView
+          state="empty"
+          title="Aucun film final sélectionné"
+          description="Sélectionnez un projet ou connectez votre poste dans Paramètres."
+          actionLabel="Ouvrir Paramètres"
+          onAction={() => setSettingsOpen(true)}
+        />
+      );
+    }
+    if (isUniverseInPrep) {
+      return (
+        <AsyncStateView
+          state="empty"
+          title="Univers en cours de préparation"
+          description="Finalisez d'abord votre univers dans l'atelier Histoire avant de créer un épisode et d'assembler son film final."
+          actionLabel="Finaliser l'univers"
+          onAction={() => navigate("/histoire")}
+        />
+      );
+    }
     return (
-      <AsyncStateView
-        state="empty"
-        title="Aucun film final sélectionné"
-        description="Sélectionnez un épisode dans la barre supérieure pour consulter ou assembler son film final."
-        actionLabel="Ouvrir Paramètres"
-        onAction={() => setSettingsOpen(true)}
-      />
+      <>
+        <AsyncStateView
+          state="empty"
+          title="Aucun épisode disponible"
+          description="Votre univers est prêt. Créez un premier épisode pour produire et assembler votre film final."
+          actionLabel="+ Nouvel épisode"
+          onAction={() => setNewEpisodeOpen(true)}
+        />
+        {isNewEpisodeOpen && (
+          <Suspense fallback={null}>
+            <NewEpisodeDialog open={isNewEpisodeOpen} onOpenChange={setNewEpisodeOpen} />
+          </Suspense>
+        )}
+      </>
     );
   }
 
