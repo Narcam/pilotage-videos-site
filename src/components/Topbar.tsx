@@ -64,6 +64,11 @@ export function Topbar() {
   const visibleProjects = projects.filter(
     (p) => showArchivedProjects || !p.archived || p.project_id === selectedProjectId,
   );
+  const formatProjectOptionLabel = (project: (typeof visibleProjects)[number]): string =>
+    `${project.display_name}${project.is_draft ? " (En préparation)" : project.archived ? " (Archivé)" : ""}`;
+  const selectedProjectTitle = selectedProject
+    ? formatProjectOptionLabel(selectedProject)
+    : undefined;
   const seenEpisodeIds = new Set<string>();
   const uniqueEpisodes = episodes.filter((ep) => {
     if (seenEpisodeIds.has(ep.episode_id)) {
@@ -110,17 +115,20 @@ export function Topbar() {
             <select
               id="project-select"
               aria-label="Projet actif"
+              title={selectedProjectTitle}
               value={selectedProjectId}
               onChange={(e) => selectProject(e.target.value)}
-              className="min-h-[44px] min-w-[44px] max-w-full rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs font-medium text-[#F2F2F2] sm:max-w-[200px] md:h-8 md:min-h-0 md:min-w-0"
+              className="min-h-[44px] min-w-[44px] max-w-[300px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs font-medium text-[#F2F2F2] sm:max-w-[360px] md:h-8 md:min-h-0 md:min-w-0"
             >
               {visibleProjects.length === 0 && <option value="">Aucun projet</option>}
-              {visibleProjects.map((p) => (
-                <option key={p.project_id} value={p.project_id}>
-                  {p.display_name}
-                  {p.is_draft ? " (En préparation)" : p.archived ? " (Archivé)" : ""}
-                </option>
-              ))}
+              {visibleProjects.map((p) => {
+                const optionLabel = formatProjectOptionLabel(p);
+                return (
+                  <option key={p.project_id} value={p.project_id} title={optionLabel}>
+                    {optionLabel}
+                  </option>
+                );
+              })}
             </select>
 
             {canWrite && (

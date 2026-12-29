@@ -35,11 +35,14 @@ export function ReferenceInspirationPicker({
       <div className="flex flex-wrap gap-2">
         {inspirations.map((item) => {
           const checked = selectedIds.includes(item.id);
+          const note = item.note_fr?.trim();
+          const fullTitle = note ? `${item.filename} — ${note}` : item.filename;
           return (
             <label
               key={item.id}
               htmlFor={`${idPrefix}-${item.id}`}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-[11px] ${
+              title={fullTitle}
+              className={`inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-[11px] ${
                 checked
                   ? "border-[#38BDF8] bg-[#101C24] text-[#F2F2F2]"
                   : "border-[#2C2C34] bg-[#121212] text-[#A3A3AD]"
@@ -53,7 +56,12 @@ export function ReferenceInspirationPicker({
                 onChange={() => toggle(item.id)}
                 className="h-3.5 w-3.5 accent-[#38BDF8]"
               />
-              <span className="max-w-[140px] truncate">{item.filename}</span>
+              <span className="max-w-[140px] truncate font-medium">{item.filename}</span>
+              {note && (
+                <span className="max-w-[140px] truncate text-[10px] text-[#A3A3AD]">
+                  ({note})
+                </span>
+              )}
             </label>
           );
         })}
