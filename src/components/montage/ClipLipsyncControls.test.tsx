@@ -75,7 +75,10 @@ function buildEpisodeDetail(plan: EpisodePlan): EpisodeDetailResponse {
   };
 }
 
-function stubCompanionFetch(initialDetail: EpisodeDetailResponse) {
+function stubCompanionFetch(
+  initialDetail: EpisodeDetailResponse,
+  flowCardOverride?: Record<string, unknown>,
+) {
   const requests: RecordedRequest[] = [];
   let currentDetail = initialDetail;
 
@@ -125,6 +128,9 @@ function stubCompanionFetch(initialDetail: EpisodeDetailResponse) {
       });
     }
     if (url.includes("/flow-card")) {
+      if (flowCardOverride) {
+        return jsonResponse(flowCardOverride);
+      }
       return jsonResponse({ message: "not_needed" }, 404);
     }
     if (url.includes("/bible")) {
@@ -479,5 +485,53 @@ describe("Lot 5B — Contrôles de synchronisation labiale (REX-PV-91, 93, 94, 9
         true,
       );
     });
+  });
+
+  it("REX-PV-90 : place le bouton de raccord avant la Carte Google Flow et affiche le badge quand needs_previous_last_frame est vrai", async () => {
+    const plan = buildPlan({ can_extract_last_frame: true });
+    const detail = buildEpisodeDetail(plan);
+    const { fetchMock } = stubCompanionFetch(detail, {
+      ...fixtureDump.flow_card,
+      project_id: detail.project_id,
+      episode_id: detail.episode_id,
+      plan_id: plan.plan_id,
+      clip_code: plan.clip_code,
+      needs_previous_last_frame: true,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/montage"]}>
+        <StudioProvider>
+          <ClipVideoPanel
+            projectId={detail.project_id}
+            episodeId={detail.episode_id}
+            plan={plan}
+            aspectRatio="16 / 9"
+            readOnly={false}
+            canLoadCompanionMedia={false}
+          />
+        </StudioProvider>
+      </MemoryRouter>,
+    );
+    await waitForStudioHydrated(fetchMock, detail.episode_id);
+
+    const badge = await screen.findByText("Raccord conseillé");
+    expect(badge).toBeInTheDocument();
+
+    const raccordButtons = screen.getAllByRole("button", {
+      name: "Reprendre la dernière image du clip précédent",
+    });
+    expect(raccordButtons).toHaveLength(1);
+    const raccordButton = raccordButtons[0]!;
+
+    const flowCardTitle = screen.getByText("Carte Google Flow");
+    expect(
+      raccordButton.compareDocumentPosition(flowCardTitle) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    const raccordCard = raccordButton.parentElement;
+    expect(raccordCard).toHaveClass("bg-[#13221D]");
+    expect(raccordCard).toHaveClass("border-[#34D399]/70");
   });
 });

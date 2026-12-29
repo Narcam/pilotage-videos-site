@@ -955,6 +955,46 @@ export function ClipVideoPanel({
         </div>
       )}
 
+      {/* Raccord 1 clic (édition uniquement, remonté avant la Carte Google Flow — REX-PV-90) */}
+      {!readOnly && (
+        <div
+          className={`flex flex-col gap-1.5 rounded-md border p-2.5 ${
+            flowCard?.needs_previous_last_frame
+              ? "border-[#34D399]/70 bg-[#13221D]"
+              : "border-[#2C2C34] bg-[#121212]"
+          }`}
+        >
+          {flowCard?.needs_previous_last_frame && (
+            <span className="inline-flex w-fit items-center rounded-full bg-[#34D399]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#34D399]">
+              Raccord conseillé
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={busyKey !== null || plan.can_extract_last_frame === false}
+            onClick={() =>
+              void runAction("raccord-prev", async () => {
+                const res = await extractKeyframeFromPreviousClipAction(plan.plan_id);
+                if (res) {
+                  setStatusMsg(
+                    `Dernière image du clip ${res.previous_clip_code} reprise (Image ${res.versions.active_index + 1} / ${res.versions.total_versions}).`,
+                  );
+                }
+              })
+            }
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[#34D399] bg-[#1B1B20] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
+          >
+            <ImageIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Reprendre la dernière image du clip précédent</span>
+          </button>
+          <p className="text-[11px] text-[#A3A3AD]">
+            {plan.can_extract_last_frame === false && plan.last_frame_disabled_reason_fr
+              ? plan.last_frame_disabled_reason_fr
+              : "Extrait la dernière image du clip actif précédent comme nouvelle image clé de ce clip."}
+          </p>
+        </div>
+      )}
+
       {/* B1. Carte Google Flow + Boîte de réception (remontée pour accès direct, édition uniquement) */}
       {showFlowTools && (
         <div className="flex flex-col gap-3 border-t border-[#2C2C34] pt-3">
@@ -1102,35 +1142,6 @@ export function ClipVideoPanel({
               <span>Importer depuis un autre dossier (.mp4)</span>
             </button>
           </div>
-        </div>
-      )}
-
-      {/* Raccord 1 clic (édition uniquement) */}
-      {!readOnly && (
-        <div className="flex flex-col gap-1.5 rounded-md border border-[#2C2C34] bg-[#121212] p-2.5">
-          <button
-            type="button"
-            disabled={busyKey !== null || plan.can_extract_last_frame === false}
-            onClick={() =>
-              void runAction("raccord-prev", async () => {
-                const res = await extractKeyframeFromPreviousClipAction(plan.plan_id);
-                if (res) {
-                  setStatusMsg(
-                    `Dernière image du clip ${res.previous_clip_code} reprise (Image ${res.versions.active_index + 1} / ${res.versions.total_versions}).`,
-                  );
-                }
-              })
-            }
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[#34D399] bg-[#1B1B20] px-3 text-xs font-bold text-[#34D399] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
-          >
-            <ImageIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Reprendre la dernière image du clip précédent</span>
-          </button>
-          <p className="text-[11px] text-[#A3A3AD]">
-            {plan.can_extract_last_frame === false && plan.last_frame_disabled_reason_fr
-              ? plan.last_frame_disabled_reason_fr
-              : "Extrait la dernière image du clip actif précédent comme nouvelle image clé de ce clip."}
-          </p>
         </div>
       )}
 
