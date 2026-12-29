@@ -1,7 +1,12 @@
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ImagePlus, Loader2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useStudioStore } from "../../hooks/useStudioStore";
-import { readImageFileAsBase64, validateLocalImageFile } from "../../lib/imageUploadUtils";
+import { slugifyUniverseName } from "../../lib/fixtureData";
+import {
+  IMAGE_UPLOAD_ACCEPT,
+  readImageFileAsBase64,
+  validateLocalImageFile,
+} from "../../lib/imageUploadUtils";
 import { ImageLightboxDialog, type LightboxImageItem } from "../ui/ImageLightboxDialog";
 import { DeleteReferenceDialog, type DeleteReferenceTarget } from "./DeleteReferenceDialog";
 import { ReferenceCard } from "./ReferenceCard";
@@ -43,6 +48,7 @@ export function EpisodeReferencesPanel({
   const [createExtraRefIds, setCreateExtraRefIds] = useState<string[]>([]);
   const [createSheetMode, setCreateSheetMode] = useState<"single" | "turnaround_sheet">("single");
   const [isGenerating, setGenerating] = useState(false);
+  const [isImporting, setImporting] = useState(false);
   const [busyRefId, setBusyRefId] = useState<string | null>(null);
   const [generatingRefId, setGeneratingRefId] = useState<string | null>(null);
   const [uploadingRefId, setUploadingRefId] = useState<string | null>(null);
@@ -56,6 +62,8 @@ export function EpisodeReferencesPanel({
     initialIndex: number;
   } | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
+  const [statusText, setStatusText] = useState<string | null>(null);
+  const createImportInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!highlightedRefId || !sectionRef.current) return;
@@ -90,6 +98,7 @@ export function EpisodeReferencesPanel({
     }
     setGenerating(true);
     setErrorText(null);
+    setStatusText(null);
     try {
       const created = await generateReference({
         ref_type: refType,
@@ -112,6 +121,90 @@ export function EpisodeReferencesPanel({
       setErrorText(err instanceof Error ? err.message : "Impossible de générer cette référence.");
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleClickImportCreate = () => {
+    if (bibleLocked || readOnly) return;
+    if (!refName.trim()) {
+      setErrorText(
+        "Indiquez un nom de personnage, de décor ou d'autre élément avant d'importer une image.",
+      );
+      setStatusText(null);
+      return;
+    }
+    setErrorText(null);
+    createImportInputRef.current?.click();
+  };
+
+  const handleCreateImportPick = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (!file || bibleLocked || readOnly) return;
+
+    const validationErr = validateLocalImageFile(file);
+    if (validationErr) {
+      setErrorText(validationErr);
+      setStatusText(null);
+      return;
+    }
+
+    const cleanName =
+      refName.trim() ||
+      file.name
+        .replace(/\.[^.]+$/, "")
+        .replace(/[_-]+/g, " ")
+        .trim();
+    if (!cleanName) {
+      setErrorText(
+        "Indiquez un nom de personnage, de décor ou d'autre élément avant d'importer une image.",
+      );
+      setStatusText(null);
+      return;
+    }
+
+    const ascii =
+      slugifyUniverseName(cleanName || "Element")
+        .split("_")
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join("_") || "Element";
+    const refId = `REF_${refType}_${ascii}`;
+
+    setImporting(true);
+    setErrorText(null);
+    setStatusText(null);
+    try {
+      const payload = await readImageFileAsBase64(file);
+      const created = await uploadReferenceImage(
+        refId,
+        {
+          filename: payload.filename,
+          content_base64: payload.content_base64,
+          data_url: payload.dataUrl,
+        },
+        {
+          ref_type: refType,
+          name: cleanName,
+          description_fr: descriptionFr.trim() || undefined,
+        },
+      );
+      setRefRefreshNonces((prev) => ({
+        ...prev,
+        [created.ref_id]: (prev[created.ref_id] ?? 0) + 1,
+      }));
+      setRefName("");
+      setDescriptionFr("");
+      setCreateInspirationIds([]);
+      setCreateExtraRefIds([]);
+      setCreateSheetMode("single");
+      setStatusText(`Référence « ${cleanName} » importée sans génération IA.`);
+    } catch (err) {
+      setErrorText(
+        err instanceof Error ? err.message : "Impossible d'importer cette référence.",
+      );
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -267,7 +360,7 @@ export function EpisodeReferencesPanel({
 
       {!readOnly && (
         <form
-          aria-busy={isGenerating}
+          aria-busy={isGenerating || isImporting}
           onSubmit={(e) => void handleCreateReference(e)}
           className="mt-4 flex flex-col gap-3 rounded-lg border border-[#2C2C34] bg-[#121212] p-4"
         >
@@ -320,14 +413,31 @@ export function EpisodeReferencesPanel({
                 className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 text-xs text-[#F2F2F2] disabled:opacity-50 md:h-9 md:min-h-0"
               />
             </div>
-            <div className="flex items-end">
+            <div className="flex flex-wrap items-end gap-2">
               <button
                 type="submit"
-                disabled={bibleLocked || isGenerating}
+                disabled={bibleLocked || isGenerating || isImporting}
                 className="inline-flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-1.5 rounded-md bg-[#F59E0B] px-3.5 text-xs font-bold text-[#121212] hover:bg-[#FBBF24] disabled:opacity-50 sm:w-auto md:h-9 md:min-h-0 md:min-w-0"
               >
                 {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
                 <span>{isGenerating ? "Génération en cours…" : "Générer une référence"}</span>
+              </button>
+              <input
+                ref={createImportInputRef}
+                type="file"
+                accept={IMAGE_UPLOAD_ACCEPT}
+                aria-label="Choisir une image de référence à importer"
+                className="hidden"
+                onChange={(e) => void handleCreateImportPick(e)}
+              />
+              <button
+                type="button"
+                disabled={bibleLocked || isGenerating || isImporting}
+                onClick={handleClickImportCreate}
+                className="inline-flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#24242A] px-3.5 text-xs font-semibold text-[#F2F2F2] hover:bg-[#2C2C34] disabled:opacity-50 sm:w-auto md:h-9 md:min-h-0 md:min-w-0"
+              >
+                {isImporting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
+                <span>{isImporting ? "Import en cours…" : "Importer une référence"}</span>
               </button>
             </div>
           </div>
@@ -352,7 +462,7 @@ export function EpisodeReferencesPanel({
               </label>
               <select
                 id="new-ref-sheet-mode"
-                disabled={bibleLocked || isGenerating}
+                disabled={bibleLocked || isGenerating || isImporting}
                 value={createSheetMode}
                 onChange={(e) =>
                   setCreateSheetMode(
@@ -362,7 +472,7 @@ export function EpisodeReferencesPanel({
                 className="min-h-[38px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs text-[#F2F2F2] disabled:opacity-50"
               >
                 <option value="single">Vue unique</option>
-                <option value="turnaround_sheet">Planche de rotation (4 vues)</option>
+                <option value="turnaround_sheet">Planche de rotation (multi-vues)</option>
               </select>
             </div>
           )}
@@ -371,6 +481,9 @@ export function EpisodeReferencesPanel({
 
       {errorText && (
         <p role="alert" className="mt-3 text-xs font-semibold text-[#FB7185]">{errorText}</p>
+      )}
+      {statusText && (
+        <p role="status" className="mt-3 text-xs font-semibold text-[#34D399]">{statusText}</p>
       )}
 
       {episodeReferences.length === 0 ? (

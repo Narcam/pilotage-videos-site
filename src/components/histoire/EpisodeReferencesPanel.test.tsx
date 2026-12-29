@@ -5,6 +5,7 @@ import App from "../../App";
 import fixtureDump from "../../contracts/__fixtures__/companion_contract_dump.json";
 import type { EpisodeReference } from "../../contracts/companionSchemas";
 import { StudioProvider } from "../../hooks/useStudioStore";
+import { EpisodeReferencesPanel } from "./EpisodeReferencesPanel";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -328,5 +329,134 @@ describe("Micro-lot 6b-fix3-spa — EpisodeReferencesPanel", () => {
       expect(createForm).toHaveAttribute("aria-busy", "false");
       expect(within(createForm!).getByText(/Générer une référence/i)).toBeInTheDocument();
     });
+  });
+
+  it("REX-PV-79 : permet d'importer une référence dès la création (sans génération IA), rejette .txt / > 15 Mo et masque le bouton en readOnly", async () => {
+    const initialRef = buildMixedBibleEpisodeRef(0);
+    const generateCalls: string[] = [];
+    const uploadCalls: string[] = [];
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const method = (init?.method ?? "GET").toUpperCase();
+
+      if (url.endsWith("/api/health")) return jsonResponse(fixtureDump.health);
+      if (url.includes("/api/preflight")) return jsonResponse(fixtureDump.preflight);
+      if (url.endsWith("/api/projects")) return jsonResponse(fixtureDump.projects);
+      if (url.endsWith("/episodes")) return jsonResponse(fixtureDump.episodes);
+      if (url.includes("/episodes/") && url.endsWith("/story")) {
+        return jsonResponse({
+          project_id: "chasse-brume",
+          episode_id: "ep01",
+          documents: {},
+          readonly_artefacts: [],
+        });
+      }
+      if (url.includes("/episodes/") && url.endsWith("/film")) return jsonResponse(fixtureDump.film_state);
+      if (url.includes("/episodes/") && url.endsWith("/closure")) return jsonResponse(fixtureDump.closure_state);
+      if (url.includes("/references/variants")) {
+        return jsonResponse({
+          project_id: "chasse-brume",
+          episode_id: "ep01",
+          variants_dir_rel_path: "00_BRIEF_ET_LORE/references/variants",
+          variants: [],
+        });
+      }
+      if (url.includes("/references/generate") && method === "POST") {
+        generateCalls.push(url);
+        return jsonResponse({ error: "unexpected_generate" }, 500);
+      }
+      if (url.includes("/references/") && url.endsWith("/upload") && method === "POST") {
+        uploadCalls.push(url);
+        return jsonResponse({
+          uploaded: true,
+          version_created: 1,
+          sha256: "5555eeee",
+          reference: {
+            ...initialRef,
+            ref_id: "REF_PERSO_Gardien_Du_Phare",
+            nom_lisible: "Gardien du Phare",
+            has_bible_canonical: false,
+            active_is_bible_canonical: false,
+            source: "episode",
+            total_versions: 1,
+            active_index: 0,
+            active_version: 1,
+            versions: [initialRef.versions[1]!],
+          },
+        });
+      }
+      if (url.includes("/references") && method === "GET") {
+        return jsonResponse({
+          project_id: "chasse-brume",
+          episode_id: "ep01",
+          references: [initialRef],
+        });
+      }
+      if (url.includes("/episodes/") && method === "GET" && !url.includes("/bible")) {
+        return jsonResponse(fixtureDump.episode_detail);
+      }
+      if (url.endsWith("/bible")) return jsonResponse(fixtureDump.bible);
+      if (url.endsWith("/api/sfx/library")) return jsonResponse(fixtureDump.sfx_library.library);
+      if (url.includes("/api/flow-inbox")) return jsonResponse(fixtureDump.flow_inbox);
+      if (url.endsWith("/api/jobs")) return jsonResponse({ jobs: [] });
+
+      return jsonResponse({ error: "not_found", message: `Unhandled ${method} ${url}` }, 404);
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+    const { unmount } = renderHistoireApp();
+
+    await screen.findByText(/Mémoire de l'univers/i);
+    const importBtn = screen.getByRole("button", { name: /Importer une référence/i });
+    expect(importBtn).toBeInTheDocument();
+
+    const fileInput = screen.getByLabelText(/Choisir une image de référence à importer/i);
+
+    // 1. Rejet .txt sans appel réseau
+    fireEvent.change(fileInput, {
+      target: { files: [new File(["hello"], "notes.txt", { type: "text/plain" })] },
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Format refusé/i);
+    expect(generateCalls).toHaveLength(0);
+    expect(uploadCalls).toHaveLength(0);
+
+    // 2. Rejet > 15 Mo sans appel réseau
+    const oversized = new File([new Uint8Array(128)], "enorme.png", { type: "image/png" });
+    Object.defineProperty(oversized, "size", { value: 16 * 1024 * 1024 });
+    fireEvent.change(fileInput, { target: { files: [oversized] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/15 Mo/i);
+    expect(generateCalls).toHaveLength(0);
+    expect(uploadCalls).toHaveLength(0);
+
+    // 3. Import nominal PNG avec nom renseigné -> upload direct sans generate
+    fireEvent.change(screen.getByLabelText(/^Nom$/i), { target: { value: "Gardien du Phare" } });
+    fireEvent.change(fileInput, {
+      target: { files: [new File([new Uint8Array(64)], "gardien.png", { type: "image/png" })] },
+    });
+
+    await waitFor(() => {
+      expect(uploadCalls).toHaveLength(1);
+    });
+    expect(uploadCalls[0]).toContain("/references/REF_PERSO_Gardien_Du_Phare/upload");
+    expect(generateCalls).toHaveLength(0);
+    const refsSection = screen.getByRole("region", { name: /Nouveaux éléments de cet épisode/i });
+    expect(await within(refsSection).findByRole("status")).toHaveTextContent(
+      /Gardien du Phare.*importée sans génération IA/i,
+    );
+
+    unmount();
+
+    // 4. Mode readOnly : bouton "Importer une référence" masqué
+    window.history.replaceState({}, "", "/?fixture=1#/histoire");
+    render(
+      <MemoryRouter initialEntries={["/histoire"]}>
+        <StudioProvider>
+          <EpisodeReferencesPanel readOnly={true} />
+        </StudioProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByText(/Nouveaux éléments de cet épisode/i);
+    expect(screen.queryByRole("button", { name: /Importer une référence/i })).not.toBeInTheDocument();
   });
 });

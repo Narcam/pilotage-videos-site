@@ -298,7 +298,7 @@ export function MontageHeader({
   }
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2C2C34] bg-[#121212] px-4 py-3">
+    <header className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3 overflow-x-hidden border-b border-[#2C2C34] bg-[#121212] px-4 py-3">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="truncate text-base font-bold text-[#F2F2F2]">
@@ -408,8 +408,7 @@ export function MontageHeader({
         )}
       </div>
 
-      <div className="flex flex-col items-end gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {!readOnly && (
             <label
               htmlFor="episode-default-fabrication-mode"
@@ -638,16 +637,16 @@ export function MontageHeader({
             <span>Dupliquer en nouvel essai</span>
           </button>
         )}
-        </div>
-        {disabledActionNotes.length > 0 && (
-          <p
-            id="montage-header-actions-notes"
-            className="text-right text-[11px] text-[#A3A3AD]"
-          >
-            {disabledActionNotes.join(" · ")}
-          </p>
-        )}
       </div>
+
+      {disabledActionNotes.length > 0 && (
+        <p
+          id="montage-header-actions-notes"
+          className="w-full basis-full border-t border-[#2C2C34]/70 pt-2 text-left text-[11px] text-[#A3A3AD]"
+        >
+          {disabledActionNotes.join(" · ")}
+        </p>
+      )}
 
       {/* Modale Clips écartés */}
       <Dialog.Root open={discardedOpen} onOpenChange={setDiscardedOpen}>

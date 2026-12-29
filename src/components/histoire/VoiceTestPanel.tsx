@@ -26,6 +26,9 @@ export function VoiceTestPanel({ readOnly, bibleLocked = false }: VoiceTestPanel
           <p className="text-xs text-[#A3A3AD]">
             Les vraies répliques se génèrent et s&apos;écoutent directement dans Montage.
           </p>
+          <p className="mt-1 text-[11px] text-[#949494]">
+            Les nouveaux personnages de l&apos;épisode apparaissent dans le casting vocal après le découpage (ou dans Montage). Les références validées rejoignent la Bible officielle lors de la clôture d&apos;épisode.
+          </p>
         </div>
       </div>
 

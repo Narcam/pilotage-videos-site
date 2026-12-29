@@ -207,12 +207,12 @@ describe("Lot 2b — Tests adversariaux & négatifs (REX-PV-30/37/39/47/48/49/50
       expect(extraRefCheckbox).toBeChecked();
     });
 
-    // Basculer sur Histoire -> Planche de rotation (4 vues) sur Personnage mais absente sur Décor
+    // Basculer sur Histoire -> Planche de rotation (multi-vues) sur Personnage mais absente sur Décor
     window.history.replaceState({}, "", "/?fixture=1#/histoire");
     fireEvent.click(screen.getAllByRole("link", { name: /Histoire/i })[0]!);
     await screen.findByText(/Références visuelles/i, {}, { timeout: 8000 });
 
-    const turnaroundButtons = screen.getAllByText(/Planche de rotation \(4 vues\)/i);
+    const turnaroundButtons = screen.getAllByText(/Planche de rotation \(multi-vues\)/i);
     expect(turnaroundButtons.length).toBeGreaterThan(0);
 
     // Aucune carte Décor ne propose la planche de rotation
@@ -222,7 +222,7 @@ describe("Lot 2b — Tests adversariaux & négatifs (REX-PV-30/37/39/47/48/49/50
     );
     expect(decorArticles.length).toBeGreaterThan(0);
     for (const art of decorArticles) {
-      expect(within(art as HTMLElement).queryByText(/Planche de rotation \(4 vues\)/i)).toBeNull();
+      expect(within(art as HTMLElement).queryByText(/Planche de rotation \(multi-vues\)/i)).toBeNull();
     }  });
 
   it("Mode consultation_drive complet + Bloc-notes mobile localStorage & copie (REX-PV-30, DEC-15)", async () => {
