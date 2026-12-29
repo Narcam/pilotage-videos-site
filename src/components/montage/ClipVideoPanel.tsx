@@ -39,6 +39,10 @@ import { FlowGuideAccordion } from "./FlowGuideAccordion";
 
 export type VideoCompareMode = "after" | "before" | "split";
 
+type ErrorScope = "top" | "trim" | "lipsync";
+
+const VOICE_END_MARGIN_SEC = 0.18;
+
 interface ClipVideoPanelProps {
   projectId: string;
   episodeId: string;
@@ -158,7 +162,10 @@ export function ClipVideoPanel({
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    scope: ErrorScope;
+    message: string;
+  } | null>(null);
   const [confirmDeleteRush, setConfirmDeleteRush] = useState(false);
   const [confirmDeleteLipsync, setConfirmDeleteLipsync] = useState(false);
   const [trimStartInput, setTrimStartInput] = useState<string>("0");
@@ -199,7 +206,7 @@ export function ClipVideoPanel({
   useEffect(() => {
     setCopiedPrompt(false);
     setStatusMsg(null);
-    setErrorMsg(null);
+    setErrorState(null);
     setTrimOpen(false);
     if (!plan.has_before_after && compareMode !== "after") {
       setCompareMode("after");
@@ -375,12 +382,17 @@ export function ClipVideoPanel({
     }
   }, [activeKenBurnsJob, activeLipsyncJob, jobs, onCompareModeChange]);
 
-  const runAction = async (key: string, fn: () => Promise<void>, successText?: string) => {
+  const runAction = async (
+    key: string,
+    fn: () => Promise<void>,
+    successText?: string,
+    errorScope: ErrorScope = "top",
+  ) => {
     if (readOnly) {
       return;
     }
     setBusyKey(key);
-    setErrorMsg(null);
+    setErrorState(null);
     setStatusMsg(null);
     try {
       await fn();
@@ -392,10 +404,10 @@ export function ClipVideoPanel({
         const rawMsg = err.message?.trim()
           ? err.message
           : "Ajoutez d'abord la vidéo source et la voix de ce clip.";
-        setErrorMsg(sanitizeMontageUiMessage(rawMsg));
+        setErrorState({ scope: errorScope, message: sanitizeMontageUiMessage(rawMsg) });
       } else {
         const rawMsg = err instanceof Error ? err.message : "Action vidéo impossible sur ce clip.";
-        setErrorMsg(sanitizeMontageUiMessage(rawMsg));
+        setErrorState({ scope: errorScope, message: sanitizeMontageUiMessage(rawMsg) });
       }
     } finally {
       setBusyKey(null);
@@ -447,7 +459,10 @@ export function ClipVideoPanel({
     }
     if (!file.name.toLowerCase().endsWith(".mp4")) {
       setStatusMsg(null);
-      setErrorMsg("Veuillez sélectionner un fichier vidéo au format .mp4.");
+      setErrorState({
+        scope: "lipsync",
+        message: "Veuillez sélectionner un fichier vidéo au format .mp4.",
+      });
       return;
     }
     await runAction(
@@ -461,6 +476,7 @@ export function ClipVideoPanel({
         switchCompareToAfter();
       },
       "Vidéo synchronisée importée et activée.",
+      "lipsync",
     );
   };
 
@@ -482,15 +498,22 @@ export function ClipVideoPanel({
     : 0;
   const savedVoiceOffset = Math.round((plan.voice_offset_sec ?? 0) * 100) / 100;
   const voiceDur = plan.duree_audio_reelle_sec ?? plan.duree_audio_sec ?? 0;
+  const activeVideoDur =
+    plan.duree_rush_reelle_sec != null && plan.duree_rush_reelle_sec > 0
+      ? plan.duree_rush_reelle_sec
+      : (plan.duree_cible_sec ?? plan.duree_estimee_sec ?? 0);
   const clipDur =
     plan.trim_start_sec != null &&
     plan.trim_end_sec != null &&
     plan.trim_end_sec > plan.trim_start_sec
       ? plan.trim_end_sec - plan.trim_start_sec
-      : (plan.duree_rush_reelle_sec ?? plan.duree_cible_sec ?? plan.duree_estimee_sec ?? 0);
-  const totalNeed = Math.round((voiceOffsetNum + voiceDur) * 100) / 100;
+      : activeVideoDur;
+  const voiceMarginSec = voiceDur > 0 ? VOICE_END_MARGIN_SEC : 0;
+  const totalNeed = Math.round((voiceOffsetNum + voiceDur + voiceMarginSec) * 100) / 100;
   const voiceOffsetExceedsClip =
-    voiceDur > 0 && clipDur > 0 && voiceOffsetNum + voiceDur + 0.25 > clipDur;
+    voiceDur > 0 &&
+    clipDur > 0 &&
+    voiceOffsetNum + voiceDur + VOICE_END_MARGIN_SEC > clipDur + 1e-6;
 
   const inboxItems = flowInbox?.items ?? [];
   const suggestedItem =
@@ -663,12 +686,12 @@ export function ClipVideoPanel({
           <span>{statusMsg}</span>
         </p>
       )}
-      {errorMsg && (
+      {errorState?.scope === "top" && (
         <p
           className="rounded border border-[#FB7185] bg-[#121212] px-2.5 py-1.5 text-xs text-[#FB7185]"
           role="alert"
         >
-          {errorMsg}
+          {errorState.message}
         </p>
       )}
 
@@ -1233,12 +1256,18 @@ export function ClipVideoPanel({
                     const startVal = Number(trimStartInput);
                     const endVal = Number(trimEndInput);
                     if (!Number.isFinite(startVal) || !Number.isFinite(endVal) || startVal < 0) {
-                      setErrorMsg("Saisissez des bornes de début et de fin valides.");
+                      setErrorState({
+                        scope: "trim",
+                        message: "Saisissez des bornes de début et de fin valides.",
+                      });
                       setStatusMsg(null);
                       return;
                     }
                     if (endVal <= startVal || endVal - startVal < 0.5 - 1e-6) {
-                      setErrorMsg("La durée conservée doit être d'au moins 0,5 s.");
+                      setErrorState({
+                        scope: "trim",
+                        message: "La durée conservée doit être d'au moins 0,5 s.",
+                      });
                       setStatusMsg(null);
                       return;
                     }
@@ -1250,29 +1279,37 @@ export function ClipVideoPanel({
                     const voiceDurationSec =
                       plan.duree_audio_reelle_sec ?? plan.duree_audio_sec ?? 0;
                     if (isSpokenClip && voiceDurationSec > 0) {
-                      const minVoiceEndSec = Number((voiceDurationSec + 0.18).toFixed(2));
+                      const minVoiceEndSec = Number(
+                        (voiceDurationSec + VOICE_END_MARGIN_SEC).toFixed(2),
+                      );
                       if (
-                        endVal < voiceDurationSec + 0.18 - 1e-6 ||
-                        endVal - startVal < voiceDurationSec + 0.18 - 1e-6
+                        endVal < voiceDurationSec + VOICE_END_MARGIN_SEC - 1e-6 ||
+                        endVal - startVal < voiceDurationSec + VOICE_END_MARGIN_SEC - 1e-6
                       ) {
-                        setErrorMsg(
-                          `La coupe demandée tronquerait la voix : la fin doit rester au moins à ${minVoiceEndSec.toFixed(2).replace(".", ",")} s (fin de la voix + 0,18 s).`,
-                        );
+                        setErrorState({
+                          scope: "trim",
+                          message: `La coupe demandée tronquerait la voix : la fin doit rester au moins à ${minVoiceEndSec.toFixed(2).replace(".", ",")} s (fin de la voix + 0,18 s).`,
+                        });
                         setStatusMsg(null);
                         return;
                       }
                     }
-                    void runAction("trim-video", async () => {
-                      const res = await trimClipVideoAction(plan.plan_id, {
-                        trim_start_sec: startVal,
-                        trim_end_sec: endVal,
-                      });
-                      if (res) {
-                        setStatusMsg(
-                          `Coupe non destructive enregistrée (${startVal.toFixed(1)} s – ${endVal.toFixed(1)} s). Le rush d'origine reste intact.`,
-                        );
-                      }
-                    });
+                    void runAction(
+                      "trim-video",
+                      async () => {
+                        const res = await trimClipVideoAction(plan.plan_id, {
+                          trim_start_sec: startVal,
+                          trim_end_sec: endVal,
+                        });
+                        if (res) {
+                          setStatusMsg(
+                            `Coupe non destructive enregistrée (${startVal.toFixed(1)} s – ${endVal.toFixed(1)} s). Le rush d'origine reste intact.`,
+                          );
+                        }
+                      },
+                      undefined,
+                      "trim",
+                    );
                   }}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#38BDF8] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40 md:h-8 md:min-h-0"
                 >
@@ -1286,10 +1323,15 @@ export function ClipVideoPanel({
                     (plan.trim_start_sec == null && plan.trim_end_sec == null)
                   }
                   onClick={() =>
-                    void runAction("trim-reset", async () => {
-                      await trimClipVideoAction(plan.plan_id, { reset: true });
-                      setStatusMsg("Coupe réinitialisée : le rush d'origine est lu en entier.");
-                    })
+                    void runAction(
+                      "trim-reset",
+                      async () => {
+                        await trimClipVideoAction(plan.plan_id, { reset: true });
+                        setStatusMsg("Coupe réinitialisée : le rush d'origine est lu en entier.");
+                      },
+                      undefined,
+                      "trim",
+                    )
                   }
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 text-xs font-semibold text-[#F2F2F2] hover:bg-[#24242A] disabled:opacity-40 md:h-8 md:min-h-0"
                 >
@@ -1297,6 +1339,14 @@ export function ClipVideoPanel({
                   <span>Réinitialiser la coupe</span>
                 </button>
               </div>
+              {errorState?.scope === "trim" && (
+                <p
+                  className="rounded border border-[#FB7185] bg-[#1B1B20] px-2.5 py-1.5 text-xs text-[#FB7185]"
+                  role="alert"
+                >
+                  {errorState.message}
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -1396,6 +1446,7 @@ export function ClipVideoPanel({
                           });
                         },
                         "Blanc avant le dialogue enregistré.",
+                        "lipsync",
                       )
                     }
                     className="inline-flex min-h-[44px] items-center justify-center rounded border border-[#7A7A7A] bg-[#24242A] px-3 text-xs font-semibold text-[#F2F2F2] hover:border-[#F59E0B] disabled:opacity-40 md:min-h-[34px]"
@@ -1411,8 +1462,9 @@ export function ClipVideoPanel({
                 )}
 
                 <p className="text-[11px] text-[#A3A3AD]">
-                  Blanc {formatSecFr(voiceOffsetNum)} s + Dialogue {formatSecFr(voiceDur)} s ={" "}
-                  {formatSecFr(totalNeed)} s / Clip {formatSecFr(clipDur)} s
+                  {voiceDur > 0
+                    ? `Blanc ${formatSecFr(voiceOffsetNum)} s + Dialogue ${formatSecFr(voiceDur)} s + marge ${formatSecFr(VOICE_END_MARGIN_SEC)} s = ${formatSecFr(totalNeed)} s / Clip ${formatSecFr(clipDur)} s`
+                    : `Blanc ${formatSecFr(voiceOffsetNum)} s + Dialogue ${formatSecFr(voiceDur)} s = ${formatSecFr(totalNeed)} s / Clip ${formatSecFr(clipDur)} s`}
                 </p>
 
                 {voiceOffsetExceedsClip && (
@@ -1464,6 +1516,7 @@ export function ClipVideoPanel({
                             });
                           },
                           "Synchronisation du visage lancée",
+                          "lipsync",
                         )
                       }
                       className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#A78BFA] px-3 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-40 md:h-9 md:min-h-0"
@@ -1487,6 +1540,7 @@ export function ClipVideoPanel({
                               await acknowledgeClipLipsyncAction(plan.plan_id);
                             },
                             "Synchronisation actuelle conservée.",
+                            "lipsync",
                           )
                         }
                         className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[#7A7A7A] bg-[#121212] px-3 text-xs font-semibold text-[#F2F2F2] hover:border-[#34D399] disabled:opacity-40 md:h-9 md:min-h-0"
@@ -1528,6 +1582,15 @@ export function ClipVideoPanel({
                   </div>
                 )}
               </>
+            )}
+
+            {errorState?.scope === "lipsync" && (
+              <p
+                className="rounded border border-[#FB7185] bg-[#121212] px-2.5 py-1.5 text-xs text-[#FB7185]"
+                role="alert"
+              >
+                {errorState.message}
+              </p>
             )}
           </div>
         )}

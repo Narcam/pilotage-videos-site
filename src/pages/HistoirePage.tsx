@@ -43,6 +43,53 @@ function entityDisplayName(id: string): string {
   return id.replace(/\s*\(.*$/, "").trim() || id;
 }
 
+export function formatBibleReaderContent(raw: string): string {
+  const formatLinkText = (rawLabel: string, rawHref: string): string => {
+    const label = rawLabel.replace(/`/g, "").trim();
+    const href = rawHref.trim();
+    if (/casting_voix_officiel\.json/i.test(label) || /casting_voix_officiel\.json/i.test(href)) {
+      return "casting vocal officiel";
+    }
+    const looksTechnical =
+      label.startsWith("..") ||
+      label.includes("/") ||
+      label.includes("\\") ||
+      /\.(md|json|png|jpe?g|webp|wav|mp4)$/i.test(label);
+    if (label && !looksTechnical) {
+      return label;
+    }
+    const base = (label || href).split(/[\\/]/).pop() ?? "";
+    return base
+      .replace(/\.(md|json|png|jpe?g|webp|wav|mp4)$/i, "")
+      .replace(/_/g, " ")
+      .trim();
+  };
+
+  return raw
+    .replace(/\r\n/g, "\n")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, href: string) =>
+      formatLinkText(label, href),
+    )
+    .replace(/`?casting_voix_officiel\.json`?/gi, "casting vocal officiel")
+    .replace(/(?:\.\.\/)+[\w./-]+/g, "")
+    .replace(/\b\d{2}_[\w-]+\/[\w./-]+\.(?:md|json|png|jpe?g|webp)\b/gi, "")
+    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/`/g, "")
+    .replace(/\*\*/g, "")
+    .replace(/\bREF_(?:PERSO|DECOR|AUTRE)_[A-Za-z0-9_]+\b/g, (id) =>
+      formatReadableRefLabel(id),
+    )
+    .replace(/^\s*[-*]\s+/gm, "• ")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function resolveBibleEntityVisualBadge(
   entity: {
     id: string;
@@ -199,7 +246,7 @@ export function HistoirePage() {
       resolveEntityMedia(matchedRef?.media_url);
     setActiveReaderModal({
       title: entity.id,
-      subtitle: entity.rel_path ? `${categoryLabel} · ${entity.rel_path}` : categoryLabel,
+      subtitle: categoryLabel,
       content: entity.content?.trim() || "Fiche détaillée consultable sur le poste local.",
       refId: entity.ref_id ?? null,
       mediaUrl,
@@ -407,7 +454,7 @@ export function HistoirePage() {
                                 onClick={() =>
                                   setActiveReaderModal({
                                     title: doc.filename,
-                                    subtitle: `Mémoire de l'univers · ${doc.rel_path}`,
+                                    subtitle: "Mémoire de l'univers",
                                     content: fullText,
                                     refId: null,
                                   })
@@ -480,7 +527,7 @@ export function HistoirePage() {
                               <li key={loc.id}>
                                 <button
                                   type="button"
-                                  onClick={() => handleOpenEntityModal(loc, "Lieu & décor", "DECOR")}
+                                  onClick={() => handleOpenEntityModal(loc, "Décor", "DECOR")}
                                   className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
                                 >
                                   <span className="min-w-0 flex-1 truncate">{loc.id}</span>
@@ -521,7 +568,7 @@ export function HistoirePage() {
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    handleOpenEntityModal(elem, "Autre élément", "AUTRE")
+                                    handleOpenEntityModal(elem, "Élément", "AUTRE")
                                   }
                                   className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
                                 >
@@ -747,7 +794,9 @@ export function HistoirePage() {
                   </span>
                 </button>
               )}
-              <div className="whitespace-pre-wrap">{activeReaderModal?.content}</div>
+              <div className="whitespace-pre-wrap">
+                {activeReaderModal ? formatBibleReaderContent(activeReaderModal.content) : ""}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2">

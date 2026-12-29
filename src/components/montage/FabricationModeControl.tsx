@@ -149,7 +149,8 @@ export function FabricationModeControl({
           </span>
           <span className="text-[11px] leading-snug text-[#949494]">
             Applique la synchro des lèvres par-dessus la vidéo du clip et verrouille la bouche
-            fermée dans le prompt.
+            fermée dans le prompt. Laissez décoché pour une voix off, un personnage de dos ou un
+            plan large : la voix reste conservée.
           </span>
         </span>
       </label>

@@ -10,6 +10,7 @@ import {
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { CompanionHttpError } from "../../lib/companionClient";
 import { formatReadableRefLabel } from "../histoire/refFormatters";
+import { formatMusicSegmentTitle } from "./AudioTracksPanel";
 import { FabricationModeControl } from "./FabricationModeControl";
 import { WaveformTrack } from "./WaveformTrack";
 
@@ -700,8 +701,9 @@ export function TimelinePanel({
             {episodeDetail.music_segments.length === 0 ? (
               <span className="text-xs text-[#949494]">Aucun segment musical actif.</span>
             ) : (
-              episodeDetail.music_segments.map((seg) => {
+              episodeDetail.music_segments.map((seg, segIdx) => {
                 const take = seg.takes[seg.active_take_index] ?? seg.takes[0];
+                const displayTitle = formatMusicSegmentTitle(seg, segIdx);
                 return (
                   <button
                     key={seg.id}
@@ -712,14 +714,14 @@ export function TimelinePanel({
                     <div className="flex w-full items-center justify-between gap-2 text-[11px]">
                       <span className="inline-flex items-center gap-1 font-bold text-[#F2F2F2]">
                         <Music className="h-3 w-3 text-[#A78BFA]" aria-hidden="true" />
-                        <span>{seg.label}</span>
+                        <span>{displayTitle}</span>
                       </span>
                       <span className="rounded bg-[#24242A] px-1.5 py-0.5 text-[10px] text-[#A78BFA]">
                         {seg.start_scene} → {seg.end_scene}
                       </span>
                     </div>
                     <WaveformTrack
-                      label={`Forme d'onde musique ${seg.label}`}
+                      label={`Forme d'onde musique ${displayTitle}`}
                       waveformQuery={
                         take?.audio_rel_path
                           ? { source: "episode", rel_path: take.audio_rel_path, buckets: 32 }

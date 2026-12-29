@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import fixtureDump from "../../contracts/__fixtures__/companion_contract_dump.json";
@@ -533,5 +533,90 @@ describe("Lot 5B — Contrôles de synchronisation labiale (REX-PV-91, 93, 94, 9
     const raccordCard = raccordButton.parentElement;
     expect(raccordCard).toHaveClass("bg-[#13221D]");
     expect(raccordCard).toHaveClass("border-[#34D399]/70");
+  });
+
+  it("v1.3.2 : affiche la marge 0,18 s dans le récapitulatif et place les erreurs de rognage/synchro dans leur bloc (1 seul role=alert)", async () => {
+    const shortPlan = buildPlan({
+      duree_audio_reelle_sec: 3.48,
+      duree_rush_reelle_sec: 3.6,
+      voice_offset_sec: 0,
+      has_lipsync: true,
+    });
+    const detail = buildEpisodeDetail(shortPlan);
+    const { fetchMock } = stubCompanionFetch(detail);
+
+    const { rerender, container } = render(
+      <MemoryRouter initialEntries={["/montage"]}>
+        <StudioProvider>
+          <ClipVideoPanel
+            projectId={detail.project_id}
+            episodeId={detail.episode_id}
+            plan={shortPlan}
+            aspectRatio="16 / 9"
+            readOnly={false}
+            canLoadCompanionMedia={false}
+          />
+        </StudioProvider>
+      </MemoryRouter>,
+    );
+    await waitForStudioHydrated(fetchMock, detail.episode_id);
+
+    expect(
+      screen.getByText(
+        "Blanc 0,0 s + Dialogue 3,48 s + marge 0,18 s = 3,66 s / Clip 3,6 s",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert").textContent).toMatch(/dépassent la durée du clip/i);
+
+    // Test négatif / limite : avec 3,7 s (>= 3,48 + 0,18), plus d'alerte de dépassement
+    const okPlan = buildPlan({
+      duree_audio_reelle_sec: 3.48,
+      duree_rush_reelle_sec: 3.7,
+      voice_offset_sec: 0,
+      has_lipsync: true,
+    });
+    rerender(
+      <MemoryRouter initialEntries={["/montage"]}>
+        <StudioProvider>
+          <ClipVideoPanel
+            projectId={detail.project_id}
+            episodeId={detail.episode_id}
+            plan={okPlan}
+            aspectRatio="16 / 9"
+            readOnly={false}
+            canLoadCompanionMedia={false}
+          />
+        </StudioProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // Erreur de rognage rendue DANS #clip-trim-panel, avec 1 seul role="alert"
+    fireEvent.click(screen.getByRole("button", { name: /Rognage vidéo/i }));
+    const trimPanel = container.querySelector("#clip-trim-panel") as HTMLElement;
+    expect(trimPanel).not.toBeNull();
+    fireEvent.change(within(trimPanel).getByLabelText("Fin (s)"), {
+      target: { value: "2.0" },
+    });
+    fireEvent.click(within(trimPanel).getByRole("button", { name: /Rogner la vidéo/i }));
+
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(within(trimPanel).getByRole("alert").textContent).toMatch(/tronquerait la voix/i);
+
+    // Erreur import synchro non .mp4 rendue DANS la section synchro, 1 seul role="alert"
+    const fileInput = screen.getByLabelText(
+      "Importer une vidéo déjà synchronisée (.mp4)",
+    ) as HTMLInputElement;
+    fireEvent.change(fileInput, {
+      target: { files: [new File(["x"], "bad.txt", { type: "text/plain" })] },
+    });
+    await waitFor(() => {
+      const alerts = screen.getAllByRole("alert");
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]?.textContent).toBe(
+        "Veuillez sélectionner un fichier vidéo au format .mp4.",
+      );
+      expect(trimPanel.contains(alerts[0]!)).toBe(false);
+    });
   });
 });
