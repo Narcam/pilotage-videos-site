@@ -23,6 +23,7 @@ import { formatReadableRefLabel } from "../components/histoire/refFormatters";
 import { StoryDocumentsPanel } from "../components/histoire/StoryDocumentsPanel";
 import { VoiceTestPanel } from "../components/histoire/VoiceTestPanel";
 import { ImageLightboxDialog } from "../components/ui/ImageLightboxDialog";
+import type { EpisodeReference } from "../contracts/companionSchemas";
 import { useStudioStore } from "../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../lib/companionClient";
 
@@ -40,6 +41,90 @@ interface BibleReaderModalState {
 
 function entityDisplayName(id: string): string {
   return id.replace(/\s*\(.*$/, "").trim() || id;
+}
+
+export function formatBibleReaderContent(raw: string): string {
+  const formatLinkText = (rawLabel: string, rawHref: string): string => {
+    const label = rawLabel.replace(/`/g, "").trim();
+    const href = rawHref.trim();
+    if (/casting_voix_officiel\.json/i.test(label) || /casting_voix_officiel\.json/i.test(href)) {
+      return "casting vocal officiel";
+    }
+    const looksTechnical =
+      label.startsWith("..") ||
+      label.includes("/") ||
+      label.includes("\\") ||
+      /\.(md|json|png|jpe?g|webp|wav|mp4)$/i.test(label);
+    if (label && !looksTechnical) {
+      return label;
+    }
+    const base = (label || href).split(/[\\/]/).pop() ?? "";
+    return base
+      .replace(/\.(md|json|png|jpe?g|webp|wav|mp4)$/i, "")
+      .replace(/_/g, " ")
+      .trim();
+  };
+
+  return raw
+    .replace(/\r\n/g, "\n")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, href: string) =>
+      formatLinkText(label, href),
+    )
+    .replace(/`?casting_voix_officiel\.json`?/gi, "casting vocal officiel")
+    .replace(/(?:\.\.\/)+[\w./-]+/g, "")
+    .replace(/\b\d{2}_[\w-]+\/[\w./-]+\.(?:md|json|png|jpe?g|webp)\b/gi, "")
+    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/`/g, "")
+    .replace(/\*\*/g, "")
+    .replace(/\bREF_(?:PERSO|DECOR|AUTRE)_[A-Za-z0-9_]+\b/g, (id) =>
+      formatReadableRefLabel(id),
+    )
+    .replace(/^\s*[-*]\s+/gm, "• ")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export function resolveBibleEntityVisualBadge(
+  entity: {
+    id: string;
+    ref_id?: string | null;
+    image_rel_path?: string | null;
+    media_url?: string | null;
+  },
+  episodeReferences: readonly EpisodeReference[],
+): { label: string; className: string } | null {
+  if (entity.media_url || entity.image_rel_path) {
+    return null;
+  }
+  const targetName = entityDisplayName(entity.id).toLowerCase();
+  const matchedRef = episodeReferences.find((ref) => {
+    if (entity.ref_id && ref.ref_id === entity.ref_id) {
+      return true;
+    }
+    return formatReadableRefLabel(ref.ref_id).toLowerCase() === targetName;
+  });
+  const isValidatedInEpisode = Boolean(
+    matchedRef &&
+      (matchedRef.validated || matchedRef.versions.some((version) => version.is_validated)),
+  );
+  if (isValidatedInEpisode) {
+    return {
+      label: "Prêt dans l'épisode",
+      className:
+        "shrink-0 rounded-full bg-[#34D399]/15 px-2 py-0.5 text-[10px] font-bold text-[#6EE7B7]",
+    };
+  }
+  return {
+    label: "À créer",
+    className:
+      "shrink-0 rounded-full bg-[#F59E0B]/15 px-2 py-0.5 text-[10px] font-bold text-[#FCD34D]",
+  };
 }
 
 function mirrorStatusBadge(status: string): { label: string; style: string } {
@@ -161,7 +246,7 @@ export function HistoirePage() {
       resolveEntityMedia(matchedRef?.media_url);
     setActiveReaderModal({
       title: entity.id,
-      subtitle: entity.rel_path ? `${categoryLabel} · ${entity.rel_path}` : categoryLabel,
+      subtitle: categoryLabel,
       content: entity.content?.trim() || "Fiche détaillée consultable sur le poste local.",
       refId: entity.ref_id ?? null,
       mediaUrl,
@@ -369,7 +454,7 @@ export function HistoirePage() {
                                 onClick={() =>
                                   setActiveReaderModal({
                                     title: doc.filename,
-                                    subtitle: `Mémoire de l'univers · ${doc.rel_path}`,
+                                    subtitle: "Mémoire de l'univers",
                                     content: fullText,
                                     refId: null,
                                   })
@@ -398,20 +483,31 @@ export function HistoirePage() {
                         <p className="mt-2 text-xs text-[#949494]">Aucun personnage indexé.</p>
                       ) : (
                         <ul className="mt-2 flex flex-col gap-1.5 text-xs text-[#A3A3AD]">
-                          {bible.characters.map((ch) => (
-                            <li key={ch.id}>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEntityModal(ch, "Personnage", "PERSO")}
-                                className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
-                              >
-                                <span className="truncate">{ch.id}</span>
-                                <span className="shrink-0 text-[11px] font-semibold text-[#F59E0B]">
-                                  Lire la fiche
-                                </span>
-                              </button>
-                            </li>
-                          ))}
+                          {bible.characters.map((ch) => {
+                            const visualBadge = resolveBibleEntityVisualBadge(
+                              ch,
+                              episodeReferences,
+                            );
+                            return (
+                              <li key={ch.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEntityModal(ch, "Personnage", "PERSO")}
+                                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
+                                >
+                                  <span className="min-w-0 flex-1 truncate">{ch.id}</span>
+                                  {visualBadge && (
+                                    <span className={visualBadge.className}>
+                                      {visualBadge.label}
+                                    </span>
+                                  )}
+                                  <span className="shrink-0 text-[11px] font-semibold text-[#F59E0B]">
+                                    Lire la fiche
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
                         </ul>
                       )}
                     </div>
@@ -422,20 +518,31 @@ export function HistoirePage() {
                         <p className="mt-2 text-xs text-[#949494]">Aucun lieu indexé.</p>
                       ) : (
                         <ul className="mt-2 flex flex-col gap-1.5 text-xs text-[#A3A3AD]">
-                          {bible.locations.map((loc) => (
-                            <li key={loc.id}>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEntityModal(loc, "Lieu & décor", "DECOR")}
-                                className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
-                              >
-                                <span className="truncate">{loc.id}</span>
-                                <span className="shrink-0 text-[11px] font-semibold text-[#F59E0B]">
-                                  Lire la fiche
-                                </span>
-                              </button>
-                            </li>
-                          ))}
+                          {bible.locations.map((loc) => {
+                            const visualBadge = resolveBibleEntityVisualBadge(
+                              loc,
+                              episodeReferences,
+                            );
+                            return (
+                              <li key={loc.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEntityModal(loc, "Décor", "DECOR")}
+                                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
+                                >
+                                  <span className="min-w-0 flex-1 truncate">{loc.id}</span>
+                                  {visualBadge && (
+                                    <span className={visualBadge.className}>
+                                      {visualBadge.label}
+                                    </span>
+                                  )}
+                                  <span className="shrink-0 text-[11px] font-semibold text-[#F59E0B]">
+                                    Lire la fiche
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
                         </ul>
                       )}
                     </div>
@@ -451,22 +558,33 @@ export function HistoirePage() {
                         </p>
                       ) : (
                         <ul className="mt-2 flex flex-col gap-1.5 text-xs text-[#A3A3AD]">
-                          {bible.elements.map((elem) => (
-                            <li key={elem.ref_id ?? elem.id}>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleOpenEntityModal(elem, "Autre élément", "AUTRE")
-                                }
-                                className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
-                              >
-                                <span className="truncate">{elem.id}</span>
-                                <span className="shrink-0 text-[11px] font-semibold text-[#F59E0B]">
-                                  Lire la fiche
-                                </span>
-                              </button>
-                            </li>
-                          ))}
+                          {bible.elements.map((elem) => {
+                            const visualBadge = resolveBibleEntityVisualBadge(
+                              elem,
+                              episodeReferences,
+                            );
+                            return (
+                              <li key={elem.ref_id ?? elem.id}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleOpenEntityModal(elem, "Élément", "AUTRE")
+                                  }
+                                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-[#2C2C34] bg-[#1B1B20] px-3 py-2 text-left font-medium text-[#F2F2F2] hover:border-[#F59E0B] hover:bg-[#24242A] md:min-h-[38px]"
+                                >
+                                  <span className="min-w-0 flex-1 truncate">{elem.id}</span>
+                                  {visualBadge && (
+                                    <span className={visualBadge.className}>
+                                      {visualBadge.label}
+                                    </span>
+                                  )}
+                                  <span className="shrink-0 text-[11px] font-semibold text-[#F59E0B]">
+                                    Lire la fiche
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
                         </ul>
                       )}
                     </div>
@@ -676,7 +794,9 @@ export function HistoirePage() {
                   </span>
                 </button>
               )}
-              <div className="whitespace-pre-wrap">{activeReaderModal?.content}</div>
+              <div className="whitespace-pre-wrap">
+                {activeReaderModal ? formatBibleReaderContent(activeReaderModal.content) : ""}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2">

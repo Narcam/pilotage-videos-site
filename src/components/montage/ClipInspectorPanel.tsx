@@ -615,7 +615,7 @@ export function ClipInspectorPanel({
   return (
     <aside
       aria-label="Inspecteur du clip"
-      className="flex h-auto min-w-0 max-w-full flex-col bg-[#121212] p-4 lg:h-full lg:min-h-0 lg:overflow-hidden"
+      className="flex h-auto min-w-0 max-w-full flex-col bg-[#121212] p-4"
     >
       <div className="min-w-0 max-w-full shrink-0 border-b border-[#2C2C34] pb-3">
         <p className="text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
@@ -630,7 +630,21 @@ export function ClipInspectorPanel({
           </span>
         </div>
         {plan.lipsync_required && (
-          <p className="mt-1 text-xs text-[#34D399]">Synchro labiale requise sur ce clip</p>
+          <p
+            className={`mt-1 text-xs ${
+              plan.has_lipsync && !plan.stale_lipsync
+                ? "text-[#34D399]"
+                : plan.stale_lipsync
+                  ? "text-[#A78BFA]"
+                  : "text-[#F59E0B]"
+            }`}
+          >
+            {plan.has_lipsync && !plan.stale_lipsync
+              ? "Synchro labiale effectuée"
+              : plan.stale_lipsync
+                ? "Synchro labiale à relancer"
+                : "Synchro labiale requise sur ce clip"}
+          </p>
         )}
       </div>
 

@@ -115,13 +115,13 @@ export function InspirationLibraryPanel({ readOnly }: InspirationLibraryPanelPro
                 type="button"
                 aria-label={`Agrandir le guide ${item.filename}`}
                 onClick={() => setLightboxIndex(idx)}
-                className="block max-h-36 w-full overflow-hidden rounded border border-transparent hover:border-[#38BDF8]"
+                className="block h-36 w-full overflow-hidden rounded-lg border border-[#2C2C34] bg-[#121212] hover:border-[#38BDF8]"
               >
                 <MediaImagePreview
                   key={item.resolvedSrc ?? item.id}
                   src={item.resolvedSrc}
                   alt={item.note_fr || item.filename}
-                  aspectRatio="16 / 9"
+                  aspectRatio="auto"
                   fallbackTitle={item.filename}
                 />
               </button>

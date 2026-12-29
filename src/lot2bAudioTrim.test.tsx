@@ -120,7 +120,7 @@ describe("Lot 2b — Son naturel 2 bus, garde-fou Flow & coupe non destructive",
     expect(
       screen.getByText(/Coupe non destructive \(le rush d'origine reste intact\)/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/5,14 s/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/5,14 s/i).length).toBeGreaterThanOrEqual(1);
 
     // Cas négatif : coupe tronquant la voix (< 4,96 + 0,18 = 5,14 s)
     fireEvent.change(screen.getByLabelText(/Début \(s\)/i), { target: { value: "0.0" } });
