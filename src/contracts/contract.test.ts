@@ -29,6 +29,12 @@ import {
   SceneKeyframesBatchJobSchema,
   SfxCategorySchema,
   V131ImportEndframeContractSchema,
+  V14SceneCompleteContractSchema,
+  ActingNotesSchema,
+  CartonCardSchema,
+  ScenePromptResultSchema,
+  SceneRushSchema,
+  VoiceRescueSchema,
   ensureZodJitless,
 } from "./companionSchemas";
 import fixtureDump from "./__fixtures__/companion_contract_dump.json";
@@ -76,10 +82,11 @@ const EXPECTED_CONTRACT_KEYS = [
   "lot3a_v13",
   "lot4a_v13",
   "v131_import_endframe",
+  "v14_scene_complete",
 ] as const;
 
 describe("Contract Test Python <-> Zod (jitless)", () => {
-  it("validates all 42 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1 + 1 lot1a_v13 + 1 lot2a_v13 + 1 lot3a_v13 + 1 lot4a_v13 + 1 v131_import_endframe) on the checked-in companion_contract_dump.json snapshot", () => {
+  it("validates all 43 keys (9 J1a + 6 J2a + 6 J3a + 4 J4a + 5 J5a + 2 J5.5a + 1 Lot4 + 4 v1.2/v1.2.1 + 1 lot1a_v13 + 1 lot2a_v13 + 1 lot3a_v13 + 1 lot4a_v13 + 1 v131_import_endframe + 1 v14_scene_complete) on the checked-in companion_contract_dump.json snapshot", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
 
@@ -521,6 +528,7 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(v13?.cd_17_fabrication.allowed_values).toEqual([
       "ANIMATION_FLOW",
       "KEN_BURNS_2D",
+      "SCENE_COMPLETE_IA",
     ]);
     expect(v13?.cd_18_lipsync.delete_response_fields).toContain("remaining_count");
     expect(v13?.cd_18_lipsync.delete_response_fields).toContain("needs_lipsync");
@@ -762,7 +770,7 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     ensureZodJitless();
     const parsed = ContractDumpSchema.parse(fixtureDump);
     const v131 = parsed.v131_import_endframe;
-    expect(Object.keys(fixtureDump)).toHaveLength(42);
+    expect(Object.keys(fixtureDump)).toHaveLength(43);
     expect(v131).toBeDefined();
     expect(v131?.schema_version).toBe("v1.3.1");
     expect(v131?.accepted_image_formats).toEqual(["png", "jpg", "jpeg", "webp"]);
@@ -878,5 +886,70 @@ describe("Contract Test Python <-> Zod (jitless)", () => {
     expect(PlanEntreeEnCoursSchema.safeParse("   ").success).toBe(false);
     expect(PlanEntreeEnCoursSchema.safeParse(42).success).toBe(false);
     expect(PlanEntreeEnCoursSchema.safeParse(null).success).toBe(false);
+  });
+
+  it("validates v14_scene_complete contract block (43rd key) and v1.4 schemas with negative rejections", () => {
+    ensureZodJitless();
+    const parsed = ContractDumpSchema.parse(fixtureDump);
+    const v14 = V14SceneCompleteContractSchema.parse(parsed.v14_scene_complete);
+
+    expect(v14.schema_version).toBe("v1.4");
+    expect(v14.camera_movements.length).toBeGreaterThanOrEqual(10);
+    expect(v14.sheet_modes.DECOR).toContain("location_sheet");
+    expect(v14.sheet_modes.DECOR).not.toContain("turnaround_sheet");
+    expect(v14.sheet_modes.PERSO).toContain("turnaround_sheet");
+    expect(v14.sheet_modes.PERSO).not.toContain("location_sheet");
+    expect(v14.sheet_modes.AUTRE).toContain("turnaround_sheet");
+    expect(v14.sheet_modes.AUTRE).not.toContain("location_sheet");
+
+    expect(DefaultFabricationModeSchema.safeParse("ANIMATION_FLOW").success).toBe(true);
+    expect(DefaultFabricationModeSchema.safeParse("KEN_BURNS_2D").success).toBe(true);
+    expect(DefaultFabricationModeSchema.safeParse("SCENE_COMPLETE_IA").success).toBe(true);
+    expect(DefaultFabricationModeSchema.safeParse("UNKNOWN_MODE").success).toBe(false);
+
+    expect(
+      CartonCardSchema.safeParse({ enabled: true, text: "Titre", style: "solid_bg", duration_sec: 4 })
+        .success,
+    ).toBe(true);
+    expect(
+      CartonCardSchema.safeParse({ style: "fade_over_video", duration_sec: 15 }).success,
+    ).toBe(true);
+    expect(CartonCardSchema.safeParse({ duration_sec: 0 }).success).toBe(false);
+    expect(CartonCardSchema.safeParse({ duration_sec: -1 }).success).toBe(false);
+    expect(CartonCardSchema.safeParse({ duration_sec: 16 }).success).toBe(false);
+    expect(CartonCardSchema.safeParse({ style: "wipe_diagonal", duration_sec: 3 }).success).toBe(
+      false,
+    );
+
+    expect(
+      ScenePromptResultSchema.safeParse({
+        prompt_en: "Wide dusk harbour",
+        target_tool: "google_flow",
+        ingredient_refs: ["REF_DECOR_Port"],
+        stages_count: 2,
+        total_duration_sec: 12,
+      }).success,
+    ).toBe(true);
+    expect(
+      ScenePromptResultSchema.safeParse({
+        prompt_en: "Wide dusk harbour",
+        target_tool: "invalid_tool",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      SceneRushSchema.safeParse({ rush_id: "R1", rel_path: "04_RUSHES/r1.mp4" }).success,
+    ).toBe(true);
+    expect(SceneRushSchema.safeParse({ rush_id: "", rel_path: "x.mp4" }).success).toBe(false);
+
+    expect(VoiceRescueSchema.parse({})).toEqual({
+      enabled: false,
+      voice_rel_path: null,
+      native_duck_db: -14,
+    });
+    expect(ActingNotesSchema.parse({})).toEqual({
+      scene_direction_en: "",
+      character_motives: [],
+    });
   });
 });

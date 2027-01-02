@@ -11,6 +11,7 @@ import {
 import type {
   AddSfxToLibraryResponse,
   BibleSummaryResponse,
+  CameraMovement,
   CleanupTempResponse,
   ClipVideoTrimResponse,
   CloseWithBibleResponse,
@@ -127,6 +128,7 @@ import {
   getEpisodeStory as apiGetEpisodeStory,
   getFlowInbox as apiGetFlowInbox,
   getSfxLibrary as apiGetSfxLibrary,
+  listCameraMovements as apiListCameraMovements,
   getWaveform as apiGetWaveform,
   importClipLipsync as apiImportClipLipsync,
   importClipRush as apiImportClipRush,
@@ -270,6 +272,7 @@ import {
   FIXTURE_JOBS,
   FIXTURE_PREFLIGHT,
   FIXTURE_PROJECTS,
+  FIXTURE_CAMERA_MOVEMENTS,
   FIXTURE_SFX_LIBRARY,
   isFixtureModeEnabled,
   slugifyUniverseName,
@@ -558,6 +561,7 @@ export interface StudioStoreValue {
   triggerExportDriveSnapshot: () => Promise<SnapshotExportNotice | null>;
   // J3b Montage, Formes d'onde, SFX & Musique
   sfxLibrary: SfxLibraryResponse | null;
+  cameraMovements: CameraMovement[];
   createSceneAction: (payload: CreateScenePayload) => Promise<void>;
   updateSceneAction: (sceneId: string, payload: UpdateScenePayload) => Promise<void>;
   createClipAction: (payload: CreateClipPayload) => Promise<string | null>;
@@ -903,6 +907,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [sfxLibrary, setSfxLibrary] = useState<SfxLibraryResponse | null>(
     isFixture ? FIXTURE_SFX_LIBRARY : null,
   );
+  const [cameraMovements, setCameraMovements] = useState<CameraMovement[]>(
+    isFixture ? FIXTURE_CAMERA_MOVEMENTS : [],
+  );
   const [flowInbox, setFlowInbox] = useState<FlowInboxResponse | null>(
     isFixture ? FIXTURE_FLOW_INBOX : null,
   );
@@ -1145,12 +1152,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
       if (probe.state === "connected_pc") {
         try {
-          const [projRes, preflightRes, jobsRes, sfxRes, inboxRes] = await Promise.all([
+          const [projRes, preflightRes, jobsRes, sfxRes, inboxRes, camMovRes] = await Promise.all([
             fetchProjects(),
             fetchPreflight(false),
             fetchJobs(),
             apiGetSfxLibrary().catch(() => null),
             apiGetFlowInbox(20).catch(() => null),
+            apiListCameraMovements().catch(() => null),
           ]);
           setProjectsData(projRes);
           setPreflight(preflightRes);
@@ -1169,6 +1177,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           setJobsData(jobsRes);
           if (sfxRes) {
             setSfxLibrary(sfxRes);
+          }
+          if (camMovRes) {
+            setCameraMovements(camMovRes.movements);
           }
           if (inboxRes) {
             setFlowInbox(inboxRes);
@@ -2129,6 +2140,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           trial_label: null,
           ratio_image: proj.default_ratio,
           mode_generation_video: "MODE_ECONOMIE_PRO",
+          default_fabrication_mode: input.default_fabrication_mode ?? null,
+          project_default_fabrication_mode: proj.default_fabrication_mode ?? null,
           can_assemble_final: false,
           missing_lipsync_plan_ids: [],
           stale_lipsync_plan_ids: [],
@@ -2799,6 +2812,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             "invalid_sheet_mode",
           );
         }
+        if (input.ref_type !== "DECOR" && input.sheet_mode === "location_sheet") {
+          throw new CompanionHttpError(
+            400,
+            "La planche multi-angles est réservée aux décors.",
+            "invalid_sheet_mode",
+          );
+        }
         const cleanName = (input.name ?? "").trim();
         const ascii = slugifyUniverseName(cleanName || "Element")
           .split("_")
@@ -2820,7 +2840,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
             : existing?.description_fr ?? "";
         const resolvedInspirationIds = input.inspiration_ids ?? [];
         const resolvedExtraReferenceIds = input.extra_reference_ids ?? [];
-        const resolvedSheetMode = input.ref_type === "DECOR" ? "single" : (input.sheet_mode ?? "single");
+        const resolvedSheetMode = input.sheet_mode ?? "single";
         const verEntry = {
           version: nextVer,
           label: `Essai ${nextVer}`,
@@ -5831,6 +5851,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                 voice_name: payload.voice_name,
                 voice_id: payload.voice_name,
                 nom_voix: payload.voice_name,
+                voice_prompt_en:
+                  payload.voice_prompt_en !== undefined
+                    ? payload.voice_prompt_en
+                    : item.voice_prompt_en,
                 provenance: "episode" as const,
                 editable: true,
               };
@@ -5844,6 +5868,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                 voice_name: payload.voice_name,
                 voice_id: payload.voice_name,
                 nom_voix: payload.voice_name,
+                voice_prompt_en: payload.voice_prompt_en ?? null,
                 langue: "fr",
                 moteur: payload.moteur ?? "gemini-3.8-flash-tts",
                 provenance: "episode" as const,
@@ -9854,6 +9879,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     triggerSyncBibleMirror,
     triggerExportDriveSnapshot,
     sfxLibrary,
+    cameraMovements,
     createSceneAction,
     updateSceneAction,
     createClipAction,

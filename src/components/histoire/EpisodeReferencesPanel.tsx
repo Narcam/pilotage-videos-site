@@ -1,5 +1,6 @@
 import { ImagePlus, Loader2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import type { SheetMode } from "../../contracts/companionSchemas";
 import { useStudioStore } from "../../hooks/useStudioStore";
 import { slugifyUniverseName } from "../../lib/fixtureData";
 import {
@@ -46,7 +47,7 @@ export function EpisodeReferencesPanel({
   const [descriptionFr, setDescriptionFr] = useState("");
   const [createInspirationIds, setCreateInspirationIds] = useState<string[]>([]);
   const [createExtraRefIds, setCreateExtraRefIds] = useState<string[]>([]);
-  const [createSheetMode, setCreateSheetMode] = useState<"single" | "turnaround_sheet">("single");
+  const [createSheetMode, setCreateSheetMode] = useState<SheetMode>("single");
   const [isGenerating, setGenerating] = useState(false);
   const [isImporting, setImporting] = useState(false);
   const [busyRefId, setBusyRefId] = useState<string | null>(null);
@@ -104,7 +105,7 @@ export function EpisodeReferencesPanel({
         ref_type: refType,
         name: cleanName,
         description_fr: descriptionFr.trim() || cleanName,
-        sheet_mode: refType !== "DECOR" ? createSheetMode : undefined,
+        sheet_mode: createSheetMode,
         inspiration_ids: createInspirationIds,
         extra_reference_ids: createExtraRefIds,
       });
@@ -289,7 +290,7 @@ export function EpisodeReferencesPanel({
     refKind: RefKind,
     cardDesc: string,
     inspirationIds: string[],
-    sheetMode?: "single" | "turnaround_sheet",
+    sheetMode?: SheetMode,
     extraReferenceIds?: string[],
   ) => {
     if (bibleLocked) return;
@@ -301,7 +302,7 @@ export function EpisodeReferencesPanel({
         ref_type: refKind,
         ref_id: refId,
         description_fr: cardDesc || undefined,
-        sheet_mode: refKind !== "DECOR" ? sheetMode : undefined,
+        sheet_mode: sheetMode,
         inspiration_ids: inspirationIds,
         extra_reference_ids: extraReferenceIds,
       });
@@ -373,11 +374,16 @@ export function EpisodeReferencesPanel({
                 id="new-ref-type"
                 disabled={bibleLocked}
                 value={refType === "AUTRE" ? "autre" : refType}
-                onChange={(e) =>
-                  setRefType(
-                    e.target.value === "DECOR" ? "DECOR" : e.target.value === "autre" ? "AUTRE" : "PERSO",
-                  )
-                }
+                onChange={(e) => {
+                  const nextType: RefKind =
+                    e.target.value === "DECOR"
+                      ? "DECOR"
+                      : e.target.value === "autre"
+                        ? "AUTRE"
+                        : "PERSO";
+                  setRefType(nextType);
+                  setCreateSheetMode("single");
+                }}
                 className="min-h-[44px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs text-[#F2F2F2] disabled:opacity-50 md:h-9 md:min-h-0"
               >
                 <option value="PERSO">Personnage</option>
@@ -455,27 +461,32 @@ export function EpisodeReferencesPanel({
             disabled={bibleLocked || isGenerating}
             onChange={setCreateExtraRefIds}
           />
-          {refType !== "DECOR" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="new-ref-sheet-mode" className="text-[11px] font-semibold text-[#A3A3AD]">
-                Format de fiche
-              </label>
-              <select
-                id="new-ref-sheet-mode"
-                disabled={bibleLocked || isGenerating || isImporting}
-                value={createSheetMode}
-                onChange={(e) =>
-                  setCreateSheetMode(
-                    e.target.value === "turnaround_sheet" ? "turnaround_sheet" : "single",
-                  )
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="new-ref-sheet-mode" className="text-[11px] font-semibold text-[#A3A3AD]">
+              Format de fiche
+            </label>
+            <select
+              id="new-ref-sheet-mode"
+              disabled={bibleLocked || isGenerating || isImporting}
+              value={createSheetMode}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (refType === "DECOR") {
+                  setCreateSheetMode(raw === "location_sheet" ? "location_sheet" : "single");
+                } else {
+                  setCreateSheetMode(raw === "turnaround_sheet" ? "turnaround_sheet" : "single");
                 }
-                className="min-h-[38px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs text-[#F2F2F2] disabled:opacity-50"
-              >
-                <option value="single">Vue unique</option>
+              }}
+              className="min-h-[38px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs text-[#F2F2F2] disabled:opacity-50"
+            >
+              <option value="single">Vue unique</option>
+              {refType === "DECOR" ? (
+                <option value="location_sheet">Planche multi-angles (3–4 vues, 16:9)</option>
+              ) : (
                 <option value="turnaround_sheet">Planche de rotation (multi-vues)</option>
-              </select>
-            </div>
-          )}
+              )}
+            </select>
+          </div>
         </form>
       )}
 

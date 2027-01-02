@@ -454,6 +454,9 @@ export function MontageHeader({
                 <option value="KEN_BURNS_2D" className="bg-[#1B1B20]">
                   Image animée (Ken Burns)
                 </option>
+                <option value="SCENE_COMPLETE_IA" className="bg-[#1B1B20]">
+                  Scène complète (IA native)
+                </option>
               </select>
             </label>
           )}

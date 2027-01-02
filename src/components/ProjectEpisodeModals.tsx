@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { AlertTriangle, BookOpen, Film, Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import type { DefaultFabricationMode } from "../contracts/companionSchemas";
 import { useStudioStore } from "../hooks/useStudioStore";
 import { CompanionHttpError } from "../lib/companionClient";
 import { EpisodeImportTab } from "./EpisodeImportTab";
@@ -319,6 +320,8 @@ export function NewEpisodeDialog({ open, onOpenChange }: NewEpisodeDialogProps) 
   const [title, setTitle] = useState("");
   const [customId, setCustomId] = useState("");
   const [initialText, setInitialText] = useState("");
+  const [defaultFabricationMode, setDefaultFabricationMode] =
+    useState<DefaultFabricationMode | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorState, setErrorState] = useState<{ isConflict: boolean; message: string } | null>(
     null,
@@ -339,6 +342,7 @@ export function NewEpisodeDialog({ open, onOpenChange }: NewEpisodeDialogProps) 
       setTitle(`Ép. ${nextNum} — Nouvel épisode`);
       setCustomId("");
       setInitialText("");
+      setDefaultFabricationMode(null);
       setErrorState(null);
     }
   }, [episodes.length, open]);
@@ -359,6 +363,7 @@ export function NewEpisodeDialog({ open, onOpenChange }: NewEpisodeDialogProps) 
         episode_id: customId.trim() || undefined,
         ratio_image: projectRatio,
         initial_text: initialText.trim() || undefined,
+        default_fabrication_mode: defaultFabricationMode ?? undefined,
       });
       onOpenChange(false);
       void navigate("/histoire");
@@ -504,6 +509,39 @@ export function NewEpisodeDialog({ open, onOpenChange }: NewEpisodeDialogProps) 
                   className="min-h-[44px] w-full rounded-md border border-[#7A7A7A] bg-[#121212] px-3 text-xs text-[#F2F2F2] md:h-9 md:min-h-0"
                 />
               </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="new-ep-fabrication-mode"
+                className="text-xs font-semibold text-[#A3A3AD]"
+              >
+                Mode de fabrication par défaut
+              </label>
+              <select
+                id="new-ep-fabrication-mode"
+                value={defaultFabricationMode ?? "__inherit__"}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDefaultFabricationMode(
+                    val === "__inherit__" ? null : (val as DefaultFabricationMode),
+                  );
+                }}
+                className="min-h-[44px] w-full rounded-md border border-[#7A7A7A] bg-[#121212] px-2.5 text-xs text-[#F2F2F2] md:h-9 md:min-h-0"
+              >
+                <option value="__inherit__">
+                  Hériter du projet (
+                  {selectedProject?.default_fabrication_mode === "KEN_BURNS_2D"
+                    ? "Image animée (Ken Burns)"
+                    : selectedProject?.default_fabrication_mode === "SCENE_COMPLETE_IA"
+                      ? "Scène complète (IA native)"
+                      : "Animation Google Flow"}
+                  )
+                </option>
+                <option value="ANIMATION_FLOW">Animation Google Flow</option>
+                <option value="KEN_BURNS_2D">Image animée (Ken Burns)</option>
+                <option value="SCENE_COMPLETE_IA">Scène complète (IA native)</option>
+              </select>
             </div>
 
             <div className="flex flex-col gap-1.5">
