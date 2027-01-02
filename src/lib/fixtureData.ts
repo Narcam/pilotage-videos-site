@@ -1063,6 +1063,34 @@ const FIXTURE_EP01_SCENES: EpisodeScene[] = [
     description_plan_maitre_fr: "Vue d'ensemble de la plage de galets noirs sous la brume matinale.",
     transition_entree: "coupe_franche",
     intensite_musicale: "discrete",
+    ingredient_refs: [
+      {
+        ref_id: "REF_DECOR_PlageGaletsNoirs",
+        label_fr: "Plage de galets noirs",
+        ref_type: "DECOR",
+        kind: "DECOR",
+        included: true,
+      },
+      {
+        ref_id: "REF_PERSO_Marc",
+        label_fr: "Marc",
+        ref_type: "PERSO",
+        kind: "PERSO",
+        included: true,
+      },
+      {
+        ref_id: "REF_PERSO_Claire",
+        label_fr: "Claire",
+        ref_type: "PERSO",
+        kind: "PERSO",
+        included: true,
+      },
+    ],
+    target_tool: "google_flow",
+    acting_notes: {
+      scene_direction_en: "Slow breathing pace under cold coastal mist.",
+      character_motives: [],
+    },
     has_plan_maitre: true,
     plan_maitre_rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/PLAN_MAITRE_PlageGaletsNoirs_SC01.png",
     plan_maitre_media_url: createFixtureImageBlobUrl(

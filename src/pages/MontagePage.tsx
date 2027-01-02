@@ -12,6 +12,7 @@ import { ClipInspectorPanel } from "../components/montage/ClipInspectorPanel";
 import type { VideoCompareMode } from "../components/montage/ClipVideoPanel";
 import { MontageAiDirectorPanel } from "../components/montage/MontageAiDirectorPanel";
 import { MontageHeader } from "../components/montage/MontageHeader";
+import { SceneCompletePanel } from "../components/montage/SceneCompletePanel";
 import { TimelinePanel } from "../components/montage/TimelinePanel";
 import type { EpisodePlan } from "../contracts/companionSchemas";
 import { useStudioStore } from "../hooks/useStudioStore";
@@ -88,6 +89,23 @@ export function MontagePage() {
     null;
 
   const currentSceneId = currentPlan?.scene_id ?? activePlans[0]?.scene_id ?? "";
+  const isSceneCompleteMode =
+    (episodeDetail?.default_fabrication_mode ??
+      episodeDetail?.project_default_fabrication_mode) === "SCENE_COMPLETE_IA";
+  const currentSceneObj = useMemo(
+    () =>
+      episodeDetail?.scenes.find((s) => s.scene_id === currentSceneId) ??
+      episodeDetail?.scenes[0] ??
+      null,
+    [currentSceneId, episodeDetail?.scenes],
+  );
+  const currentScenePlans = useMemo(
+    () =>
+      currentSceneObj
+        ? activePlans.filter((p) => p.scene_id === currentSceneObj.scene_id)
+        : [],
+    [activePlans, currentSceneObj],
+  );
   const canLoadCompanionMedia = !isFixture && connectionState === "connected_pc";
 
   const currentSceneVoiceQueue = useMemo(() => {
@@ -549,6 +567,18 @@ export function MontagePage() {
               })()}
             </div>
           </section>
+
+          {isSceneCompleteMode && currentSceneObj && (
+            <SceneCompletePanel
+              projectId={projectId}
+              episodeId={episodeId}
+              scene={currentSceneObj}
+              scenePlans={currentScenePlans}
+              readOnly={readOnly}
+              canLoadCompanionMedia={canLoadCompanionMedia}
+              isFixture={isFixture}
+            />
+          )}
 
           <TimelinePanel
             episodeDetail={episodeDetail}

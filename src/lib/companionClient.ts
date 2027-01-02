@@ -191,6 +191,7 @@ import {
   type CartonsConfig,
   type ExportIngredientsPackResponse,
   type IngredientRef,
+  type RaccordSceneMode,
   type ScenePromptResult,
   type SceneRushMutationResponse,
   type SceneVoiceRescueResponse,
@@ -1308,6 +1309,9 @@ export interface UpdateClipPayload {
   trim_start_sec?: number | null;
   trim_end_sec?: number | null;
   voice_offset_sec?: number;
+  camera_movement_id?: string | null;
+  raccord_scene_mode?: RaccordSceneMode | null;
+  include_keyframe_in_scene_prompt?: boolean;
 }
 
 export function normalizeClipUpdateHttpError(err: unknown): Error {
@@ -2140,6 +2144,7 @@ export interface RenderOptionsPayload {
   no_loudnorm?: boolean;
   no_contact_sheet?: boolean;
   no_scene_cache?: boolean;
+  no_music?: boolean;
   cpu_only?: boolean;
   mock_render?: boolean;
   scene_id?: string;

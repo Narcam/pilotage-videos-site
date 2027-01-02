@@ -16,7 +16,7 @@ import type {
   RenderFinal409Error,
 } from "../../contracts/companionSchemas";
 import { sanitizeJobErrorForDisplay, type FailedJobAlert } from "../../hooks/useStudioStore";
-import { isRenderFinalBlockedError } from "../../lib/companionClient";
+import { isRenderFinalBlockedError, type RenderOptionsPayload } from "../../lib/companionClient";
 import {
   compactMontagePlanWarnings,
   sanitizeMontagePlanText,
@@ -31,7 +31,10 @@ import {
 
 interface FilmAssemblySectionProps {
   filmState: FilmStateResponse | null;
-  episodeDetail?: Pick<EpisodeDetailResponse, "assembly_blockers_fr"> | null;
+  episodeDetail?: Pick<
+    EpisodeDetailResponse,
+    "assembly_blockers_fr" | "default_fabrication_mode" | "project_default_fabrication_mode"
+  > | null;
   assemblyBlockersFr?: string[];
   jobs: Job[];
   isFixture: boolean;
@@ -40,9 +43,12 @@ interface FilmAssemblySectionProps {
   montagePlanWarnings?: string[];
   lastRenderBlockedError: RenderFinal409Error | null;
   lastFailedJobAlert?: FailedJobAlert | null;
-  onStartPreview: () => Promise<Job | null>;
-  onStartScenePreview?: (sceneId: string) => Promise<Job | null>;
-  onStartFinal: () => Promise<Job | null>;
+  onStartPreview: (options?: RenderOptionsPayload) => Promise<Job | null>;
+  onStartScenePreview?: (
+    sceneId: string,
+    options?: Omit<RenderOptionsPayload, "scene_id">,
+  ) => Promise<Job | null>;
+  onStartFinal: (options?: RenderOptionsPayload) => Promise<Job | null>;
   onCancelJob: (jobId: string) => Promise<void>;
   onResolveFixtureBlocking: () => void;
   onClearBlockedError: () => void;
@@ -76,6 +82,21 @@ export function FilmAssemblySection({
   const prevSuccessMsRef = useRef<number | null>(null);
   const chapters = filmState?.chapters ?? [];
   const [selectedSceneId, setSelectedSceneId] = useState<string>(chapters[0]?.scene_id ?? "");
+  const [includeMusic, setIncludeMusic] = useState(true);
+  const isSceneCompleteMode =
+    (filmState?.default_fabrication_mode ??
+      episodeDetail?.default_fabrication_mode ??
+      episodeDetail?.project_default_fabrication_mode) === "SCENE_COMPLETE_IA";
+  const blockingScenes = (filmState?.blocking_scene_complete ?? []).map((item) =>
+    typeof item === "string"
+      ? { scene_id: item, label: `Scène ${item} sans rush vidéo.` }
+      : {
+          scene_id: item.scene_id,
+          label:
+            item.reason_fr ??
+            `La scène ${item.scene_id}${item.titre ? ` (${item.titre})` : ""} n'a pas encore de rush vidéo.`,
+        },
+  );
 
   useEffect(() => {
     if (chapters.length === 0) {
@@ -143,7 +164,7 @@ export function FilmAssemblySection({
     setErrorMessage(null);
     setStatusMessage(null);
     try {
-      await onStartPreview();
+      await onStartPreview(includeMusic ? {} : { no_music: true });
       setStatusMessage("Création de l'aperçu rapide lancée.");
     } catch (err) {
       setErrorMessage(
@@ -164,7 +185,7 @@ export function FilmAssemblySection({
     setErrorMessage(null);
     setStatusMessage(null);
     try {
-      await onStartScenePreview(selectedSceneId);
+      await onStartScenePreview(selectedSceneId, includeMusic ? {} : { no_music: true });
       setStatusMessage(`Aperçu de la scène ${selectedSceneId} lancé.`);
     } catch (err) {
       setErrorMessage(
@@ -182,7 +203,7 @@ export function FilmAssemblySection({
     setErrorMessage(null);
     setStatusMessage(null);
     try {
-      await onStartFinal();
+      await onStartFinal(includeMusic ? {} : { no_music: true });
       setStatusMessage("Assemblage du film final lancé.");
     } catch (err) {
       if (isRenderFinalBlockedError(err)) {
@@ -213,16 +234,24 @@ export function FilmAssemblySection({
           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
             assemblyBlockers.length > 0
               ? "bg-[#FB7185]/20 text-[#FB7185]"
-              : blockingClips.length === 0
-                ? "bg-[#34D399]/20 text-[#34D399]"
-                : "bg-[#F59E0B]/20 text-[#F59E0B]"
+              : isSceneCompleteMode
+                ? blockingScenes.length > 0
+                  ? "bg-[#F59E0B]/20 text-[#F59E0B]"
+                  : "bg-[#34D399]/20 text-[#34D399]"
+                : blockingClips.length === 0
+                  ? "bg-[#34D399]/20 text-[#34D399]"
+                  : "bg-[#F59E0B]/20 text-[#F59E0B]"
           }`}
         >
           {assemblyBlockers.length > 0
             ? `Bloqueurs qualité (${assemblyBlockers.length})`
-            : blockingClips.length === 0
-              ? "Prêt pour le film final"
-              : `${blockingClips.length} plan(s) à synchroniser`}
+            : isSceneCompleteMode
+              ? blockingScenes.length > 0
+                ? `${blockingScenes.length} scène(s) sans rush`
+                : "Prêt pour le film final"
+              : blockingClips.length === 0
+                ? "Prêt pour le film final"
+                : `${blockingClips.length} plan(s) à synchroniser`}
         </span>
       </div>
 
@@ -274,6 +303,42 @@ export function FilmAssemblySection({
         </div>
       )}
 
+      <label className="inline-flex items-center gap-2 text-xs text-[#F2F2F2]">
+        <input
+          type="checkbox"
+          checked={includeMusic}
+          onChange={(e) => setIncludeMusic(e.target.checked)}
+          className="h-4 w-4 accent-[#A78BFA]"
+        />
+        <span>Inclure la musique multi-scènes au montage</span>
+      </label>
+
+      {isSceneCompleteMode && blockingScenes.length > 0 && (
+        <div
+          role="alert"
+          aria-label="Scènes actives sans rush vidéo"
+          className="flex flex-col gap-2 rounded-lg border border-[#F59E0B]/70 bg-[#261E10] p-3.5 text-xs text-[#F2F2F2]"
+        >
+          <div className="flex items-center gap-2 font-bold text-[#FCD34D]">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Scènes sans rush vidéo ({blockingScenes.length})</span>
+          </div>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-[#F2F2F2]">
+            {blockingScenes.map((sc) => (
+              <li key={sc.scene_id}>{sc.label}</li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => navigate("/montage")}
+            className="inline-flex min-h-[34px] self-start items-center gap-1.5 rounded-md bg-[#38BDF8] px-3 py-1.5 text-xs font-bold text-[#121212] hover:opacity-90"
+          >
+            <span>Ouvrir dans Montage</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2.5">
         <button
           type="button"
@@ -292,8 +357,9 @@ export function FilmAssemblySection({
             busyAction !== null ||
             isJobRunning ||
             assemblyBlockers.length > 0 ||
-            animaticCount > 0 ||
-            missingBothCount > 0
+            (isSceneCompleteMode
+              ? blockingScenes.length > 0
+              : animaticCount > 0 || missingBothCount > 0)
           }
           onClick={() => void handleLaunchFinal()}
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg bg-[#F59E0B] px-4 py-2 text-xs font-bold text-[#121212] hover:opacity-90 disabled:opacity-45 md:min-h-[38px] md:min-w-0"
@@ -303,7 +369,7 @@ export function FilmAssemblySection({
         </button>
       </div>
 
-      {animaticCount > 0 && (
+      {!isSceneCompleteMode && animaticCount > 0 && (
         <p
           role="note"
           aria-label="Repli animatique pour l'aperçu rapide"
@@ -437,7 +503,7 @@ export function FilmAssemblySection({
         </div>
       )}
 
-      {(lastRenderBlockedError || blockingClips.length > 0) && (
+      {!isSceneCompleteMode && (lastRenderBlockedError || blockingClips.length > 0) && (
         <div
           role={lastRenderBlockedError ? "alert" : "region"}
           aria-label="Synchronisation du visage requise avant le film final"

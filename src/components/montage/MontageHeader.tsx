@@ -284,14 +284,23 @@ export function MontageHeader({
   const sceneCount = episodeDetail.scenes.length;
   const projectDefaultFabrication: DefaultFabricationMode =
     episodeDetail.project_default_fabrication_mode ?? "ANIMATION_FLOW";
+  const effectiveEpisodeFabrication: DefaultFabricationMode =
+    episodeDetail.default_fabrication_mode ?? projectDefaultFabrication;
+  const isSceneCompleteMode = effectiveEpisodeFabrication === "SCENE_COMPLETE_IA";
   const episodeOverrideCount = episodeDetail.plans.filter(
     (p) => !p.is_cut && p.fabrication_override != null,
   ).length;
   const disabledActionNotes: string[] = [];
-  if (!readOnly && !activeVoicesBatchJob && missingVoicesCount === 0) {
+  if (!isSceneCompleteMode && !readOnly && !activeVoicesBatchJob && missingVoicesCount === 0) {
     disabledActionNotes.push("Toutes les voix parlées sont déjà générées.");
   }
-  if (!readOnly && !activeBatchJob && pendingLipsyncCount > 0 && eligibleLipsyncCount === 0) {
+  if (
+    !isSceneCompleteMode &&
+    !readOnly &&
+    !activeBatchJob &&
+    pendingLipsyncCount > 0 &&
+    eligibleLipsyncCount === 0
+  ) {
     disabledActionNotes.push(
       "Ajoutez d'abord la vidéo source et la voix des clips à synchroniser.",
     );
@@ -318,7 +327,11 @@ export function MontageHeader({
           <span className="font-semibold tabular-nums text-[#38BDF8]">
             Vidéos prêtes : {readiness.ready_clips} / {readiness.active_clips}
           </span>
-          {readiness.ready_for_assembly ? (
+          {isSceneCompleteMode ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#38BDF8]/15 px-2 py-0.5 text-[11px] font-bold text-[#38BDF8]">
+              <span>Mode Scène complète IA</span>
+            </span>
+          ) : readiness.ready_for_assembly ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-[#34D399]/15 px-2 py-0.5 text-[11px] font-bold text-[#34D399]">
               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
               <span>Toutes les vidéos sont prêtes</span>
@@ -512,7 +525,7 @@ export function MontageHeader({
           </button>
         )}
 
-        {!readOnly && activeBatchJob && (
+        {!isSceneCompleteMode && !readOnly && activeBatchJob && (
           <JobProgressCard
             job={activeBatchJob}
             title="Synchronisation en cours…"
@@ -534,7 +547,7 @@ export function MontageHeader({
           />
         )}
 
-        {!readOnly && activeVoicesBatchJob && (
+        {!isSceneCompleteMode && !readOnly && activeVoicesBatchJob && (
           <JobProgressCard
             job={activeVoicesBatchJob}
             title="Génération des voix manquantes…"
@@ -543,7 +556,7 @@ export function MontageHeader({
           />
         )}
 
-        {!readOnly && !activeVoicesBatchJob && (
+        {!isSceneCompleteMode && !readOnly && !activeVoicesBatchJob && (
           <button
             type="button"
             disabled={busyAction || missingVoicesCount === 0}
@@ -592,7 +605,7 @@ export function MontageHeader({
           </button>
         )}
 
-        {!readOnly && !activeBatchJob && pendingLipsyncCount > 0 && (
+        {!isSceneCompleteMode && !readOnly && !activeBatchJob && pendingLipsyncCount > 0 && (
           <button
             type="button"
             disabled={busyAction || eligibleLipsyncCount === 0}
