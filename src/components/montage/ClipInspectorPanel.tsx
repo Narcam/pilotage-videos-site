@@ -26,6 +26,7 @@ import { computeFixtureVoiceFit } from "../../lib/fixtureData";
 import { readImageFileAsBase64 } from "../../lib/imageUploadUtils";
 import { formatReadableRefLabel, sanitizeMontageUiMessage } from "../histoire/refFormatters";
 import { MediaAudioPreview } from "../MediaPreview";
+import { ClipSceneCompleteControls } from "./ClipSceneCompleteControls";
 import { ClipVideoPanel, type VideoCompareMode } from "./ClipVideoPanel";
 import { FabricationModeControl } from "./FabricationModeControl";
 import { MobileClipNotesPanel } from "./MobileClipNotesPanel";
@@ -235,6 +236,7 @@ export function ClipInspectorPanel({
   const {
     isFixture,
     bible,
+    cameraMovements,
     episodeDetail,
     episodeReferences,
     episodeInspirations,
@@ -1268,6 +1270,22 @@ export function ClipInspectorPanel({
                   </div>
 
                   {/* Mode de fabrication */}
+                  {(episodeDetail?.default_fabrication_mode ??
+                    episodeDetail?.project_default_fabrication_mode) === "SCENE_COMPLETE_IA" && (
+                    <ClipSceneCompleteControls
+                      plan={plan}
+                      cameraMovements={cameraMovements}
+                      disabled={busyAction !== null}
+                      onUpdateClip={(payload) =>
+                        runAction(
+                          "scene-complete-clip",
+                          () => updateClipAction(plan.plan_id, payload),
+                          "Paramètres du repère enregistrés",
+                        )
+                      }
+                    />
+                  )}
+
                   <FabricationModeControl
                     idPrefix={`inspector-${plan.plan_id}`}
                     value={niveau}

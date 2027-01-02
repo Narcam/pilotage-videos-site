@@ -153,6 +153,7 @@
         "moteur": "gemini-3.8-flash-tts",
         "profil": "",
         "style_defaut": "",
+        "voice_prompt_en": null,
         "provenance": "bible",
         "editable": false
       }
@@ -170,6 +171,7 @@
         "moteur": "gemini-3.8-flash-tts",
         "profil": "",
         "style_defaut": "",
+        "voice_prompt_en": null,
         "provenance": "bible",
         "editable": false
       }
@@ -188,6 +190,7 @@
     "intention_montage_fr": "",
     "default_fabrication_mode": null,
     "project_default_fabrication_mode": null,
+    "cartons": null,
     "can_undo_montage_plan": false,
     "montage_plan_warnings": [],
     "finition_cinema": null,
@@ -396,6 +399,9 @@
         "variantes_etat": [],
         "entrees_en_cours_de_plan": [],
         "raccord_plan_precedent": null,
+        "camera_movement_id": null,
+        "raccord_scene_mode": "coupe_franche",
+        "include_keyframe_in_scene_prompt": false,
         "visage_locuteur_degage": null,
         "est_plan_maitre": false,
         "plan_maitre_id": null,
@@ -562,6 +568,9 @@
         "variantes_etat": [],
         "entrees_en_cours_de_plan": [],
         "raccord_plan_precedent": null,
+        "camera_movement_id": null,
+        "raccord_scene_mode": "coupe_franche",
+        "include_keyframe_in_scene_prompt": false,
         "visage_locuteur_degage": null,
         "est_plan_maitre": false,
         "plan_maitre_id": null,
@@ -729,6 +738,9 @@
         "variantes_etat": [],
         "entrees_en_cours_de_plan": [],
         "raccord_plan_precedent": null,
+        "camera_movement_id": null,
+        "raccord_scene_mode": "coupe_franche",
+        "include_keyframe_in_scene_prompt": false,
         "visage_locuteur_degage": null,
         "est_plan_maitre": false,
         "plan_maitre_id": null,
@@ -1633,7 +1645,7 @@
     "generated_at": "2026-12-08T10:00:00+00:00",
     "project_count": 2,
     "episode_count": 2,
-    "sha256": "c81e5afd095c5d5cd7e44f82de52f44c9a6e2f671658bebea15c0a1e351da0dc",
+    "sha256": "298f1322c1fe2d949268d690449ed4909f7ac817e60af1a5d17f76e650866563",
     "snapshot": {
       "schema_version": "1.0",
       "generated_at": "2026-12-08T10:00:00+00:00",
@@ -1911,6 +1923,9 @@
                   "variantes_etat": [],
                   "entrees_en_cours_de_plan": [],
                   "raccord_plan_precedent": null,
+                  "camera_movement_id": null,
+                  "raccord_scene_mode": "coupe_franche",
+                  "include_keyframe_in_scene_prompt": false,
                   "visage_locuteur_degage": null,
                   "est_plan_maitre": false,
                   "plan_maitre_id": null,
@@ -2176,6 +2191,8 @@
               "film_state": {
                 "project_id": "chasse-brume",
                 "episode_id": "2026-12-08_Le_Chasse_Brume_La_Cloche_Engloutie",
+                "default_fabrication_mode": null,
+                "cartons": null,
                 "ratio_image": "9:16",
                 "fps": 25,
                 "audio_sample_rate_hz": 48000,
@@ -2185,6 +2202,7 @@
                 "preview": null,
                 "scene_previews": [],
                 "blocking_lipsync_clips": [],
+                "blocking_scene_complete": [],
                 "can_render_final": true,
                 "can_render_preview": true,
                 "qc_diagnostic": {
@@ -2405,6 +2423,9 @@
                   "variantes_etat": [],
                   "entrees_en_cours_de_plan": [],
                   "raccord_plan_precedent": null,
+                  "camera_movement_id": null,
+                  "raccord_scene_mode": "coupe_franche",
+                  "include_keyframe_in_scene_prompt": false,
                   "visage_locuteur_degage": null,
                   "est_plan_maitre": false,
                   "plan_maitre_id": null,
@@ -2572,6 +2593,9 @@
                   "variantes_etat": [],
                   "entrees_en_cours_de_plan": [],
                   "raccord_plan_precedent": null,
+                  "camera_movement_id": null,
+                  "raccord_scene_mode": "coupe_franche",
+                  "include_keyframe_in_scene_prompt": false,
                   "visage_locuteur_degage": null,
                   "est_plan_maitre": false,
                   "plan_maitre_id": null,
@@ -2735,6 +2759,9 @@
                   "variantes_etat": [],
                   "entrees_en_cours_de_plan": [],
                   "raccord_plan_precedent": null,
+                  "camera_movement_id": null,
+                  "raccord_scene_mode": "coupe_franche",
+                  "include_keyframe_in_scene_prompt": false,
                   "visage_locuteur_degage": null,
                   "est_plan_maitre": false,
                   "plan_maitre_id": null,
@@ -2967,6 +2994,8 @@
               "film_state": {
                 "project_id": "chasse-brume",
                 "episode_id": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+                "default_fabrication_mode": null,
+                "cartons": null,
                 "ratio_image": "9:16",
                 "fps": 25,
                 "audio_sample_rate_hz": 48000,
@@ -2987,6 +3016,7 @@
                 "preview": null,
                 "scene_previews": [],
                 "blocking_lipsync_clips": [],
+                "blocking_scene_complete": [],
                 "can_render_final": true,
                 "can_render_preview": true,
                 "qc_diagnostic": {
@@ -3375,6 +3405,30 @@
           "transition_entree": "coupe_franche",
           "transition_scene": "coupe_franche",
           "intensite_musicale": "normale",
+          "scene_rushes": [],
+          "scene_rushes_total_duration_sec": 0,
+          "ingredient_refs": [],
+          "acting_notes": {
+            "scene_direction_en": "",
+            "character_motives": []
+          },
+          "target_tool": "google_flow",
+          "goal_en": "",
+          "lighting_atmosphere_en": "",
+          "visual_style_en": "",
+          "exclusions_en": [],
+          "prompt_en": "",
+          "prompt_edited_manually": false,
+          "notebook_brief_md": null,
+          "recommended_ingredients_warning": null,
+          "native_music_present": false,
+          "audio_volume": 1.0,
+          "audio_muted": false,
+          "voice_rescue": {
+            "enabled": false,
+            "voice_rel_path": null,
+            "native_duck_db": -14.0
+          },
           "clip_count": 1,
           "active_clip_count": 1,
           "discarded_clip_count": 0,
@@ -3400,6 +3454,30 @@
           "transition_entree": "coupe_franche",
           "transition_scene": "coupe_franche",
           "intensite_musicale": "normale",
+          "scene_rushes": [],
+          "scene_rushes_total_duration_sec": 0,
+          "ingredient_refs": [],
+          "acting_notes": {
+            "scene_direction_en": "",
+            "character_motives": []
+          },
+          "target_tool": "google_flow",
+          "goal_en": "",
+          "lighting_atmosphere_en": "",
+          "visual_style_en": "",
+          "exclusions_en": [],
+          "prompt_en": "",
+          "prompt_edited_manually": false,
+          "notebook_brief_md": null,
+          "recommended_ingredients_warning": null,
+          "native_music_present": false,
+          "audio_volume": 1.0,
+          "audio_muted": false,
+          "voice_rescue": {
+            "enabled": false,
+            "voice_rel_path": null,
+            "native_duck_db": -14.0
+          },
           "clip_count": 1,
           "active_clip_count": 1,
           "discarded_clip_count": 0,
@@ -3439,6 +3517,30 @@
           "transition_entree": "coupe_franche",
           "transition_scene": "coupe_franche",
           "intensite_musicale": "normale",
+          "scene_rushes": [],
+          "scene_rushes_total_duration_sec": 0,
+          "ingredient_refs": [],
+          "acting_notes": {
+            "scene_direction_en": "",
+            "character_motives": []
+          },
+          "target_tool": "google_flow",
+          "goal_en": "",
+          "lighting_atmosphere_en": "",
+          "visual_style_en": "",
+          "exclusions_en": [],
+          "prompt_en": "",
+          "prompt_edited_manually": false,
+          "notebook_brief_md": null,
+          "recommended_ingredients_warning": null,
+          "native_music_present": false,
+          "audio_volume": 1.0,
+          "audio_muted": false,
+          "voice_rescue": {
+            "enabled": false,
+            "voice_rel_path": null,
+            "native_duck_db": -14.0
+          },
           "clip_count": 1,
           "active_clip_count": 1,
           "discarded_clip_count": 0,
@@ -3464,6 +3566,30 @@
           "transition_entree": "coupe_franche",
           "transition_scene": "coupe_franche",
           "intensite_musicale": "normale",
+          "scene_rushes": [],
+          "scene_rushes_total_duration_sec": 0,
+          "ingredient_refs": [],
+          "acting_notes": {
+            "scene_direction_en": "",
+            "character_motives": []
+          },
+          "target_tool": "google_flow",
+          "goal_en": "",
+          "lighting_atmosphere_en": "",
+          "visual_style_en": "",
+          "exclusions_en": [],
+          "prompt_en": "",
+          "prompt_edited_manually": false,
+          "notebook_brief_md": null,
+          "recommended_ingredients_warning": null,
+          "native_music_present": false,
+          "audio_volume": 1.0,
+          "audio_muted": false,
+          "voice_rescue": {
+            "enabled": false,
+            "voice_rel_path": null,
+            "native_duck_db": -14.0
+          },
           "clip_count": 1,
           "active_clip_count": 1,
           "discarded_clip_count": 0,
@@ -3562,6 +3688,9 @@
       "effective_fabrication_mode": "ANIMATION_FLOW",
       "use_next_clip_end_frame": false,
       "face_side": "left",
+      "camera_movement_id": null,
+      "raccord_scene_mode": "coupe_franche",
+      "include_keyframe_in_scene_prompt": false,
       "voice_fit": {
         "voice_duration_sec": 3.2,
         "clip_duration_sec": 6.0,
@@ -4177,6 +4306,9 @@
       "variantes_etat": [],
       "entrees_en_cours_de_plan": [],
       "raccord_plan_precedent": null,
+      "camera_movement_id": null,
+      "raccord_scene_mode": "coupe_franche",
+      "include_keyframe_in_scene_prompt": false,
       "visage_locuteur_degage": null,
       "est_plan_maitre": false,
       "plan_maitre_id": null,
@@ -4522,6 +4654,9 @@
         "variantes_etat": [],
         "entrees_en_cours_de_plan": [],
         "raccord_plan_precedent": null,
+        "camera_movement_id": null,
+        "raccord_scene_mode": "coupe_franche",
+        "include_keyframe_in_scene_prompt": false,
         "visage_locuteur_degage": null,
         "est_plan_maitre": false,
         "plan_maitre_id": null,
@@ -4783,6 +4918,8 @@
   "film_state": {
     "project_id": "chasse-brume",
     "episode_id": "2026-11-25_Le_Chasse_Brume_Ep01_Plage_Galets_Noirs",
+    "default_fabrication_mode": null,
+    "cartons": null,
     "ratio_image": "9:16",
     "fps": 25,
     "audio_sample_rate_hz": 48000,
@@ -4803,6 +4940,7 @@
     "preview": null,
     "scene_previews": [],
     "blocking_lipsync_clips": [],
+    "blocking_scene_complete": [],
     "can_render_final": true,
     "can_render_preview": true,
     "qc_diagnostic": {
@@ -4947,7 +5085,7 @@
     "reopen_mode_candidate": null,
     "temp_inventory": {
       "file_count": 16,
-      "total_bytes": 55077,
+      "total_bytes": 55617,
       "categories": {
         "scenes_cache": {
           "file_count": 1,
@@ -4955,7 +5093,7 @@
         },
         "inactive_versions": {
           "file_count": 15,
-          "total_bytes": 54994
+          "total_bytes": 55534
         }
       },
       "files": [
@@ -4965,79 +5103,79 @@
           "size_bytes": 83
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v001_75dc803e.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v001_70e54bbc.json",
           "category": "inactive_versions",
-          "size_bytes": 1040
+          "size_bytes": 1076
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v002_2c66cae5.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v002_0230cb74.json",
           "category": "inactive_versions",
-          "size_bytes": 2051
+          "size_bytes": 2087
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v003_df1c451c.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v003_0a2cd25b.json",
           "category": "inactive_versions",
-          "size_bytes": 2069
+          "size_bytes": 2105
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v004_c35f457e.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v004_bb5c2070.json",
           "category": "inactive_versions",
-          "size_bytes": 2893
+          "size_bytes": 2929
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v005_55fbbc6b.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v005_5d2ab981.json",
           "category": "inactive_versions",
-          "size_bytes": 2949
+          "size_bytes": 2985
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v006_efdcc328.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v006_41251537.json",
           "category": "inactive_versions",
-          "size_bytes": 3310
+          "size_bytes": 3346
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v007_b7a76121.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v007_84ed7284.json",
           "category": "inactive_versions",
-          "size_bytes": 3377
+          "size_bytes": 3413
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v008_604802ad.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v008_5d653728.json",
           "category": "inactive_versions",
-          "size_bytes": 3449
+          "size_bytes": 3485
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v009_b7a76121.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v009_84ed7284.json",
           "category": "inactive_versions",
-          "size_bytes": 3377
+          "size_bytes": 3413
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v010_691148e0.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v010_33510466.json",
           "category": "inactive_versions",
-          "size_bytes": 3840
+          "size_bytes": 3876
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v011_c221a873.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v011_178646d6.json",
           "category": "inactive_versions",
-          "size_bytes": 4839
+          "size_bytes": 4875
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v012_c760ae55.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v012_0d81cd08.json",
           "category": "inactive_versions",
-          "size_bytes": 4841
+          "size_bytes": 4877
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v013_9f90f993.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v013_dbf343b2.json",
           "category": "inactive_versions",
-          "size_bytes": 5614
+          "size_bytes": 5650
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v014_f159efc1.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v014_900e08ba.json",
           "category": "inactive_versions",
-          "size_bytes": 5673
+          "size_bytes": 5709
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v015_c0fe8467.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v015_c36d00ad.json",
           "category": "inactive_versions",
-          "size_bytes": 5672
+          "size_bytes": 5708
         }
       ]
     },
@@ -5091,88 +5229,88 @@
     },
     "remaining_temp_inventory": {
       "file_count": 15,
-      "total_bytes": 54994,
+      "total_bytes": 55534,
       "categories": {
         "inactive_versions": {
           "file_count": 15,
-          "total_bytes": 54994
+          "total_bytes": 55534
         }
       },
       "files": [
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v001_75dc803e.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v001_70e54bbc.json",
           "category": "inactive_versions",
-          "size_bytes": 1040
+          "size_bytes": 1076
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v002_2c66cae5.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v002_0230cb74.json",
           "category": "inactive_versions",
-          "size_bytes": 2051
+          "size_bytes": 2087
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v003_df1c451c.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v003_0a2cd25b.json",
           "category": "inactive_versions",
-          "size_bytes": 2069
+          "size_bytes": 2105
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v004_c35f457e.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v004_bb5c2070.json",
           "category": "inactive_versions",
-          "size_bytes": 2893
+          "size_bytes": 2929
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v005_55fbbc6b.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v005_5d2ab981.json",
           "category": "inactive_versions",
-          "size_bytes": 2949
+          "size_bytes": 2985
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v006_efdcc328.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v006_41251537.json",
           "category": "inactive_versions",
-          "size_bytes": 3310
+          "size_bytes": 3346
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v007_b7a76121.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v007_84ed7284.json",
           "category": "inactive_versions",
-          "size_bytes": 3377
+          "size_bytes": 3413
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v008_604802ad.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v008_5d653728.json",
           "category": "inactive_versions",
-          "size_bytes": 3449
+          "size_bytes": 3485
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v009_b7a76121.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v009_84ed7284.json",
           "category": "inactive_versions",
-          "size_bytes": 3377
+          "size_bytes": 3413
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v010_691148e0.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v010_33510466.json",
           "category": "inactive_versions",
-          "size_bytes": 3840
+          "size_bytes": 3876
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v011_c221a873.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v011_178646d6.json",
           "category": "inactive_versions",
-          "size_bytes": 4839
+          "size_bytes": 4875
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v012_c760ae55.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v012_0d81cd08.json",
           "category": "inactive_versions",
-          "size_bytes": 4841
+          "size_bytes": 4877
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v013_9f90f993.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v013_dbf343b2.json",
           "category": "inactive_versions",
-          "size_bytes": 5614
+          "size_bytes": 5650
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v014_f159efc1.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v014_900e08ba.json",
           "category": "inactive_versions",
-          "size_bytes": 5673
+          "size_bytes": 5709
         },
         {
-          "rel_path": "_versions/storyboard/master_storyboard/v015_c0fe8467.json",
+          "rel_path": "_versions/storyboard/master_storyboard/v015_c36d00ad.json",
           "category": "inactive_versions",
-          "size_bytes": 5672
+          "size_bytes": 5708
         }
       ]
     }
@@ -5270,6 +5408,9 @@
       "variantes_etat": [],
       "entrees_en_cours_de_plan": [],
       "raccord_plan_precedent": null,
+      "camera_movement_id": null,
+      "raccord_scene_mode": "coupe_franche",
+      "include_keyframe_in_scene_prompt": false,
       "visage_locuteur_degage": null,
       "est_plan_maitre": false,
       "plan_maitre_id": null,
@@ -6332,6 +6473,7 @@
           "moteur": "gemini-3.8-flash-tts",
           "profil": "",
           "style_defaut": "",
+          "voice_prompt_en": "Ignorer (Gemini 3.8 TTS)",
           "provenance": "bible",
           "editable": false
         },
@@ -6347,6 +6489,7 @@
           "moteur": "gemini-3.8-flash-tts",
           "profil": "",
           "style_defaut": "",
+          "voice_prompt_en": "Charon (gemini-3.8-flash-tts)",
           "provenance": "episode",
           "editable": true
         }
@@ -6364,6 +6507,7 @@
           "moteur": "gemini-3.8-flash-tts",
           "profil": "",
           "style_defaut": "",
+          "voice_prompt_en": "Ignorer (Gemini 3.8 TTS)",
           "provenance": "bible",
           "editable": false
         },
@@ -6379,6 +6523,7 @@
           "moteur": "gemini-3.8-flash-tts",
           "profil": "",
           "style_defaut": "",
+          "voice_prompt_en": "Charon (gemini-3.8-flash-tts)",
           "provenance": "episode",
           "editable": true
         }
@@ -6397,6 +6542,7 @@
       "intention_montage_fr": "Rythme posé avec coupes franches.",
       "default_fabrication_mode": null,
       "project_default_fabrication_mode": null,
+      "cartons": null,
       "can_undo_montage_plan": false,
       "montage_plan_warnings": [],
       "finition_cinema": null,
@@ -6798,6 +6944,30 @@
           "transition_entree": "coupe_franche",
           "transition_scene": "coupe_franche",
           "intensite_musicale": "normale",
+          "scene_rushes": [],
+          "scene_rushes_total_duration_sec": 0,
+          "ingredient_refs": [],
+          "acting_notes": {
+            "scene_direction_en": "",
+            "character_motives": []
+          },
+          "target_tool": "google_flow",
+          "goal_en": "",
+          "lighting_atmosphere_en": "",
+          "visual_style_en": "",
+          "exclusions_en": [],
+          "prompt_en": "",
+          "prompt_edited_manually": false,
+          "notebook_brief_md": null,
+          "recommended_ingredients_warning": null,
+          "native_music_present": false,
+          "audio_volume": 1.0,
+          "audio_muted": false,
+          "voice_rescue": {
+            "enabled": false,
+            "voice_rel_path": null,
+            "native_duck_db": -14.0
+          },
           "clip_count": 2,
           "active_clip_count": 2,
           "discarded_clip_count": 0,
@@ -6858,6 +7028,9 @@
           "variantes_etat": [],
           "entrees_en_cours_de_plan": [],
           "raccord_plan_precedent": "coupe_franche",
+          "camera_movement_id": null,
+          "raccord_scene_mode": "coupe_franche",
+          "include_keyframe_in_scene_prompt": false,
           "visage_locuteur_degage": true,
           "est_plan_maitre": true,
           "plan_maitre_id": null,
@@ -7106,6 +7279,9 @@
           "variantes_etat": [],
           "entrees_en_cours_de_plan": [],
           "raccord_plan_precedent": "coupe_franche",
+          "camera_movement_id": null,
+          "raccord_scene_mode": "coupe_franche",
+          "include_keyframe_in_scene_prompt": false,
           "visage_locuteur_degage": null,
           "est_plan_maitre": false,
           "plan_maitre_id": "SC01_PL01",
@@ -7987,7 +8163,8 @@
     "cd_17_fabrication": {
       "allowed_values": [
         "ANIMATION_FLOW",
-        "KEN_BURNS_2D"
+        "KEN_BURNS_2D",
+        "SCENE_COMPLETE_IA"
       ],
       "resolution": "fabrication_override ?? episode.default_fabrication_mode ?? project.default_fabrication_mode ?? ANIMATION_FLOW",
       "resolution_examples": {
@@ -8308,6 +8485,282 @@
         "end_frame_active": true,
         "end_frame_source": "next_clip_keyframe"
       }
+    }
+  },
+  "v14_scene_complete": {
+    "schema_version": "v1.4",
+    "camera_movements": [
+      {
+        "id": "static_locked_off",
+        "label_fr": "Plan fixe (sur pied)",
+        "category_fr": "Fixe",
+        "movement_en": "Static locked-off camera on tripod, zero pan, tilt, or drift",
+        "speed_en": "Motionless / steady",
+        "framing_en": "Fixed frame preserving exact subject placement and negative space",
+        "end_en": "Holds cleanly on the exact initial composition",
+        "prompt_en": "Movement: Static locked-off camera on tripod, zero pan, tilt, or drift; Speed: Motionless / steady; Framing: Fixed frame preserving exact subject placement and negative space; End: Holds cleanly on the exact initial composition."
+      },
+      {
+        "id": "pan_left",
+        "label_fr": "Panoramique gauche",
+        "category_fr": "Rotation",
+        "movement_en": "Smooth horizontal pan rotating left from a fixed tripod pivot",
+        "speed_en": "Slow and controlled",
+        "framing_en": "Maintains constant horizon height and subject eye-line",
+        "end_en": "Settles gently on the left-side subject or landmark",
+        "prompt_en": "Movement: Smooth horizontal pan rotating left from a fixed tripod pivot; Speed: Slow and controlled; Framing: Maintains constant horizon height and subject eye-line; End: Settles gently on the left-side subject or landmark."
+      },
+      {
+        "id": "pan_right",
+        "label_fr": "Panoramique droite",
+        "category_fr": "Rotation",
+        "movement_en": "Smooth horizontal pan rotating right from a fixed tripod pivot",
+        "speed_en": "Slow and controlled",
+        "framing_en": "Maintains constant horizon height and subject eye-line",
+        "end_en": "Settles gently on the right-side subject or landmark",
+        "prompt_en": "Movement: Smooth horizontal pan rotating right from a fixed tripod pivot; Speed: Slow and controlled; Framing: Maintains constant horizon height and subject eye-line; End: Settles gently on the right-side subject or landmark."
+      },
+      {
+        "id": "whip_pan",
+        "label_fr": "Panoramique filé (whip pan)",
+        "category_fr": "Rotation",
+        "movement_en": "Rapid whip pan snapping horizontally across the space with brief motion blur",
+        "speed_en": "Very fast, snapping cleanly",
+        "framing_en": "Eye-level mid-shot linking two visual anchors",
+        "end_en": "Locks sharply onto the target subject with crisp focus",
+        "prompt_en": "Movement: Rapid whip pan snapping horizontally across the space with brief motion blur; Speed: Very fast, snapping cleanly; Framing: Eye-level mid-shot linking two visual anchors; End: Locks sharply onto the target subject with crisp focus."
+      },
+      {
+        "id": "tilt_up",
+        "label_fr": "Panoramique vertical haut (tilt up)",
+        "category_fr": "Rotation",
+        "movement_en": "Vertical tilt upward from a fixed pivot revealing upper geometry",
+        "speed_en": "Measured and steady",
+        "framing_en": "Starts grounded on lower foreground detail and rises along the vertical axis",
+        "end_en": "Rests cleanly on the upper subject, face, or architecture",
+        "prompt_en": "Movement: Vertical tilt upward from a fixed pivot revealing upper geometry; Speed: Measured and steady; Framing: Starts grounded on lower foreground detail and rises along the vertical axis; End: Rests cleanly on the upper subject, face, or architecture."
+      },
+      {
+        "id": "tilt_down",
+        "label_fr": "Panoramique vertical bas (tilt down)",
+        "category_fr": "Rotation",
+        "movement_en": "Vertical tilt downward from a fixed pivot descending toward the ground plane",
+        "speed_en": "Measured and steady",
+        "framing_en": "Begins on the upper horizon or face and tracks down vertically",
+        "end_en": "Rests on the key foreground prop, hands, or floor detail",
+        "prompt_en": "Movement: Vertical tilt downward from a fixed pivot descending toward the ground plane; Speed: Measured and steady; Framing: Begins on the upper horizon or face and tracks down vertically; End: Rests on the key foreground prop, hands, or floor detail."
+      },
+      {
+        "id": "dolly_in",
+        "label_fr": "Travelling avant (dolly in / push-in)",
+        "category_fr": "Travelling",
+        "movement_en": "Linear forward dolly push-in along the lens axis toward the subject",
+        "speed_en": "Slow and deliberate",
+        "framing_en": "Progressively tightens from medium shot into intimate close-up with natural parallax",
+        "end_en": "Holds tightly on the subject's eyes or focal detail",
+        "prompt_en": "Movement: Linear forward dolly push-in along the lens axis toward the subject; Speed: Slow and deliberate; Framing: Progressively tightens from medium shot into intimate close-up with natural parallax; End: Holds tightly on the subject's eyes or focal detail."
+      },
+      {
+        "id": "dolly_out",
+        "label_fr": "Travelling arrière (dolly out / pull-back)",
+        "category_fr": "Travelling",
+        "movement_en": "Linear backward dolly pull-back away from the subject revealing context",
+        "speed_en": "Slow and smooth",
+        "framing_en": "Widens gradually from close or medium shot to a wider spatial composition",
+        "end_en": "Settles in a balanced wide shot showing the surrounding environment",
+        "prompt_en": "Movement: Linear backward dolly pull-back away from the subject revealing context; Speed: Slow and smooth; Framing: Widens gradually from close or medium shot to a wider spatial composition; End: Settles in a balanced wide shot showing the surrounding environment."
+      },
+      {
+        "id": "truck_left",
+        "label_fr": "Travelling latéral gauche (truck left)",
+        "category_fr": "Travelling",
+        "movement_en": "Lateral camera translation sliding left parallel to the scene plane",
+        "speed_en": "Steady and even",
+        "framing_en": "Preserves parallel perspective while layering foreground and background parallax",
+        "end_en": "Decelerates smoothly to frame the next spatial plane",
+        "prompt_en": "Movement: Lateral camera translation sliding left parallel to the scene plane; Speed: Steady and even; Framing: Preserves parallel perspective while layering foreground and background parallax; End: Decelerates smoothly to frame the next spatial plane."
+      },
+      {
+        "id": "truck_right",
+        "label_fr": "Travelling latéral droite (truck right)",
+        "category_fr": "Travelling",
+        "movement_en": "Lateral camera translation sliding right parallel to the scene plane",
+        "speed_en": "Steady and even",
+        "framing_en": "Preserves parallel perspective while layering foreground and background parallax",
+        "end_en": "Decelerates smoothly to frame the next spatial plane",
+        "prompt_en": "Movement: Lateral camera translation sliding right parallel to the scene plane; Speed: Steady and even; Framing: Preserves parallel perspective while layering foreground and background parallax; End: Decelerates smoothly to frame the next spatial plane."
+      },
+      {
+        "id": "crane_up",
+        "label_fr": "Grue montante (crane up)",
+        "category_fr": "Élévation",
+        "movement_en": "Vertical crane rise lifting smoothly from eye level toward a high angle",
+        "speed_en": "Smooth and gradual",
+        "framing_en": "Expands from an intimate foreground frame into an elevated establishing view",
+        "end_en": "Holds at the elevated vantage revealing the full layout",
+        "prompt_en": "Movement: Vertical crane rise lifting smoothly from eye level toward a high angle; Speed: Smooth and gradual; Framing: Expands from an intimate foreground frame into an elevated establishing view; End: Holds at the elevated vantage revealing the full layout."
+      },
+      {
+        "id": "crane_down",
+        "label_fr": "Grue descendante (crane down)",
+        "category_fr": "Élévation",
+        "movement_en": "Vertical crane descent lowering from an elevated overview down to eye level",
+        "speed_en": "Smooth and controlled",
+        "framing_en": "Transitions from a wide high-angle view into a grounded medium shot",
+        "end_en": "Settles level with the main subject and immediate foreground",
+        "prompt_en": "Movement: Vertical crane descent lowering from an elevated overview down to eye level; Speed: Smooth and controlled; Framing: Transitions from a wide high-angle view into a grounded medium shot; End: Settles level with the main subject and immediate foreground."
+      },
+      {
+        "id": "arc_orbit",
+        "label_fr": "Mouvement orbital (arc / orbit)",
+        "category_fr": "Orbital",
+        "movement_en": "Curved arc orbit gliding around the central subject at a constant radius",
+        "speed_en": "Slow and continuous",
+        "framing_en": "Keeps the subject centered while the background rotates smoothly with parallax",
+        "end_en": "Completes at a decisive three-quarter angle",
+        "prompt_en": "Movement: Curved arc orbit gliding around the central subject at a constant radius; Speed: Slow and continuous; Framing: Keeps the subject centered while the background rotates smoothly with parallax; End: Completes at a decisive three-quarter angle."
+      },
+      {
+        "id": "tracking_shot",
+        "label_fr": "Travelling d'accompagnement (tracking shot)",
+        "category_fr": "Suivi",
+        "movement_en": "Smooth forward or rear tracking shot following the moving subject on a gimbal",
+        "speed_en": "Matched to the subject's walking pace",
+        "framing_en": "Maintains constant distance and medium-full framing of the subject in motion",
+        "end_en": "Eases to a hold as the subject slows or arrives",
+        "prompt_en": "Movement: Smooth forward or rear tracking shot following the moving subject on a gimbal; Speed: Matched to the subject's walking pace; Framing: Maintains constant distance and medium-full framing of the subject in motion; End: Eases to a hold as the subject slows or arrives."
+      },
+      {
+        "id": "side_tracking",
+        "label_fr": "Travelling latéral de suivi (side tracking)",
+        "category_fr": "Suivi",
+        "movement_en": "Lateral side tracking shot moving parallel alongside the subject's trajectory",
+        "speed_en": "Matched to the subject's pace",
+        "framing_en": "Profile medium shot keeping the subject anchored across passing background layers",
+        "end_en": "Slows naturally in sync with the subject's stop",
+        "prompt_en": "Movement: Lateral side tracking shot moving parallel alongside the subject's trajectory; Speed: Matched to the subject's pace; Framing: Profile medium shot keeping the subject anchored across passing background layers; End: Slows naturally in sync with the subject's stop."
+      },
+      {
+        "id": "low_tracking",
+        "label_fr": "Travelling rasant (low tracking)",
+        "category_fr": "Suivi",
+        "movement_en": "Low-angle tracking shot skimming close above the floor plane behind or ahead of the subject",
+        "speed_en": "Purposeful and steady",
+        "framing_en": "Low wide perspective emphasizing footsteps, textures, and towering vertical lines",
+        "end_en": "Holds low while framing the subject entering the next space",
+        "prompt_en": "Movement: Low-angle tracking shot skimming close above the floor plane behind or ahead of the subject; Speed: Purposeful and steady; Framing: Low wide perspective emphasizing footsteps, textures, and towering vertical lines; End: Holds low while framing the subject entering the next space."
+      },
+      {
+        "id": "handheld",
+        "label_fr": "Caméra portée (handheld)",
+        "category_fr": "Dynamique",
+        "movement_en": "Subtle organic handheld camera with natural breathing micro-movement and shoulder poise",
+        "speed_en": "Responsive to actor rhythm",
+        "framing_en": "Close or medium intimate framing anchored on human eye-lines",
+        "end_en": "Settles slightly without jarring shake or artificial jitter",
+        "prompt_en": "Movement: Subtle organic handheld camera with natural breathing micro-movement and shoulder poise; Speed: Responsive to actor rhythm; Framing: Close or medium intimate framing anchored on human eye-lines; End: Settles slightly without jarring shake or artificial jitter."
+      },
+      {
+        "id": "fpv",
+        "label_fr": "Trajectoire immersive FPV",
+        "category_fr": "Dynamique",
+        "movement_en": "Fluid continuous FPV glide weaving smoothly through architectural openings and depth layers",
+        "speed_en": "Agile and brisk, controlled banking",
+        "framing_en": "Wide dynamic perspective keeping clear forward sightline and stable horizon cues",
+        "end_en": "Flattens into a clear steady reveal of the destination zone",
+        "prompt_en": "Movement: Fluid continuous FPV glide weaving smoothly through architectural openings and depth layers; Speed: Agile and brisk, controlled banking; Framing: Wide dynamic perspective keeping clear forward sightline and stable horizon cues; End: Flattens into a clear steady reveal of the destination zone."
+      }
+    ],
+    "sheet_modes": {
+      "PERSO": [
+        "single",
+        "turnaround_sheet"
+      ],
+      "AUTRE": [
+        "single",
+        "turnaround_sheet"
+      ],
+      "DECOR": [
+        "single",
+        "location_sheet"
+      ]
+    },
+    "target_tools": [
+      "google_flow",
+      "meta_muse_2"
+    ],
+    "raccord_scene_modes": [
+      "coupe_franche",
+      "continuer_derniere_image"
+    ],
+    "routes": {
+      "list_camera_movements": [
+        "GET /api/camera-movements"
+      ],
+      "generate_scene_prompt": [
+        "POST /api/projects/{pid}/episodes/{ep}/scenes/{sid}/prompt",
+        "POST /api/episodes/{pid}/{ep}/scenes/{sid}/prompt"
+      ],
+      "update_scene_settings": [
+        "PATCH /api/projects/{pid}/episodes/{ep}/scenes/{sid}/settings",
+        "PATCH /api/episodes/{pid}/{ep}/scenes/{sid}/settings"
+      ],
+      "scene_rushes": [
+        "POST /api/projects/{pid}/episodes/{ep}/scenes/{sid}/rushes",
+        "PATCH /api/projects/{pid}/episodes/{ep}/scenes/{sid}/rushes/reorder",
+        "DELETE /api/projects/{pid}/episodes/{ep}/scenes/{sid}/rushes/{rush_id}"
+      ],
+      "export_ingredients_pack": [
+        "POST /api/projects/{pid}/episodes/{ep}/scenes/{sid}/export-ingredients-pack",
+        "POST /api/episodes/{pid}/{ep}/scenes/{sid}/export-ingredients-pack"
+      ],
+      "scene_voice_rescue": [
+        "POST /api/projects/{pid}/episodes/{ep}/scenes/{sid}/voice-rescue",
+        "POST /api/episodes/{pid}/{ep}/scenes/{sid}/voice-rescue"
+      ],
+      "update_episode_cartons": [
+        "PATCH /api/projects/{pid}/episodes/{ep}/cartons",
+        "PATCH /api/episodes/{pid}/{ep}/cartons"
+      ]
+    },
+    "exposed_fields": {
+      "episode": [
+        "default_fabrication_mode",
+        "title_card",
+        "end_card"
+      ],
+      "scene": [
+        "scene_rushes",
+        "scene_rushes_total_duration_sec",
+        "target_tool",
+        "goal_en",
+        "lighting_atmosphere_en",
+        "acting_notes",
+        "visual_style_en",
+        "exclusions_en",
+        "ingredient_refs",
+        "recommended_ingredients_warning",
+        "prompt_en",
+        "prompt_edited_manually",
+        "notebook_brief_md",
+        "native_music_present",
+        "audio_volume",
+        "audio_muted",
+        "voice_rescue"
+      ],
+      "clip": [
+        "camera_movement_id",
+        "raccord_scene_mode",
+        "include_keyframe_in_scene_prompt"
+      ],
+      "character": [
+        "voice_prompt_en"
+      ],
+      "location": [
+        "geometrie",
+        "description_plan_maitre_fr",
+        "sheet_mode"
+      ]
     }
   }
 }

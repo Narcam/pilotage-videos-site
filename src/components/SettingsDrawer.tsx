@@ -15,6 +15,7 @@ import {
   useStudioStore,
   type AsyncViewState,
 } from "../hooks/useStudioStore";
+import type { DefaultFabricationMode } from "../contracts/companionSchemas";
 import type { ConnectionState } from "../lib/companionClient";
 import { parseDriveFolderInput } from "../lib/driveFolder";
 
@@ -526,18 +527,21 @@ export function SettingsDrawer() {
                   value={selectedProject.default_fabrication_mode ?? "ANIMATION_FLOW"}
                   disabled={!isFixture && connectionState !== "connected_pc"}
                   onChange={(e) => {
-                    const nextMode = e.target.value as "ANIMATION_FLOW" | "KEN_BURNS_2D";
+                    const nextMode = e.target.value as DefaultFabricationMode;
                     void updateProjectDefaultFabricationModeAction(
                       selectedProject.project_id,
                       nextMode,
                     )
                       .then(() => {
+                        const modeLabel =
+                          nextMode === "KEN_BURNS_2D"
+                            ? "Image animée (Ken Burns)"
+                            : nextMode === "SCENE_COMPLETE_IA"
+                              ? "Scène complète (IA native)"
+                              : "Animation Google Flow";
                         setPcActionFeedback({
                           kind: "ok",
-                          text:
-                            nextMode === "KEN_BURNS_2D"
-                              ? "Mode par défaut du projet réglé sur Image animée (Ken Burns)."
-                              : "Mode par défaut du projet réglé sur Animation Google Flow.",
+                          text: `Mode par défaut du projet réglé sur ${modeLabel}.`,
                         });
                       })
                       .catch((err: unknown) => {
@@ -554,6 +558,7 @@ export function SettingsDrawer() {
                 >
                   <option value="ANIMATION_FLOW">Animation Google Flow</option>
                   <option value="KEN_BURNS_2D">Image animée (Ken Burns)</option>
+                  <option value="SCENE_COMPLETE_IA">Scène complète (IA native)</option>
                 </select>
                 <p className="text-[11px] text-[#949494]">
                   S&apos;applique à tous les épisodes et clips qui ne définissent pas de réglage particulier.

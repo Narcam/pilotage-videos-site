@@ -23,7 +23,7 @@ import { formatReadableRefLabel } from "../components/histoire/refFormatters";
 import { StoryDocumentsPanel } from "../components/histoire/StoryDocumentsPanel";
 import { VoiceTestPanel } from "../components/histoire/VoiceTestPanel";
 import { ImageLightboxDialog } from "../components/ui/ImageLightboxDialog";
-import type { EpisodeReference } from "../contracts/companionSchemas";
+import type { DefaultFabricationMode, EpisodeReference } from "../contracts/companionSchemas";
 import { useStudioStore } from "../hooks/useStudioStore";
 import { resolveCompanionMediaUrl } from "../lib/companionClient";
 
@@ -152,6 +152,7 @@ export function HistoirePage() {
     draftUniverse,
     validatedDraftBanner,
     dismissValidatedDraftBanner,
+    updateEpisodeDefaultFabricationModeAction,
     setSettingsOpen,
   } = useStudioStore();
 
@@ -679,9 +680,44 @@ export function HistoirePage() {
                 Documents créatifs, références visuelles et casting vocal de cet épisode
               </p>
             </div>
-            <span className="rounded-full bg-[#24242A] px-3 py-1 text-xs font-semibold text-[#38BDF8]">
-              {episodeDetail.episode_status}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {!isReadOnly && (
+                <label
+                  htmlFor="histoire-episode-fabrication-mode"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#2C2C34] bg-[#1B1B20] px-2.5 text-xs text-[#A3A3AD] md:h-9 md:min-h-0"
+                >
+                  <span className="shrink-0 font-semibold">Fabrication :</span>
+                  <select
+                    id="histoire-episode-fabrication-mode"
+                    aria-label="Mode de fabrication de l'épisode"
+                    value={episodeDetail.default_fabrication_mode ?? "__inherit__"}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const nextMode: DefaultFabricationMode | null =
+                        val === "__inherit__" ? null : (val as DefaultFabricationMode);
+                      void updateEpisodeDefaultFabricationModeAction(nextMode);
+                    }}
+                    className="bg-transparent text-xs font-semibold text-[#F2F2F2] focus:outline-none"
+                  >
+                    <option value="__inherit__" className="bg-[#1B1B20]">
+                      Hériter du projet
+                    </option>
+                    <option value="ANIMATION_FLOW" className="bg-[#1B1B20]">
+                      Animation Google Flow
+                    </option>
+                    <option value="KEN_BURNS_2D" className="bg-[#1B1B20]">
+                      Image animée (Ken Burns)
+                    </option>
+                    <option value="SCENE_COMPLETE_IA" className="bg-[#1B1B20]">
+                      Scène complète (IA native)
+                    </option>
+                  </select>
+                </label>
+              )}
+              <span className="rounded-full bg-[#24242A] px-3 py-1 text-xs font-semibold text-[#38BDF8]">
+                {episodeDetail.episode_status}
+              </span>
+            </div>
           </div>
 
           {episodeDetail.local_media_missing && (

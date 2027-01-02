@@ -370,12 +370,17 @@ export function AudioTracksPanel({
     }
   };
 
+  const isSceneCompleteMode =
+    (episodeDetail.default_fabrication_mode ??
+      episodeDetail.project_default_fabrication_mode) === "SCENE_COMPLETE_IA";
+  const effectiveTab = isSceneCompleteMode ? "music" : activeTab;
+
   return (
     <section
       aria-label="Musiques multi-scènes et bruitages"
       className="min-w-0 max-w-full border-t border-[#2C2C34] bg-[#0B0B0D] p-4"
     >
-      <Tabs.Root value={activeTab} onValueChange={(v) => onTabChange(v as "music" | "sfx")}>
+      <Tabs.Root value={effectiveTab} onValueChange={(v) => onTabChange(v as "music" | "sfx")}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2C34] pb-3">
           <Tabs.List className="flex flex-wrap gap-2" aria-label="Pistes sonores de l'épisode">
             <Tabs.Trigger
@@ -385,16 +390,18 @@ export function AudioTracksPanel({
               <Music className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Musiques multi-scènes ({episodeDetail.music_segments.length})</span>
             </Tabs.Trigger>
-            <Tabs.Trigger
-              value="sfx"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 text-xs font-bold text-[#F2F2F2] data-[state=active]:border-[#38BDF8] data-[state=active]:bg-[#38BDF8] data-[state=active]:text-[#121212] md:h-9 md:min-h-0"
-            >
-              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Bruitages ({activeSfxItems.length})</span>
-            </Tabs.Trigger>
+            {!isSceneCompleteMode && (
+              <Tabs.Trigger
+                value="sfx"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-3 text-xs font-bold text-[#F2F2F2] data-[state=active]:border-[#38BDF8] data-[state=active]:bg-[#38BDF8] data-[state=active]:text-[#121212] md:h-9 md:min-h-0"
+              >
+                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Bruitages ({activeSfxItems.length})</span>
+              </Tabs.Trigger>
+            )}
           </Tabs.List>
 
-          {!readOnly && (
+          {!isSceneCompleteMode && !readOnly && (
             <button
               type="button"
               onClick={() => {
@@ -791,6 +798,7 @@ export function AudioTracksPanel({
         </Tabs.Content>
 
         {/* Onglet Bruitages */}
+        {!isSceneCompleteMode && (
         <Tabs.Content value="sfx" className="mt-4 flex flex-col gap-4">
           {activeSfxItems.length === 0 ? (
             <p className="rounded-lg border border-[#2C2C34] bg-[#121212] p-4 text-xs text-[#A3A3AD]">
@@ -1423,6 +1431,7 @@ export function AudioTracksPanel({
             </form>
           )}
         </Tabs.Content>
+        )}
       </Tabs.Root>
 
       {/* Modale + Ajouter un bruitage à la bibliothèque locale */}

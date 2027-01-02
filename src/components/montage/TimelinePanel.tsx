@@ -100,6 +100,9 @@ export function TimelinePanel({
     runSceneMissingKeyframesBatch,
     jobs,
   } = useStudioStore();
+  const isSceneCompleteMode =
+    (episodeDetail.default_fabrication_mode ??
+      episodeDetail.project_default_fabrication_mode) === "SCENE_COMPLETE_IA";
   const [sceneFilter, setSceneFilter] = useState<string>("ALL");
   const [launchingSceneId, setLaunchingSceneId] = useState<string | null>(null);
   const [sceneBatchError, setSceneBatchError] = useState<{
@@ -434,7 +437,9 @@ export function TimelinePanel({
                     </button>
                   )}
                   <span className="text-xs text-[#949494]">
-                    {scenePlans.length} clip{scenePlans.length > 1 ? "s" : ""}
+                    {isSceneCompleteMode
+                      ? `Repères & Keyframes (optionnels) · ${scenePlans.length} clip${scenePlans.length > 1 ? "s" : ""}`
+                      : `${scenePlans.length} clip${scenePlans.length > 1 ? "s" : ""}`}
                   </span>
                   {!readOnly && !isEditing && (
                     <button
@@ -546,44 +551,46 @@ export function TimelinePanel({
                             Vidéo prête
                           </span>
                         )}
-                        {(() => {
-                          const audioBadge = resolveAudioBadge(plan);
-                          return (
+                        {!isSceneCompleteMode &&
+                          (() => {
+                            const audioBadge = resolveAudioBadge(plan);
+                            return (
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                  isSelected && !isPlayingClip
+                                    ? "bg-[#121212] text-[#F2F2F2]"
+                                    : audioBadge.classes
+                                }`}
+                              >
+                                {audioBadge.label}
+                              </span>
+                            );
+                          })()}
+                        {!isSceneCompleteMode &&
+                          (plan.lipsync_required || plan.niveau_fabrication === "LIPSYNC_LOCAL") && (
                             <span
                               className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                                isSelected && !isPlayingClip
-                                  ? "bg-[#121212] text-[#F2F2F2]"
-                                  : audioBadge.classes
+                                !plan.has_lipsync
+                                  ? isSelected && !isPlayingClip
+                                    ? "bg-[#121212] text-[#C4B5FD]"
+                                    : "bg-[#A78BFA]/20 text-[#C4B5FD]"
+                                  : plan.stale_lipsync
+                                    ? isSelected && !isPlayingClip
+                                      ? "bg-[#121212] text-[#FDA4AF]"
+                                      : "bg-[#FB7185]/20 text-[#FDA4AF]"
+                                    : isSelected && !isPlayingClip
+                                      ? "bg-[#121212] text-[#6EE7B7]"
+                                      : "bg-[#34D399]/20 text-[#6EE7B7]"
                               }`}
                             >
-                              {audioBadge.label}
-                            </span>
-                          );
-                        })()}
-                        {(plan.lipsync_required || plan.niveau_fabrication === "LIPSYNC_LOCAL") && (
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                              !plan.has_lipsync
-                                ? isSelected && !isPlayingClip
-                                  ? "bg-[#121212] text-[#C4B5FD]"
-                                  : "bg-[#A78BFA]/20 text-[#C4B5FD]"
+                              {!plan.has_lipsync
+                                ? "Synchro à faire"
                                 : plan.stale_lipsync
-                                  ? isSelected && !isPlayingClip
-                                    ? "bg-[#121212] text-[#FDA4AF]"
-                                    : "bg-[#FB7185]/20 text-[#FDA4AF]"
-                                  : isSelected && !isPlayingClip
-                                    ? "bg-[#121212] text-[#6EE7B7]"
-                                    : "bg-[#34D399]/20 text-[#6EE7B7]"
-                            }`}
-                          >
-                            {!plan.has_lipsync
-                              ? "Synchro à faire"
-                              : plan.stale_lipsync
-                                ? "À resynchroniser"
-                                : "Synchro OK"}
-                          </span>
-                        )}
-                        {plan.stale_rush && (
+                                  ? "À resynchroniser"
+                                  : "Synchro OK"}
+                            </span>
+                          )}
+                        {!isSceneCompleteMode && plan.stale_rush && (
                           <span className="inline-flex items-center gap-0.5 rounded bg-[#FB7185] px-1.5 py-0.5 text-[10px] font-bold text-[#121212]">
                             <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
                             <span>Vidéo à rafraîchir</span>
@@ -602,7 +609,7 @@ export function TimelinePanel({
                             <span>Durée à corriger</span>
                           </span>
                         )}
-                        {voiceIssue && (
+                        {!isSceneCompleteMode && voiceIssue && (
                           <span
                             className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${
                               isSelected && !isPlayingClip
@@ -635,6 +642,7 @@ export function TimelinePanel({
         </h3>
 
         {/* Piste Voix */}
+        {!isSceneCompleteMode && (
         <div className="min-w-0">
           <p className="mb-1 text-[11px] font-semibold text-[#34D399]">
             Voix &amp; dialogues ({speakingPlans.length})
@@ -691,6 +699,7 @@ export function TimelinePanel({
             )}
           </div>
         </div>
+        )}
 
         {/* Piste Musique multi-scènes */}
         <div className="min-w-0">
@@ -740,6 +749,7 @@ export function TimelinePanel({
         </div>
 
         {/* Piste Bruitages */}
+        {!isSceneCompleteMode && (
         <div className="min-w-0">
           <p className="mb-1 text-[11px] font-semibold text-[#38BDF8]">
             Bruitages ({activeSfxItems.length})
@@ -802,6 +812,7 @@ export function TimelinePanel({
             )}
           </div>
         </div>
+        )}
       </div>
 
       {/* Modale + Scène */}

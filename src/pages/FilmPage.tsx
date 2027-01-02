@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AsyncStateView } from "../components/AsyncStateView";
 import { FilmAssemblySection } from "../components/film/FilmAssemblySection";
+import { FilmCartonsPanel } from "../components/film/FilmCartonsPanel";
 import { FilmClosureSection } from "../components/film/FilmClosureSection";
 import { FilmPlayerSection } from "../components/film/FilmPlayerSection";
 import { useStudioStore } from "../hooks/useStudioStore";
@@ -31,6 +32,7 @@ export function FilmPage() {
     startRenderPreviewAction,
     startScenePreviewRenderAction,
     startRenderFinalAction,
+    updateEpisodeCartonsAction,
     cancelActiveJob,
     resolveFixtureBlockingClipsAction,
     clearRenderBlockedError,
@@ -158,12 +160,17 @@ export function FilmPage() {
                 montagePlanWarnings={episodeDetail.montage_plan_warnings}
                 lastRenderBlockedError={lastRenderBlockedError}
                 lastFailedJobAlert={lastFailedJobAlert}
-                onStartPreview={() => startRenderPreviewAction()}
-                onStartScenePreview={(sceneId) => startScenePreviewRenderAction(sceneId)}
-                onStartFinal={() => startRenderFinalAction()}
+                onStartPreview={(opts) => startRenderPreviewAction(opts)}
+                onStartScenePreview={(sceneId, opts) => startScenePreviewRenderAction(sceneId, opts)}
+                onStartFinal={(opts) => startRenderFinalAction(opts)}
                 onCancelJob={cancelActiveJob}
                 onResolveFixtureBlocking={resolveFixtureBlockingClipsAction}
                 onClearBlockedError={clearRenderBlockedError}
+              />
+
+              <FilmCartonsPanel
+                cartons={filmState?.cartons ?? episodeDetail.cartons ?? null}
+                onSaveCartons={updateEpisodeCartonsAction}
               />
 
               <FilmClosureSection

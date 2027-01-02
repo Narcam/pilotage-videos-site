@@ -95,7 +95,188 @@ export const ProjectLockEntrySchema = z.object({
   reopen_history: z.array(z.record(z.string(), z.unknown())).optional(),
 });
 
-export const DefaultFabricationModeSchema = z.enum(["ANIMATION_FLOW", "KEN_BURNS_2D"]);
+export const DefaultFabricationModeSchema = z.enum([
+  "ANIMATION_FLOW",
+  "KEN_BURNS_2D",
+  "SCENE_COMPLETE_IA",
+]);
+export const FabricationModeV14Schema = DefaultFabricationModeSchema;
+
+export const SheetModeSchema = z.enum(["single", "turnaround_sheet", "location_sheet"]);
+export const TargetToolV14Schema = z.enum(["google_flow", "meta_muse_2"]);
+export const RaccordSceneModeSchema = z.enum(["coupe_franche", "continuer_derniere_image"]);
+export const CartonStyleSchema = z.enum(["solid_bg", "fade_over_video"]);
+
+export const CameraMovementSchema = z.object({
+  id: z.string().min(1),
+  label_fr: z.string().min(1),
+  category_fr: z.string().min(1),
+  movement_en: z.string().min(1),
+  speed_en: z.string().min(1),
+  framing_en: z.string().min(1),
+  end_en: z.string().min(1),
+  prompt_en: z.string().min(1),
+});
+
+export const CameraMovementsResponseSchema = z.object({
+  movements: z.array(CameraMovementSchema),
+});
+
+export const SceneRushSchema = z
+  .object({
+    rush_id: z.string().min(1),
+    order: z.number().int().nonnegative().optional(),
+    label_fr: z.string().nullable().optional(),
+    rel_path: z.string().min(1),
+    media_url: z.string().nullable().optional(),
+    duration_sec: z.number().nonnegative().nullable().optional(),
+    has_audio: z.boolean().optional(),
+    clip_ids: z.array(z.string()).optional(),
+    target_tool: TargetToolV14Schema.nullable().optional(),
+    sha256: z.string().nullable().optional(),
+    created_at: z.string().nullable().optional(),
+  })
+  .loose();
+
+export const IngredientRefSchema = z
+  .object({
+    ref_id: z.string().min(1),
+    label_fr: z.string().nullable().optional(),
+    ref_type: z.string().nullable().optional(),
+    kind: z.string().nullable().optional(),
+    rel_path: z.string().nullable().optional(),
+    media_url: z.string().nullable().optional(),
+    included: z.boolean().optional(),
+  })
+  .loose();
+
+export const ActingCharacterMotiveSchema = z
+  .object({
+    character_key: z.string().min(1).optional(),
+    speaker: z.string().min(1).optional(),
+    label: z.string().optional(),
+    motive_en: z.string().optional(),
+    subtext_en: z.string().optional(),
+    emotion_en: z.string().optional(),
+  })
+  .loose();
+
+export const ActingNotesSchema = z
+  .object({
+    scene_direction_en: z.string().default(""),
+    character_motives: z
+      .array(z.union([ActingCharacterMotiveSchema, z.string()]))
+      .default([]),
+  })
+  .loose();
+
+export const VoiceRescueSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    voice_rel_path: z.string().nullable().default(null),
+    voice_media_url: z.string().nullable().optional(),
+    native_duck_db: z.number().default(-14),
+  })
+  .loose();
+
+export const ScenePromptResultSchema = z
+  .object({
+    prompt_en: z.string(),
+    target_tool: TargetToolV14Schema,
+    ingredient_refs: z.array(z.union([IngredientRefSchema, z.string()])).default([]),
+    notebook_brief_md: z.string().nullable().optional(),
+    recommended_ingredients_warning: z.string().nullable().optional(),
+    stages_count: z.number().int().nonnegative().optional(),
+    total_duration_sec: z.number().nonnegative().optional(),
+  })
+  .loose();
+
+export const CartonCardSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    text: z.string().optional(),
+    subtitle: z.string().nullable().optional(),
+    style: CartonStyleSchema.optional(),
+    duration_sec: z.number().gt(0).lte(15).optional(),
+    bg_color: z.string().optional(),
+    text_color: z.string().optional(),
+  })
+  .loose();
+
+export const CartonsConfigSchema = z
+  .object({
+    title_card: CartonCardSchema.nullable().optional(),
+    end_card: CartonCardSchema.nullable().optional(),
+  })
+  .loose();
+
+export const BlockingSceneCompleteItemSchema = z
+  .object({
+    scene_id: z.string().min(1),
+    titre: z.string().optional(),
+    reason_fr: z.string().optional(),
+  })
+  .loose();
+
+export const UpdateSceneSettingsResponseSchema = z
+  .object({
+    updated: z.boolean().optional(),
+    scene_id: z.string().min(1).optional(),
+  })
+  .loose();
+
+export const SceneRushMutationResponseSchema = z
+  .object({
+    updated: z.boolean().optional(),
+    deleted: z.boolean().optional(),
+    imported: z.boolean().optional(),
+    scene_id: z.string().min(1).optional(),
+    rush_id: z.string().min(1).optional(),
+    scene_rushes: z.array(SceneRushSchema).optional(),
+    scene_rushes_total_duration_sec: z.number().nonnegative().optional(),
+  })
+  .loose();
+
+export const ExportIngredientsPackResponseSchema = z
+  .object({
+    exported: z.boolean().optional(),
+    scene_id: z.string().min(1).optional(),
+    pack_rel_path: z.string().nullable().optional(),
+    pack_url: z.string().nullable().optional(),
+    ingredient_count: z.number().int().nonnegative().optional(),
+  })
+  .loose();
+
+export const SceneVoiceRescueResponseSchema = z
+  .object({
+    updated: z.boolean().optional(),
+    scene_id: z.string().min(1).optional(),
+    voice_rescue: VoiceRescueSchema.optional(),
+  })
+  .loose();
+
+export const UpdateEpisodeCartonsResponseSchema = z
+  .object({
+    updated: z.boolean().optional(),
+    project_id: z.string().min(1).optional(),
+    episode_id: z.string().min(1).optional(),
+    cartons: CartonsConfigSchema.nullable().optional(),
+  })
+  .loose();
+
+export const V14SceneCompleteContractSchema = z.object({
+  schema_version: z.literal("v1.4"),
+  camera_movements: z.array(CameraMovementSchema).min(1),
+  sheet_modes: z.object({
+    PERSO: z.array(SheetModeSchema),
+    AUTRE: z.array(SheetModeSchema),
+    DECOR: z.array(SheetModeSchema),
+  }),
+  target_tools: z.array(TargetToolV14Schema).min(1),
+  raccord_scene_modes: z.array(RaccordSceneModeSchema).min(1),
+  routes: z.record(z.string(), z.array(z.string().min(1))),
+  exposed_fields: z.record(z.string(), z.array(z.string().min(1))),
+});
 
 const BaseProjectFields = {
   project_id: z.string().min(1),
@@ -292,6 +473,23 @@ export const EpisodeSceneSchema = z.object({
   transition_entree: TransitionMontageHSchema.optional(),
   transition_scene: TransitionMontageHSchema.optional(),
   intensite_musicale: IntensiteMusicaleHSchema.optional(),
+  scene_rushes: z.array(SceneRushSchema).optional(),
+  scene_rushes_total_duration_sec: z.number().nonnegative().optional(),
+  ingredient_refs: z.array(z.union([IngredientRefSchema, z.string()])).optional(),
+  acting_notes: ActingNotesSchema.nullable().optional(),
+  target_tool: TargetToolV14Schema.nullable().optional(),
+  goal_en: z.string().nullable().optional(),
+  lighting_atmosphere_en: z.string().nullable().optional(),
+  visual_style_en: z.string().nullable().optional(),
+  exclusions_en: z.array(z.string()).optional(),
+  prompt_en: z.string().nullable().optional(),
+  prompt_edited_manually: z.boolean().optional(),
+  notebook_brief_md: z.string().nullable().optional(),
+  recommended_ingredients_warning: z.string().nullable().optional(),
+  native_music_present: z.boolean().optional(),
+  audio_volume: z.number().min(0).max(2).optional(),
+  audio_muted: z.boolean().optional(),
+  voice_rescue: VoiceRescueSchema.nullable().optional(),
   has_plan_maitre: z.boolean().optional(),
   plan_maitre_rel_path: z.string().nullable().optional(),
   plan_maitre_media_url: z.string().nullable().optional(),
@@ -510,6 +708,9 @@ export const EpisodePlanSchema = z.object({
   variantes_etat_ids: z.array(z.string()).optional().default([]),
   entrees_en_cours_de_plan: z.array(PlanEntreeEnCoursSchema).optional().default([]),
   raccord_plan_precedent: z.string().nullable().optional(),
+  camera_movement_id: z.string().nullable().optional(),
+  raccord_scene_mode: RaccordSceneModeSchema.nullable().optional(),
+  include_keyframe_in_scene_prompt: z.boolean().optional(),
   visage_locuteur_degage: z.boolean().nullable().optional(),
   est_plan_maitre: z.boolean().optional(),
   personnage: z.string().nullable().optional(),
@@ -608,6 +809,7 @@ export const MergedVoiceCastingEntrySchema = z.object({
   moteur: z.string().optional(),
   profil: z.string().optional(),
   style_defaut: z.string().optional(),
+  voice_prompt_en: z.string().nullable().optional(),
   provenance: z.enum(["bible", "episode", "fallback"]),
   editable: z.boolean().optional(),
 });
@@ -643,6 +845,7 @@ export const EpisodeDetailResponseSchema = z.object({
   mode_generation_video: z.string().min(1),
   default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
   project_default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
+  cartons: CartonsConfigSchema.nullable().optional(),
   intention_montage_fr: z.string().optional(),
   can_undo_montage_plan: z.boolean().optional(),
   montage_plan_warnings: z.array(z.string()).optional(),
@@ -820,6 +1023,7 @@ export const ContractDumpSchema = z.object({
   lot3a_v13: z.lazy(() => Lot3aV13ContractSchema).optional(),
   lot4a_v13: z.lazy(() => Lot4aV13ContractSchema).optional(),
   v131_import_endframe: z.lazy(() => V131ImportEndframeContractSchema).optional(),
+  v14_scene_complete: z.lazy(() => V14SceneCompleteContractSchema).optional(),
 });
 
 export const CallCountersSchema = z.object({
@@ -1277,7 +1481,7 @@ export const EpisodeReferenceSchema = z.object({
   nom_lisible: z.string().optional(),
   category: z.enum(["personnage", "decor", "element"]).optional(),
   description_fr: z.string().optional(),
-  sheet_mode: z.enum(["single", "turnaround_sheet"]).optional(),
+  sheet_mode: SheetModeSchema.optional(),
   inspiration_ids: z.array(z.string()).optional(),
   extra_reference_ids: z.array(z.string()).optional(),
   status: z.enum(["to_generate", "ready"]).optional(),
@@ -2128,6 +2332,8 @@ export const FilmChapterSchema = z.object({
 export const FilmStateResponseSchema = z.object({
   project_id: z.string().min(1),
   episode_id: z.string().min(1),
+  default_fabrication_mode: DefaultFabricationModeSchema.nullable().optional(),
+  cartons: CartonsConfigSchema.nullable().optional(),
   ratio_image: z.string().min(1),
   fps: z.number().int().positive(),
   audio_sample_rate_hz: z.number().int().positive(),
@@ -2137,6 +2343,9 @@ export const FilmStateResponseSchema = z.object({
   preview: FilmPreviewItemSchema.nullable(),
   scene_previews: z.array(FilmScenePreviewItemSchema).optional(),
   blocking_lipsync_clips: z.array(BlockingLipsyncClipSchema),
+  blocking_scene_complete: z
+    .array(z.union([BlockingSceneCompleteItemSchema, z.string()]))
+    .optional(),
   can_render_final: z.boolean(),
   can_render_preview: z.boolean(),
   qc_diagnostic: FilmQcDiagnosticSchema,
@@ -3151,3 +3360,26 @@ export type ValidateEpisodeReferenceResponse = z.infer<typeof ValidateEpisodeRef
 export type DeleteEpisodeReferenceVersionResponse = z.infer<typeof DeleteEpisodeReferenceVersionResponseSchema>;
 export type ValidateClipKeyframeResponse = z.infer<typeof ValidateClipKeyframeResponseSchema>;
 export type DeleteClipKeyframeVersionResponse = z.infer<typeof DeleteClipKeyframeVersionResponseSchema>;
+
+export type FabricationModeV14 = z.infer<typeof FabricationModeV14Schema>;
+export type SheetMode = z.infer<typeof SheetModeSchema>;
+export type TargetToolV14 = z.infer<typeof TargetToolV14Schema>;
+export type RaccordSceneMode = z.infer<typeof RaccordSceneModeSchema>;
+export type CartonStyle = z.infer<typeof CartonStyleSchema>;
+export type CameraMovement = z.infer<typeof CameraMovementSchema>;
+export type CameraMovementsResponse = z.infer<typeof CameraMovementsResponseSchema>;
+export type SceneRush = z.infer<typeof SceneRushSchema>;
+export type IngredientRef = z.infer<typeof IngredientRefSchema>;
+export type ActingCharacterMotive = z.infer<typeof ActingCharacterMotiveSchema>;
+export type ActingNotes = z.infer<typeof ActingNotesSchema>;
+export type VoiceRescue = z.infer<typeof VoiceRescueSchema>;
+export type ScenePromptResult = z.infer<typeof ScenePromptResultSchema>;
+export type CartonCard = z.infer<typeof CartonCardSchema>;
+export type CartonsConfig = z.infer<typeof CartonsConfigSchema>;
+export type BlockingSceneCompleteItem = z.infer<typeof BlockingSceneCompleteItemSchema>;
+export type UpdateSceneSettingsResponse = z.infer<typeof UpdateSceneSettingsResponseSchema>;
+export type SceneRushMutationResponse = z.infer<typeof SceneRushMutationResponseSchema>;
+export type ExportIngredientsPackResponse = z.infer<typeof ExportIngredientsPackResponseSchema>;
+export type SceneVoiceRescueResponse = z.infer<typeof SceneVoiceRescueResponseSchema>;
+export type UpdateEpisodeCartonsResponse = z.infer<typeof UpdateEpisodeCartonsResponseSchema>;
+export type V14SceneCompleteContract = z.infer<typeof V14SceneCompleteContractSchema>;

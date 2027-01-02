@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import type {
   EpisodeReference,
   InspirationImageItem,
+  SheetMode,
 } from "../../contracts/companionSchemas";
 import { appendCacheBustParam, resolveCompanionMediaUrl } from "../../lib/companionClient";
 import { IMAGE_UPLOAD_ACCEPT } from "../../lib/imageUploadUtils";
@@ -43,7 +44,7 @@ interface ReferenceCardProps {
     refType: RefKind,
     descriptionFr: string,
     inspirationIds: string[],
-    sheetMode?: "single" | "turnaround_sheet",
+    sheetMode?: SheetMode,
     extraReferenceIds?: string[],
   ) => Promise<void>;
   onUploadImage?: (refId: string, file: File) => Promise<void>;
@@ -89,11 +90,18 @@ export function ReferenceCard({
     (typeof activeVer?.metadata?.description_fr === "string" ? activeVer.metadata.description_fr : "") ||
     "";
 
+  const resolveSheetMode = (kind: RefKind, raw?: SheetMode): SheetMode => {
+    if (kind === "DECOR") {
+      return raw === "location_sheet" ? "location_sheet" : "single";
+    }
+    return raw === "turnaround_sheet" ? "turnaround_sheet" : "single";
+  };
+
   const [cardDescription, setCardDescription] = useState(initialDesc);
   const [selectedInspirationIds, setSelectedInspirationIds] = useState<string[]>([]);
   const [selectedExtraRefIds, setSelectedExtraRefIds] = useState<string[]>([]);
-  const [sheetMode, setSheetMode] = useState<"single" | "turnaround_sheet">(
-    ref.ref_type === "DECOR" ? "single" : (ref.sheet_mode ?? "single"),
+  const [sheetMode, setSheetMode] = useState<SheetMode>(() =>
+    resolveSheetMode(ref.ref_type, ref.sheet_mode),
   );
   const [editExpanded, setEditExpanded] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -115,7 +123,7 @@ export function ReferenceCard({
     setCardDescription(initialDesc);
     setSelectedInspirationIds([]);
     setSelectedExtraRefIds([]);
-    setSheetMode(ref.ref_type === "DECOR" ? "single" : (ref.sheet_mode ?? "single"));
+    setSheetMode(resolveSheetMode(ref.ref_type, ref.sheet_mode));
   }, [ref.ref_id, ref.ref_type, ref.sheet_mode, initialDesc]);
 
   const rawUrl = activeVer?.media_url ?? ref.media_url ?? ref.rel_path;
@@ -261,30 +269,35 @@ export function ReferenceCard({
             disabled={bibleLocked || busy}
             onChange={setSelectedExtraRefIds}
           />
-          {ref.ref_type !== "DECOR" && (
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor={`card-sheet-mode-${ref.ref_id}`}
-                className="text-[11px] font-semibold text-[#A3A3AD]"
-              >
-                Format de fiche
-              </label>
-              <select
-                id={`card-sheet-mode-${ref.ref_id}`}
-                disabled={bibleLocked || busy}
-                value={sheetMode}
-                onChange={(e) =>
-                  setSheetMode(
-                    e.target.value === "turnaround_sheet" ? "turnaround_sheet" : "single",
-                  )
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor={`card-sheet-mode-${ref.ref_id}`}
+              className="text-[11px] font-semibold text-[#A3A3AD]"
+            >
+              Format de fiche
+            </label>
+            <select
+              id={`card-sheet-mode-${ref.ref_id}`}
+              disabled={bibleLocked || busy}
+              value={sheetMode}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (ref.ref_type === "DECOR") {
+                  setSheetMode(raw === "location_sheet" ? "location_sheet" : "single");
+                } else {
+                  setSheetMode(raw === "turnaround_sheet" ? "turnaround_sheet" : "single");
                 }
-                className="min-h-[38px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs text-[#F2F2F2] disabled:opacity-50"
-              >
-                <option value="single">Vue unique</option>
+              }}
+              className="min-h-[38px] rounded-md border border-[#7A7A7A] bg-[#1B1B20] px-2.5 text-xs text-[#F2F2F2] disabled:opacity-50"
+            >
+              <option value="single">Vue unique</option>
+              {ref.ref_type === "DECOR" ? (
+                <option value="location_sheet">Planche multi-angles (3–4 vues, 16:9)</option>
+              ) : (
                 <option value="turnaround_sheet">Planche de rotation (multi-vues)</option>
-              </select>
-            </div>
-          )}
+              )}
+            </select>
+          </div>
         </div>
       )}
 
@@ -311,7 +324,7 @@ export function ReferenceCard({
                   ref.ref_type,
                   cardDescription.trim(),
                   selectedInspirationIds,
-                  ref.ref_type !== "DECOR" ? sheetMode : undefined,
+                  sheetMode,
                   selectedExtraRefIds,
                 )
               }
@@ -420,7 +433,7 @@ export function ReferenceCard({
                       ref.ref_type,
                       cardDescription.trim(),
                       selectedInspirationIds,
-                      ref.ref_type !== "DECOR" ? sheetMode : undefined,
+                      sheetMode,
                       selectedExtraRefIds,
                     )
                   }

@@ -1,5 +1,6 @@
 import type {
   BibleSummaryResponse,
+  CameraMovement,
   ClosureStateResponse,
   CompileFrToEnResponse,
   DraftUniverse,
@@ -1062,6 +1063,34 @@ const FIXTURE_EP01_SCENES: EpisodeScene[] = [
     description_plan_maitre_fr: "Vue d'ensemble de la plage de galets noirs sous la brume matinale.",
     transition_entree: "coupe_franche",
     intensite_musicale: "discrete",
+    ingredient_refs: [
+      {
+        ref_id: "REF_DECOR_PlageGaletsNoirs",
+        label_fr: "Plage de galets noirs",
+        ref_type: "DECOR",
+        kind: "DECOR",
+        included: true,
+      },
+      {
+        ref_id: "REF_PERSO_Marc",
+        label_fr: "Marc",
+        ref_type: "PERSO",
+        kind: "PERSO",
+        included: true,
+      },
+      {
+        ref_id: "REF_PERSO_Claire",
+        label_fr: "Claire",
+        ref_type: "PERSO",
+        kind: "PERSO",
+        included: true,
+      },
+    ],
+    target_tool: "google_flow",
+    acting_notes: {
+      scene_direction_en: "Slow breathing pace under cold coastal mist.",
+      character_motives: [],
+    },
     has_plan_maitre: true,
     plan_maitre_rel_path: "02_ASSETS_VISUELS/02a_REFERENCES/PLAN_MAITRE_PlageGaletsNoirs_SC01.png",
     plan_maitre_media_url: createFixtureImageBlobUrl(
@@ -1226,6 +1255,86 @@ function makeSfxFamily(
     items,
   };
 }
+
+export const FIXTURE_CAMERA_MOVEMENTS: CameraMovement[] = [
+  {
+    id: "static_locked_off",
+    label_fr: "Plan fixe (sur pied)",
+    category_fr: "Fixe",
+    movement_en: "Static locked-off camera on tripod, zero pan, tilt, or drift",
+    speed_en: "Motionless / steady",
+    framing_en: "Fixed frame preserving exact subject placement and negative space",
+    end_en: "Holds cleanly on the exact initial composition",
+    prompt_en:
+      "Movement: Static locked-off camera on tripod, zero pan, tilt, or drift; Speed: Motionless / steady; Framing: Fixed frame preserving exact subject placement and negative space; End: Holds cleanly on the exact initial composition.",
+  },
+  {
+    id: "pan_left",
+    label_fr: "Panoramique gauche",
+    category_fr: "Rotation",
+    movement_en: "Smooth horizontal pan rotating left from a fixed tripod pivot",
+    speed_en: "Slow and controlled",
+    framing_en: "Maintains constant horizon height and subject eye-line",
+    end_en: "Settles gently on the left-side subject or landmark",
+    prompt_en:
+      "Movement: Smooth horizontal pan rotating left from a fixed tripod pivot; Speed: Slow and controlled; Framing: Maintains constant horizon height and subject eye-line; End: Settles gently on the left-side subject or landmark.",
+  },
+  {
+    id: "pan_right",
+    label_fr: "Panoramique droite",
+    category_fr: "Rotation",
+    movement_en: "Smooth horizontal pan rotating right from a fixed tripod pivot",
+    speed_en: "Slow and controlled",
+    framing_en: "Maintains constant horizon height and subject eye-line",
+    end_en: "Settles gently on the right-side subject or landmark",
+    prompt_en:
+      "Movement: Smooth horizontal pan rotating right from a fixed tripod pivot; Speed: Slow and controlled; Framing: Maintains constant horizon height and subject eye-line; End: Settles gently on the right-side subject or landmark.",
+  },
+  {
+    id: "tilt_up",
+    label_fr: "Panoramique vertical haut (tilt up)",
+    category_fr: "Rotation",
+    movement_en: "Vertical tilt upward from a fixed pivot revealing upper geometry",
+    speed_en: "Measured and steady",
+    framing_en: "Starts grounded on lower foreground detail and rises along the vertical axis",
+    end_en: "Rests cleanly on the upper subject, face, or architecture",
+    prompt_en:
+      "Movement: Vertical tilt upward from a fixed pivot revealing upper geometry; Speed: Measured and steady; Framing: Starts grounded on lower foreground detail and rises along the vertical axis; End: Rests cleanly on the upper subject, face, or architecture.",
+  },
+  {
+    id: "dolly_in",
+    label_fr: "Travelling avant (dolly in / push-in)",
+    category_fr: "Translation",
+    movement_en: "Smooth physical dolly push-in moving forward toward the subject along a straight axis",
+    speed_en: "Slow and deliberate",
+    framing_en: "Compresses distance gradually while maintaining clean headroom",
+    end_en: "Settles into an intimate closer framing",
+    prompt_en:
+      "Movement: Smooth physical dolly push-in moving forward toward the subject along a straight axis; Speed: Slow and deliberate; Framing: Compresses distance gradually while maintaining clean headroom; End: Settles into an intimate closer framing.",
+  },
+  {
+    id: "handheld",
+    label_fr: "Caméra portée (handheld)",
+    category_fr: "Dynamique",
+    movement_en: "Subtle organic handheld camera with natural breathing micro-movement and shoulder poise",
+    speed_en: "Responsive to actor rhythm",
+    framing_en: "Close or medium intimate framing anchored on human eye-lines",
+    end_en: "Settles slightly without jarring shake or artificial jitter",
+    prompt_en:
+      "Movement: Subtle organic handheld camera with natural breathing micro-movement and shoulder poise; Speed: Responsive to actor rhythm; Framing: Close or medium intimate framing anchored on human eye-lines; End: Settles slightly without jarring shake or artificial jitter.",
+  },
+  {
+    id: "fpv",
+    label_fr: "Trajectoire immersive FPV",
+    category_fr: "Dynamique",
+    movement_en: "Fluid continuous FPV glide weaving smoothly through architectural openings and depth layers",
+    speed_en: "Agile and brisk, controlled banking",
+    framing_en: "Wide dynamic perspective keeping clear forward sightline and stable horizon cues",
+    end_en: "Flattens into a clear steady reveal of the destination zone",
+    prompt_en:
+      "Movement: Fluid continuous FPV glide weaving smoothly through architectural openings and depth layers; Speed: Agile and brisk, controlled banking; Framing: Wide dynamic perspective keeping clear forward sightline and stable horizon cues; End: Flattens into a clear steady reveal of the destination zone.",
+  },
+];
 
 export const FIXTURE_SFX_LIBRARY: SfxLibraryResponse = (() => {
   const families: SfxLibraryFamily[] = [
@@ -1459,6 +1568,7 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
         moteur: "gemini-3.8-flash-tts",
         profil: "Voix posée et grave",
         style_defaut: "calme, réaliste",
+        voice_prompt_en: null,
         provenance: "bible",
         editable: false,
       },
@@ -1474,6 +1584,7 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
         moteur: "gemini-3.8-flash-tts",
         profil: "Voix claire et précise",
         style_defaut: "clinique, mesurée",
+        voice_prompt_en: null,
         provenance: "bible",
         editable: false,
       },
@@ -1489,6 +1600,7 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
         moteur: "gemini-3.8-flash-tts",
         profil: "Voix douce et attentive",
         style_defaut: "posée, chaleureuse",
+        voice_prompt_en: null,
         provenance: "bible",
         editable: false,
       },
@@ -1503,6 +1615,7 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
         moteur: "gemini-3.8-flash-tts",
         profil: "Voix rauque de marin",
         style_defaut: "retenue, grave",
+        voice_prompt_en: null,
         provenance: "episode",
         editable: true,
       },
@@ -1518,6 +1631,7 @@ export const FIXTURE_EPISODE_DETAILS: Record<string, EpisodeDetailResponse> = {
         moteur: "gemini-3.8-flash-tts",
         profil: "",
         style_defaut: "",
+        voice_prompt_en: null,
         provenance: "fallback",
         editable: true,
       },

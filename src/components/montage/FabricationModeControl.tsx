@@ -6,9 +6,13 @@ import type {
 export type FabricationStyle = DefaultFabricationMode;
 
 export function formatFabricationModeLabelFr(mode: DefaultFabricationMode): string {
-  return mode === "KEN_BURNS_2D"
-    ? "Image animée (Ken Burns)"
-    : "Animation Google Flow";
+  if (mode === "KEN_BURNS_2D") {
+    return "Image animée (Ken Burns)";
+  }
+  if (mode === "SCENE_COMPLETE_IA") {
+    return "Scène complète (IA native)";
+  }
+  return "Animation Google Flow";
 }
 
 export function resolveEffectiveFabricationMode(
@@ -103,6 +107,7 @@ export function FabricationModeControl({
               </option>
               <option value="ANIMATION_FLOW">Animation Google Flow</option>
               <option value="KEN_BURNS_2D">Image animée (Ken Burns)</option>
+              <option value="SCENE_COMPLETE_IA">Scène complète (IA native)</option>
             </select>
             <p className="text-[11px] text-[#A3A3AD]">
               Mode effectif :{" "}

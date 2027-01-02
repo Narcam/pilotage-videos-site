@@ -81,6 +81,13 @@ import {
   UpdateMontagePlanResponseSchema,
   UpdateProjectDefaultFabricationModeResponseSchema,
   UpdateSceneResponseSchema,
+  CameraMovementsResponseSchema,
+  ExportIngredientsPackResponseSchema,
+  ScenePromptResultSchema,
+  SceneRushMutationResponseSchema,
+  SceneVoiceRescueResponseSchema,
+  UpdateEpisodeCartonsResponseSchema,
+  UpdateSceneSettingsResponseSchema,
   DeleteClipEndKeyframeVersionResponseSchema,
   EndKeyframeMutationResponseSchema,
   SelectEndKeyframeVersionResponseSchema,
@@ -179,6 +186,20 @@ import {
   type UpdateMontagePlanResponse,
   type UpdateProjectDefaultFabricationModeResponse,
   type UpdateSceneResponse,
+  type ActingNotes,
+  type CameraMovementsResponse,
+  type CartonsConfig,
+  type ExportIngredientsPackResponse,
+  type IngredientRef,
+  type RaccordSceneMode,
+  type ScenePromptResult,
+  type SceneRushMutationResponse,
+  type SceneVoiceRescueResponse,
+  type SheetMode,
+  type TargetToolV14,
+  type UpdateEpisodeCartonsResponse,
+  type UpdateSceneSettingsResponse,
+  type VoiceRescue,
   type DeleteClipEndKeyframeVersionResponse,
   type EndKeyframeMutationResponse,
   type SelectEndKeyframeVersionResponse,
@@ -548,7 +569,7 @@ async function requestCompanionJson<T>(
   schema: { parse: (data: unknown) => T },
   options: {
     method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-    body?: Record<string, unknown>;
+    body?: Record<string, unknown> | FormData;
     customFetch?: typeof fetch;
     timeoutMs?: number;
   } = {},
@@ -571,8 +592,12 @@ async function requestCompanionJson<T>(
     ...(controller ? { signal: controller.signal } : {}),
   };
   if (options.body !== undefined) {
-    init.headers = { "Content-Type": "application/json" };
-    init.body = JSON.stringify(options.body);
+    if (options.body instanceof FormData) {
+      init.body = options.body;
+    } else {
+      init.headers = { "Content-Type": "application/json" };
+      init.body = JSON.stringify(options.body);
+    }
   }
   let response: Response;
   try {
@@ -852,6 +877,7 @@ export interface CreateEpisodePayload {
   ratio_image?: string;
   initial_text?: string;
   duree_totale_cible_sec?: number;
+  default_fabrication_mode?: DefaultFabricationMode | null;
 }
 
 export function createEpisode(
@@ -996,7 +1022,7 @@ export interface GenerateEpisodeReferencePayload {
   description_fr?: string;
   style_context?: string;
   prompt_en?: string;
-  sheet_mode?: "single" | "turnaround_sheet";
+  sheet_mode?: SheetMode;
   inspiration_ids?: string[];
   extra_reference_ids?: string[];
   mock_ai?: boolean;
@@ -1080,7 +1106,7 @@ export function updateEpisodeReference(
     active_version?: number;
     active_index?: number;
     validated?: boolean;
-    sheet_mode?: "single" | "turnaround_sheet";
+    sheet_mode?: SheetMode;
     extra_reference_ids?: string[];
   },
   customFetch?: typeof fetch,
@@ -1283,6 +1309,9 @@ export interface UpdateClipPayload {
   trim_start_sec?: number | null;
   trim_end_sec?: number | null;
   voice_offset_sec?: number;
+  camera_movement_id?: string | null;
+  raccord_scene_mode?: RaccordSceneMode | null;
+  include_keyframe_in_scene_prompt?: boolean;
 }
 
 export function normalizeClipUpdateHttpError(err: unknown): Error {
@@ -2115,6 +2144,7 @@ export interface RenderOptionsPayload {
   no_loudnorm?: boolean;
   no_contact_sheet?: boolean;
   no_scene_cache?: boolean;
+  no_music?: boolean;
   cpu_only?: boolean;
   mock_render?: boolean;
   scene_id?: string;
@@ -2455,6 +2485,7 @@ export function startSceneMissingKeyframesBatch(
 export interface UpdateEpisodeVoiceCastingPayload {
   character_key: string;
   voice_name: string;
+  voice_prompt_en?: string | null;
   style_defaut?: string;
   moteur?: string;
   label?: string;
@@ -2855,6 +2886,225 @@ export function deleteClipEndKeyframeVersion(
     DeleteClipEndKeyframeVersionResponseSchema,
     {
       method: "DELETE",
+      customFetch,
+    },
+  );
+}
+
+// --- Lot 4a (v1.4): Scène complète (IA native) ---
+
+export function listCameraMovements(
+  customFetch?: typeof fetch,
+): Promise<CameraMovementsResponse> {
+  return requestCompanionJson("/api/camera-movements", CameraMovementsResponseSchema, {
+    customFetch,
+  });
+}
+
+export interface UpdateSceneSettingsPayload {
+  native_music_present?: boolean;
+  audio_volume?: number;
+  audio_muted?: boolean;
+  voice_rescue?: VoiceRescue | null;
+  target_tool?: TargetToolV14;
+  acting_notes?: ActingNotes | null;
+  ingredient_refs?: Array<IngredientRef | string>;
+  goal_en?: string | null;
+  lighting_atmosphere_en?: string | null;
+  visual_style_en?: string | null;
+  exclusions_en?: string[];
+  prompt_en?: string | null;
+  prompt_edited_manually?: boolean;
+}
+
+export function updateSceneSettings(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: UpdateSceneSettingsPayload,
+  customFetch?: typeof fetch,
+): Promise<UpdateSceneSettingsResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/settings`,
+    UpdateSceneSettingsResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface GenerateScenePromptPayload {
+  target_tool?: TargetToolV14;
+  rush_id?: string;
+  clip_ids?: string[];
+  force_regenerate?: boolean;
+}
+
+export function generateScenePrompt(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: GenerateScenePromptPayload = {},
+  customFetch?: typeof fetch,
+): Promise<ScenePromptResult> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/prompt`,
+    ScenePromptResultSchema,
+    {
+      method: "POST",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export type UploadSceneRushPayload =
+  | FormData
+  | {
+      inbox_filename: string;
+      label_fr?: string;
+      clip_ids?: string[];
+      target_tool?: TargetToolV14;
+    };
+
+export function uploadSceneRush(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: UploadSceneRushPayload,
+  customFetch?: typeof fetch,
+): Promise<SceneRushMutationResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/rushes`,
+    SceneRushMutationResponseSchema,
+    {
+      method: "POST",
+      body: payload instanceof FormData ? payload : (payload as unknown as Record<string, unknown>),
+      customFetch,
+    },
+  );
+}
+
+export interface ReorderSceneRushesPayload {
+  rush_ids?: string[];
+  rushes?: Array<{ rush_id: string; label_fr?: string; clip_ids?: string[] }>;
+}
+
+export function reorderSceneRushes(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: ReorderSceneRushesPayload,
+  customFetch?: typeof fetch,
+): Promise<SceneRushMutationResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/rushes/reorder`,
+    SceneRushMutationResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export interface UpdateSceneRushPayload {
+  label_fr?: string;
+  clip_ids?: string[];
+}
+
+export function updateSceneRush(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  rushId: string,
+  payload: UpdateSceneRushPayload,
+  customFetch?: typeof fetch,
+): Promise<SceneRushMutationResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/rushes/${encodeURIComponent(rushId)}`,
+    SceneRushMutationResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
+      customFetch,
+    },
+  );
+}
+
+export function deleteSceneRush(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  rushId: string,
+  customFetch?: typeof fetch,
+): Promise<SceneRushMutationResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/rushes/${encodeURIComponent(rushId)}`,
+    SceneRushMutationResponseSchema,
+    {
+      method: "DELETE",
+      customFetch,
+    },
+  );
+}
+
+export function exportSceneIngredientsPack(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  customFetch?: typeof fetch,
+): Promise<ExportIngredientsPackResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/export-ingredients-pack`,
+    ExportIngredientsPackResponseSchema,
+    {
+      method: "POST",
+      customFetch,
+    },
+  );
+}
+
+export type UpdateSceneVoiceRescuePayload =
+  | FormData
+  | {
+      enabled: boolean;
+      voice_rel_path?: string | null;
+      native_duck_db?: number;
+    };
+
+export function updateSceneVoiceRescue(
+  projectId: string,
+  episodeId: string,
+  sceneId: string,
+  payload: UpdateSceneVoiceRescuePayload,
+  customFetch?: typeof fetch,
+): Promise<SceneVoiceRescueResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/scenes/${encodeURIComponent(sceneId)}/voice-rescue`,
+    SceneVoiceRescueResponseSchema,
+    {
+      method: "POST",
+      body: payload instanceof FormData ? payload : (payload as unknown as Record<string, unknown>),
+      customFetch,
+    },
+  );
+}
+
+export function updateEpisodeCartons(
+  projectId: string,
+  episodeId: string,
+  payload: CartonsConfig,
+  customFetch?: typeof fetch,
+): Promise<UpdateEpisodeCartonsResponse> {
+  return requestCompanionJson(
+    `/api/projects/${encodeURIComponent(projectId)}/episodes/${encodeURIComponent(episodeId)}/cartons`,
+    UpdateEpisodeCartonsResponseSchema,
+    {
+      method: "PATCH",
+      body: payload as unknown as Record<string, unknown>,
       customFetch,
     },
   );
